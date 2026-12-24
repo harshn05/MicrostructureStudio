@@ -67,6 +67,8 @@ void run_case(int size, int grains)
     auto candidate = [&] { ms_test_render_row_pointer(sim, b.data(), stride); };
 
     for (int i = 0; i < warmups; ++i) { reference(); candidate(); }
+    if (a != b)
+        throw std::runtime_error("RGBA mismatch: refusing to benchmark a non-equivalent candidate");
 
     std::vector<double> refTimes, candidateTimes;
     for (int run = 0; run < measured_runs; ++run)
