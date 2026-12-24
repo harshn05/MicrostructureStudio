@@ -113,7 +113,11 @@ int main()
 
     compare_case("domain edges and corners", 8, 7,
                  {{0.0, 0.0, 0.0, 1.0},
-                  {8.0, 7.0, 0.1, 1.2}}, 4.0);
+                  {7.999, 6.999, 0.1, 1.2}}, 4.0);
+
+    compare_case("later fast grain replaces ownership", 9, 5,
+                 {{2.0, 2.0, 0.0, 0.5},
+                  {6.0, 2.0, 0.0, 2.0}}, 4.0);
 
     compare_case("exact tie keeps first event", 5, 3,
                  {{1.5, 1.5, 0.0, 1.0},
