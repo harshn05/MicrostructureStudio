@@ -67,7 +67,7 @@ endif()
 # Standalone tests compile the production implementation with a test-only
 # deterministic event seam. The shipped shared library remains unchanged.
 if(BUILD_TESTING)
-    add_executable(MicrostructureCoreTests
+    add_executable(MicrostructureCoreTests EXCLUDE_FROM_ALL
         MicrostructureCore.cpp
         ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
         ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
