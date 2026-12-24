@@ -16,6 +16,11 @@ function Invoke-Checked {
     }
 }
 
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name
+$memoryBytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+Write-Host "Benchmark host CPU: $cpu"
+Write-Host ("Installed physical memory: {0:N2} GiB" -f ($memoryBytes / 1GB))
+
 $cmake = Get-Command cmake -ErrorAction Stop
 Invoke-Checked $cmake.Source @(
     "-S", $repoRoot,
