@@ -92,6 +92,34 @@
                             Text="SIMULATION CONTROLS"
                             Classes="section"/>
 
+                        <!-- Reproducibility -->
+                        <TextBlock
+                            Text="REPRODUCIBILITY"
+                            Classes="section"/>
+
+                        <TextBlock
+                            Text="Random seed (UInt32)"
+                            FontSize="11"/>
+
+                        <TextBox
+                            x:Name="SeedBox"
+                            Text="123456789"/>
+
+                        <Grid
+                            ColumnDefinitions="*,*"
+                            ColumnSpacing="8">
+
+                            <Button
+                                x:Name="NewSeedButton"
+                                Content="New seed"/>
+
+                            <Button
+                                x:Name="ExportRunButton"
+                                Grid.Column="1"
+                                Content="Export run JSON"/>
+
+                        </Grid>
+
                         <!-- Domain Resolution -->
                         <TextBlock
                             Text="DOMAIN RESOLUTION"
