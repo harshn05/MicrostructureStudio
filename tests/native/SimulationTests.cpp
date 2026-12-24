@@ -1,6 +1,7 @@
 #include "../reference/ReferenceSolver.h"
 #include "../../native/MicrostructureCore.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -125,6 +126,44 @@ void check_late_arrival_does_not_replace_earlier_arrival()
 
 int main()
 {
+    std::cerr << "[RUN] C ABI null and invalid-input contract" << std::endl;
+    check(ms_create(0, 4, 1) == nullptr, "zero width must be rejected");
+    check(ms_create(4, 0, 1) == nullptr, "zero height must be rejected");
+    check(ms_create(-1, 4, 1) == nullptr, "negative width must be rejected");
+    check(ms_create(9000, 4, 1) == nullptr, "oversized width must be rejected");
+    check(ms_get_nucleus_count(nullptr) == 0, "null nucleus count");
+    check(ms_get_simulation_time(nullptr) == 0.0, "null simulation time");
+    check(ms_get_coverage(nullptr) == 0.0, "null coverage");
+    ms_destroy(nullptr);
+    ms_reset(nullptr, 1);
+    ms_set_parameters(nullptr, 1.0, 1.0, 1.0);
+    ms_step(nullptr, 0.1);
+    ms_render_rgba(nullptr, nullptr, 0);
+
+    MS_Simulation abi_sim = ms_create(3, 2, 99);
+    check(abi_sim != nullptr, "ABI contract: valid simulation allocation");
+    if (abi_sim)
+    {
+        ms_step(abi_sim, std::numeric_limits<double>::quiet_NaN());
+        ms_step(abi_sim, std::numeric_limits<double>::infinity());
+        ms_step(abi_sim, 0.0);
+        check(ms_get_simulation_time(abi_sim) == 0.0,
+              "invalid/non-positive dt must not advance simulation");
+        std::vector<std::uint8_t> guarded(32, 0xA5);
+        ms_render_rgba(abi_sim, guarded.data(), 11); // smaller than 3*4
+        check(std::all_of(guarded.begin(), guarded.end(),
+                          [](std::uint8_t value) { return value == 0xA5; }),
+              "undersized stride must leave destination untouched");
+        ms_render_rgba(abi_sim, guarded.data(), 16);
+        check(guarded[12] == 0xA5 && guarded[13] == 0xA5 &&
+              guarded[14] == 0xA5 && guarded[15] == 0xA5,
+              "renderer must not overwrite row padding");
+        ms_reset(abi_sim, 123);
+        check(ms_get_simulation_time(abi_sim) == 0.0,
+              "reset must restore simulation time");
+        ms_destroy(abi_sim);
+    }
+
     std::cerr << "[RUN] no events" << std::endl;
     compare_case("no events", 5, 4, {}, 1.0);
 
