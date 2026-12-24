@@ -93,6 +93,16 @@ if(BUILD_TESTING)
 
     add_test(NAME MicrostructureCore.DeterministicReference
              COMMAND MicrostructureCoreTests)
+
+    # Compile the public header as C11, not C++, to enforce C ABI header
+    # compatibility at build time.
+    add_library(MicrostructureCoreCAbiHeaderCheck OBJECT
+        ${CMAKE_SOURCE_DIR}/tests/native/CAbiHeaderCompile.c
+    )
+    target_include_directories(MicrostructureCoreCAbiHeaderCheck
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    add_dependencies(MicrostructureCoreTests MicrostructureCoreCAbiHeaderCheck)
 endif()
 
 # Explicit performance benchmark target; excluded from normal builds.
