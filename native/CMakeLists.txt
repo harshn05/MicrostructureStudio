@@ -94,3 +94,35 @@ if(BUILD_TESTING)
     add_test(NAME MicrostructureCore.DeterministicReference
              COMMAND MicrostructureCoreTests)
 endif()
+
+# Explicit performance benchmark target; excluded from normal builds.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreBenchmarks EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/benchmarks/NativeBenchmarks.cpp
+    )
+
+    target_compile_definitions(MicrostructureCoreBenchmarks
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+    )
+
+    target_include_directories(MicrostructureCoreBenchmarks
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    if(MSVC)
+        target_compile_options(MicrostructureCoreBenchmarks PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreBenchmarks PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    option(MICROSTRUCTURECORE_REGISTER_BENCHMARK_TEST
+           "Register the performance benchmark with CTest" OFF)
+    if(MICROSTRUCTURECORE_REGISTER_BENCHMARK_TEST)
+        add_test(NAME MicrostructureCore.PerformanceBaseline
+                 COMMAND MicrostructureCoreBenchmarks)
+    endif()
+endif()
