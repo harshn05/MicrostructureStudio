@@ -1,0 +1,212 @@
+#include "../../native/MicrostructureCore.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+namespace
+{
+using Clock = std::chrono::steady_clock;
+constexpr int kWarmupRuns = 2;
+constexpr int kMeasuredRuns = 7;
+constexpr int kSteps = 4;
+constexpr int kRenderWarmups = 5;
+constexpr int kRenderIterations = 30;
+
+double milliseconds(Clock::duration value)
+{
+    return std::chrono::duration<double, std::milli>(value).count();
+}
+
+struct Summary
+{
+    double median;
+    double minimum;
+    double maximum;
+};
+
+Summary summarize(std::vector<double> values)
+{
+    if (values.empty())
+        throw std::runtime_error("Empty profiling sample");
+    std::sort(values.begin(), values.end());
+    const auto n = values.size();
+    return {n % 2 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2.0,
+            values.front(), values.back()};
+}
+
+void print(const Summary& s)
+{
+    std::cout << s.median << "," << s.minimum << "," << s.maximum;
+}
+
+void inject_grains(MS_Simulation sim, int size, int count)
+{
+    const int columns = std::max(1, static_cast<int>(std::ceil(std::sqrt(count))));
+    const int rows = (count + columns - 1) / columns;
+    for (int i = 0; i < count; ++i)
+    {
+        const int column = i % columns;
+        const int row = i / columns;
+        const double x = (column + 0.5) * size / columns;
+        const double y = (row + 0.5) * size / rows;
+        if (ms_test_add_grain(sim, x, y, 0.0, 12.0 + (i % 7)) < 0)
+            throw std::runtime_error("Could not inject profiling grain");
+    }
+}
+
+struct Sample
+{
+    double nucleation_ms = 0.0;
+    double growth_ms = 0.0;
+    double render_ms = 0.0;
+    double external_step_ms = 0.0;
+    double external_render_ms = 0.0;
+    double bounding_box_pixels = 0.0;
+    double annulus_pixels = 0.0;
+    double ownership_updates = 0.0;
+    double render_edge_pixels_per_frame = 0.0;
+    double coverage = 0.0;
+};
+
+Sample run_once(int size, int grains)
+{
+    MS_Simulation sim = ms_create(size, size, 12345);
+    if (!sim)
+        throw std::runtime_error("Could not create profiling simulation");
+
+    try
+    {
+        ms_set_parameters(sim, 0.0, 1.0, 1.0);
+        inject_grains(sim, size, grains);
+        ms_profile_reset(sim);
+
+        Sample sample;
+        const auto stepStart = Clock::now();
+        for (int i = 0; i < kSteps; ++i)
+            ms_step(sim, 0.25);
+        sample.external_step_ms = milliseconds(Clock::now() - stepStart);
+
+        MS_ProfileMetrics stepMetrics{};
+        ms_profile_get(sim, &stepMetrics);
+        sample.nucleation_ms = stepMetrics.nucleation_nanoseconds / 1.0e6;
+        sample.growth_ms = stepMetrics.growth_nanoseconds / 1.0e6;
+        sample.bounding_box_pixels = static_cast<double>(stepMetrics.bounding_box_pixels);
+        sample.annulus_pixels = static_cast<double>(stepMetrics.annulus_pixels);
+        sample.ownership_updates = static_cast<double>(stepMetrics.ownership_updates);
+
+        std::vector<std::uint8_t> rgba(static_cast<std::size_t>(size) * size * 4);
+        for (int i = 0; i < kRenderWarmups; ++i)
+            ms_render_rgba(sim, rgba.data(), size * 4);
+
+        ms_profile_reset(sim);
+        const auto renderStart = Clock::now();
+        for (int i = 0; i < kRenderIterations; ++i)
+            ms_render_rgba(sim, rgba.data(), size * 4);
+        sample.external_render_ms =
+            milliseconds(Clock::now() - renderStart) / kRenderIterations;
+
+        MS_ProfileMetrics renderMetrics{};
+        ms_profile_get(sim, &renderMetrics);
+        sample.render_ms =
+            renderMetrics.render_nanoseconds / 1.0e6 / kRenderIterations;
+        sample.render_edge_pixels_per_frame =
+            static_cast<double>(renderMetrics.render_edge_pixels) / kRenderIterations;
+        sample.coverage = ms_get_coverage(sim);
+        ms_destroy(sim);
+        return sample;
+    }
+    catch (...)
+    {
+        ms_destroy(sim);
+        throw;
+    }
+}
+
+template <typename Getter>
+Summary summarize_samples(const std::vector<Sample>& samples, Getter getter)
+{
+    std::vector<double> values;
+    values.reserve(samples.size());
+    for (const auto& sample : samples)
+        values.push_back(getter(sample));
+    return summarize(std::move(values));
+}
+
+void run_case(int size, int grains)
+{
+    for (int i = 0; i < kWarmupRuns; ++i)
+        (void)run_once(size, grains);
+
+    std::vector<Sample> samples;
+    samples.reserve(kMeasuredRuns);
+    for (int i = 0; i < kMeasuredRuns; ++i)
+        samples.push_back(run_once(size, grains));
+
+    std::cout << size << "x" << size << "," << grains << ","
+              << std::fixed << std::setprecision(3);
+#define PRINT_METRIC(name) print(summarize_samples(samples, [](const Sample& s) { return s.name; }))
+    PRINT_METRIC(nucleation_ms); std::cout << ",";
+    PRINT_METRIC(growth_ms); std::cout << ",";
+    PRINT_METRIC(external_step_ms); std::cout << ",";
+    PRINT_METRIC(render_ms); std::cout << ",";
+    PRINT_METRIC(external_render_ms); std::cout << ",";
+    PRINT_METRIC(bounding_box_pixels); std::cout << ",";
+    PRINT_METRIC(annulus_pixels); std::cout << ",";
+    PRINT_METRIC(ownership_updates); std::cout << ",";
+    PRINT_METRIC(render_edge_pixels_per_frame); std::cout << ",";
+    PRINT_METRIC(coverage);
+#undef PRINT_METRIC
+    std::cout << "\n";
+}
+}
+
+int main()
+{
+    try
+    {
+        std::cout << "metadata,compiler,";
+#if defined(_MSC_VER)
+        std::cout << "MSVC " << _MSC_VER;
+#else
+        std::cout << "non-MSVC";
+#endif
+        std::cout << "\nmetadata,hardware_threads,"
+                  << std::thread::hardware_concurrency() << "\n";
+        std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
+        std::cout << "metadata,measured_runs," << kMeasuredRuns << "\n";
+        std::cout << "metadata,steps_per_sample," << kSteps << "\n";
+        std::cout << "metadata,render_iterations_per_sample,"
+                  << kRenderIterations << "\n";
+        std::cout
+            << "size,grains,"
+            << "nucleation_median_ms,nucleation_min_ms,nucleation_max_ms,"
+            << "growth_median_ms,growth_min_ms,growth_max_ms,"
+            << "external_step_median_ms,external_step_min_ms,external_step_max_ms,"
+            << "instrumented_render_median_ms,instrumented_render_min_ms,instrumented_render_max_ms,"
+            << "external_render_median_ms,external_render_min_ms,external_render_max_ms,"
+            << "bounding_box_pixels_median,bounding_box_pixels_min,bounding_box_pixels_max,"
+            << "annulus_pixels_median,annulus_pixels_min,annulus_pixels_max,"
+            << "ownership_updates_median,ownership_updates_min,ownership_updates_max,"
+            << "render_edge_pixels_per_frame_median,render_edge_pixels_per_frame_min,render_edge_pixels_per_frame_max,"
+            << "coverage_median,coverage_min,coverage_max\n";
+
+        for (const int size : {256, 512, 1024})
+            for (const int grains : {16, 64, 256})
+                run_case(size, grains);
+
+        std::cout << "Profiling complete. Instrumented stage times include timer overhead; "
+                     "external timings are the uninstrumented wall-clock reference.\n";
+        return 0;
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << "Profiling failed: " << error.what() << "\n";
+        return 1;
+    }
+}
