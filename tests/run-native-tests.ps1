@@ -32,7 +32,7 @@ Invoke-Checked $cmake.Source @(
 Invoke-Checked "ctest" @(
     "--test-dir", $buildPath,
     "-C", $Configuration,
-    "-R", "^MicrostructureCore\\.DeterministicReference$",
+    "-R", "DeterministicReference",
     "--output-on-failure"
 )
 
