@@ -37,6 +37,8 @@ struct Sim
     double vmax = 65.0;
 
     std::mt19937 rng;
+    double nextEventTime = 0.0;
+    bool eventClockInitialized = false;
 
     std::vector<Grain> grains;
     std::vector<int> owner;
@@ -66,6 +68,8 @@ struct Sim
         transformedPixels = 0;
 
         rng.seed(seed);
+        nextEventTime = 0.0;
+        eventClockInitialized = false;
     }
 
     double coverage() const
@@ -78,10 +82,6 @@ struct Sim
 
     void step(double dt)
     {
-        // Stop simulation after complete transformation.
-        if (coverage() >= 1.0)
-            return;
-
         if (!std::isfinite(dt) || dt <= 0.0)
             return;
 
@@ -89,78 +89,97 @@ struct Sim
 
         const double old = t;
         const double now = t + dt;
+        if (!std::isfinite(now) || now <= old)
+            return;
 
 #ifdef MICROSTRUCTURECORE_PROFILE
         const auto nucleationStart = std::chrono::steady_clock::now();
 #endif
-        // Generate new nuclei using a Poisson process.
-        const double expectedNuclei = std::clamp(rate * w * h * dt, 0.0, 10000.0);
-
-        // A zero nucleation rate is valid. The standard library requires
-        // a strictly positive mean when constructing poisson_distribution.
-        int newNuclei = 0;
-        if (expectedNuclei > 0.0)
+        // One global homogeneous Poisson event stream, independent of step
+        // partitioning. Per event draw order: inter-arrival, x, y, velocity,
+        // then hue. Keep this order stable for same-runtime reproducibility.
+        const double eventRate = rate * static_cast<double>(w) * static_cast<double>(h);
+        if (eventRate > 0.0 && std::isfinite(eventRate))
         {
-            std::poisson_distribution<int> poisson(expectedNuclei);
-            newNuclei = poisson(rng);
-        }
+            std::exponential_distribution<double> interArrival(eventRate);
+            std::uniform_real_distribution<double> xd(0.0, static_cast<double>(w));
+            std::uniform_real_distribution<double> yd(0.0, static_cast<double>(h));
+            std::uniform_real_distribution<double> vd(vmin, vmax);
+            std::uniform_real_distribution<double> hd(0.0, 360.0);
 
-        std::uniform_real_distribution<double> xd(0.0, w);
-        std::uniform_real_distribution<double> yd(0.0, h);
-        std::uniform_real_distribution<double> vd(vmin, vmax);
-        std::uniform_real_distribution<double> hd(0.0, 360.0);
-        std::uniform_real_distribution<double> bd(old, now);
-
-        // Create new grains.
-        for (int k = 0; k < newNuclei; ++k)
-        {
-            const double hue = hd(rng);
-            const double c = 0.95 * 0.68;
-            const double x = c * (1.0 - std::abs(std::fmod(hue / 60.0, 2.0) - 1.0));
-            const double m = 0.95 - c;
-
-            double R = 0.0;
-            double G = 0.0;
-            double B = 0.0;
-
-            if (hue < 60.0)
+            if (!eventClockInitialized)
             {
-                R = c;
-                G = x;
-            }
-            else if (hue < 120.0)
-            {
-                R = x;
-                G = c;
-            }
-            else if (hue < 180.0)
-            {
-                G = c;
-                B = x;
-            }
-            else if (hue < 240.0)
-            {
-                G = x;
-                B = c;
-            }
-            else if (hue < 300.0)
-            {
-                R = x;
-                B = c;
-            }
-            else
-            {
-                R = c;
-                B = x;
+                nextEventTime = interArrival(rng);
+                eventClockInitialized = true;
             }
 
-            const auto toByte = [m](double value)
+            while (nextEventTime <= now)
             {
-                return static_cast<std::uint8_t>(
-                    std::clamp((value + m) * 255.0, 0.0, 255.0));
-            };
+                const double birth = nextEventTime;
+                const double xPosition = xd(rng);
+                const double yPosition = yd(rng);
+                const double velocity = vd(rng);
+                const double hue = hd(rng);
 
-            grains.push_back({xd(rng), yd(rng), bd(rng), vd(rng), toByte(R), toByte(G), toByte(B)});
+                const double c = 0.95 * 0.68;
+                const double x = c * (1.0 - std::abs(std::fmod(hue / 60.0, 2.0) - 1.0));
+                const double m = 0.95 - c;
+
+                double R = 0.0;
+                double G = 0.0;
+                double B = 0.0;
+
+                if (hue < 60.0)
+                {
+                    R = c;
+                    G = x;
+                }
+                else if (hue < 120.0)
+                {
+                    R = x;
+                    G = c;
+                }
+                else if (hue < 180.0)
+                {
+                    G = c;
+                    B = x;
+                }
+                else if (hue < 240.0)
+                {
+                    G = x;
+                    B = c;
+                }
+                else if (hue < 300.0)
+                {
+                    R = x;
+                    B = c;
+                }
+                else
+                {
+                    R = c;
+                    B = x;
+                }
+
+                const auto toByte = [m](double value)
+                {
+                    return static_cast<std::uint8_t>(
+                        std::clamp((value + m) * 255.0, 0.0, 255.0));
+                };
+
+                grains.push_back({xPosition, yPosition, birth, velocity,
+                                  toByte(R), toByte(G), toByte(B)});
+
+                const double interval = interArrival(rng);
+                const double followingEvent = nextEventTime + interval;
+                if (!std::isfinite(followingEvent) || followingEvent <= nextEventTime)
+                {
+                    // Stop rather than loop forever if floating-point time can
+                    // no longer represent a strictly later event.
+                    nextEventTime = std::numeric_limits<double>::infinity();
+                    break;
+                }
+                nextEventTime = followingEvent;
+            }
         }
 
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -170,26 +189,28 @@ struct Sim
         const auto growthStart = std::chrono::steady_clock::now();
 #endif
 
-        // Update grain growth and pixel ownership.
+        // Re-evaluate every grain's reached disk at the observation time.
+        // This deliberately avoids incremental annulus boundary gaps: the
+        // earliest-arrival field is a direct function of the event stream and
+        // observation time, not of the sequence of dt partitions.
         for (std::size_t id = 0; id < grains.size(); ++id)
         {
             const auto& grain = grains[id];
-
             if (now <= grain.birth)
                 continue;
 
-            const double innerRadius =
-                std::max(0.0, (std::max(old, grain.birth) - grain.birth) * grain.v);
             const double outerRadius = (now - grain.birth) * grain.v;
-
-            const int y0 = std::max(0, static_cast<int>(std::floor(grain.y - outerRadius)));
-            const int y1 = std::min(h - 1, static_cast<int>(std::ceil(grain.y + outerRadius)));
+            const int x0 = std::max(0, static_cast<int>(std::floor(
+                std::max(-static_cast<double>(w), grain.x - outerRadius))));
+            const int x1 = std::min(w - 1, static_cast<int>(std::ceil(
+                std::min(2.0 * w, grain.x + outerRadius))));
+            const int y0 = std::max(0, static_cast<int>(std::floor(
+                std::max(-static_cast<double>(h), grain.y - outerRadius))));
+            const int y1 = std::min(h - 1, static_cast<int>(std::ceil(
+                std::min(2.0 * h, grain.y + outerRadius))));
 
             for (int y = y0; y <= y1; ++y)
             {
-                const int x0 = std::max(0, static_cast<int>(std::floor(grain.x - outerRadius)));
-                const int x1 = std::min(w - 1, static_cast<int>(std::ceil(grain.x + outerRadius)));
-
                 for (int x = x0; x <= x1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -198,25 +219,22 @@ struct Sim
                     const double dx = x + 0.5 - grain.x;
                     const double dy = y + 0.5 - grain.y;
                     const double distanceSquared = dx * dx + dy * dy;
-
-                    if (distanceSquared < innerRadius * innerRadius ||
-                        distanceSquared > outerRadius * outerRadius)
-                    {
+                    if (distanceSquared > outerRadius * outerRadius)
                         continue;
-                    }
 
 #ifdef MICROSTRUCTURECORE_PROFILE
                     ++profile.annulus_pixels;
 #endif
                     const double arrivalTime = grain.birth + std::sqrt(distanceSquared) / grain.v;
-                    const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
+                    if (arrivalTime > now)
+                        continue;
 
+                    const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
                     if (arrivalTime < arrival[pixel])
                     {
 #ifdef MICROSTRUCTURECORE_PROFILE
                         ++profile.ownership_updates;
 #endif
-                        // Count a pixel only when it is transformed for the first time.
                         if (owner[pixel] == -1)
                             ++transformedPixels;
 

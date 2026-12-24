@@ -95,6 +95,102 @@ void compare_case(const std::string& name, int width, int height,
 }
 }
 
+
+void advance_partition(MS_Simulation sim, double interval, int count)
+{
+    for (int i = 0; i < count; ++i)
+        ms_step(sim, interval);
+}
+
+void compare_generated_runs(const std::string& label, MS_Simulation a, MS_Simulation b,
+                            int width, int height)
+{
+    check(ms_get_nucleus_count(a) == ms_get_nucleus_count(b),
+          label + ": generated nucleus counts differ");
+    check(ms_get_simulation_time(a) == ms_get_simulation_time(b),
+          label + ": final simulation times differ");
+    check(ms_get_coverage(a) == ms_get_coverage(b),
+          label + ": coverage differs");
+
+    const int stride = width * 4 + 7;
+    const std::size_t bytes = static_cast<std::size_t>(stride) * height;
+    std::vector<std::uint8_t> rgbaA(bytes, 0xA5);
+    std::vector<std::uint8_t> rgbaB(bytes, 0xA5);
+    ms_render_rgba(a, rgbaA.data(), stride);
+    ms_render_rgba(b, rgbaB.data(), stride);
+    check(rgbaA == rgbaB, label + ": rendered RGBA differs");
+
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            check(ms_test_get_owner(a, x, y) == ms_test_get_owner(b, x, y),
+                  label + ": pixel owner differs");
+            const double arrivalA = ms_test_get_arrival(a, x, y);
+            const double arrivalB = ms_test_get_arrival(b, x, y);
+            check((std::isinf(arrivalA) && std::isinf(arrivalB)) ||
+                  arrivalA == arrivalB,
+                  label + ": pixel arrival differs");
+        }
+    }
+}
+
+void check_event_stream_is_partition_independent()
+{
+    constexpr int width = 24;
+    constexpr int height = 20;
+    constexpr std::uint32_t seed = 0x1234ABCD;
+    MS_Simulation coarse = ms_create(width, height, seed);
+    MS_Simulation fine = ms_create(width, height, seed);
+    check(coarse && fine, "event stream: simulation allocation");
+    if (!coarse || !fine)
+    {
+        ms_destroy(coarse);
+        ms_destroy(fine);
+        return;
+    }
+
+    ms_set_parameters(coarse, 0.001, 15.0, 25.0);
+    ms_set_parameters(fine, 0.001, 15.0, 25.0);
+    advance_partition(coarse, 0.25, 32);
+    advance_partition(fine, 0.125, 64);
+    compare_generated_runs("event stream coarse/fine", coarse, fine, width, height);
+
+    // Reset must rewind both the RNG and pending-event clock.
+    ms_reset(coarse, seed);
+    ms_reset(fine, seed);
+    ms_set_parameters(coarse, 0.001, 15.0, 25.0);
+    ms_set_parameters(fine, 0.001, 15.0, 25.0);
+    advance_partition(coarse, 0.25, 32);
+    advance_partition(fine, 0.125, 64);
+    compare_generated_runs("event stream reset replay", coarse, fine, width, height);
+
+    ms_destroy(coarse);
+    ms_destroy(fine);
+}
+
+void check_zero_rate_and_post_completion_clock()
+{
+    MS_Simulation sim = ms_create(20, 20, 77);
+    check(sim != nullptr, "zero-rate: simulation allocation");
+    if (!sim)
+        return;
+
+    ms_set_parameters(sim, 0.0, 1.0, 1.0);
+    advance_partition(sim, 0.25, 40);
+    check(ms_get_nucleus_count(sim) == 0, "zero rate must create no nuclei");
+    check(ms_get_simulation_time(sim) == 10.0, "zero-rate simulation time");
+
+    ms_reset(sim, 77);
+    ms_set_parameters(sim, 0.001, 1000.0, 1000.0);
+    advance_partition(sim, 0.25, 80);
+    check(ms_get_simulation_time(sim) == 20.0,
+          "simulation clock must continue after full coverage");
+    check(ms_get_nucleus_count(sim) > 1,
+          "post-completion nuclei must still be accepted as phantom events");
+    ms_destroy(sim);
+}
+
 void check_late_arrival_does_not_replace_earlier_arrival()
 {
     MS_Simulation sim = ms_create(9, 5, 7);
@@ -163,6 +259,12 @@ int main()
               "reset must restore simulation time");
         ms_destroy(abi_sim);
     }
+
+    std::cerr << "[RUN] event stream partition independence" << std::endl;
+    check_event_stream_is_partition_independent();
+
+    std::cerr << "[RUN] zero rate and post-completion clock" << std::endl;
+    check_zero_rate_and_post_completion_clock();
 
     std::cerr << "[RUN] no events" << std::endl;
     compare_case("no events", 5, 4, {}, 1.0);
