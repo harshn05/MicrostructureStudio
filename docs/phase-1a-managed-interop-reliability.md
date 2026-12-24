@@ -1,6 +1,6 @@
 # Phase 1A: Managed/Native Interop Reliability
 
-**Status:** Implementation proposal on `phase-1a/managed-interop-reliability`  
+**Status:** Implemented on `phase-1a/managed-interop-reliability`  
 **Base:** `272cb3d2a36f594e3d3814f94c98f174b79a351f`
 
 ## Scope
