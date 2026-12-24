@@ -86,8 +86,14 @@ struct Sim
         // Generate new nuclei using a Poisson process.
         const double expectedNuclei = std::clamp(rate * w * h * dt, 0.0, 10000.0);
 
-        std::poisson_distribution<int> poisson(expectedNuclei);
-        const int newNuclei = poisson(rng);
+        // A zero nucleation rate is valid. The standard library requires
+        // a strictly positive mean when constructing poisson_distribution.
+        int newNuclei = 0;
+        if (expectedNuclei > 0.0)
+        {
+            std::poisson_distribution<int> poisson(expectedNuclei);
+            newNuclei = poisson(rng);
+        }
 
         std::uniform_real_distribution<double> xd(0.0, w);
         std::uniform_real_distribution<double> yd(0.0, h);
