@@ -1,6 +1,7 @@
 #include "ReferenceSolver.h"
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
 
 namespace reference
