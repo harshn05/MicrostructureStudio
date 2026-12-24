@@ -1,6 +1,9 @@
 #include "MicrostructureCore.h"
 
 #include <algorithm>
+#ifdef MICROSTRUCTURECORE_PROFILE
+#include <chrono>
+#endif
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -41,6 +44,10 @@ struct Sim
 
     // Number of pixels that have been assigned to a grain at least once.
     std::size_t transformedPixels = 0;
+
+#ifdef MICROSTRUCTURECORE_PROFILE
+    MS_ProfileMetrics profile{};
+#endif
 
     Sim(int W, int H, unsigned seed)
         : w(W), h(H), rng(seed), owner(static_cast<std::size_t>(W) * H, -1),
@@ -83,6 +90,9 @@ struct Sim
         const double old = t;
         const double now = t + dt;
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+        const auto nucleationStart = std::chrono::steady_clock::now();
+#endif
         // Generate new nuclei using a Poisson process.
         const double expectedNuclei = std::clamp(rate * w * h * dt, 0.0, 10000.0);
 
@@ -153,6 +163,13 @@ struct Sim
             grains.push_back({xd(rng), yd(rng), bd(rng), vd(rng), toByte(R), toByte(G), toByte(B)});
         }
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+        profile.nucleation_nanoseconds += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - nucleationStart).count());
+        const auto growthStart = std::chrono::steady_clock::now();
+#endif
+
         // Update grain growth and pixel ownership.
         for (std::size_t id = 0; id < grains.size(); ++id)
         {
@@ -175,6 +192,9 @@ struct Sim
 
                 for (int x = x0; x <= x1; ++x)
                 {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++profile.bounding_box_pixels;
+#endif
                     const double dx = x + 0.5 - grain.x;
                     const double dy = y + 0.5 - grain.y;
                     const double distanceSquared = dx * dx + dy * dy;
@@ -185,11 +205,17 @@ struct Sim
                         continue;
                     }
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++profile.annulus_pixels;
+#endif
                     const double arrivalTime = grain.birth + std::sqrt(distanceSquared) / grain.v;
                     const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
 
                     if (arrivalTime < arrival[pixel])
                     {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                        ++profile.ownership_updates;
+#endif
                         // Count a pixel only when it is transformed for the first time.
                         if (owner[pixel] == -1)
                             ++transformedPixels;
@@ -201,6 +227,11 @@ struct Sim
             }
         }
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+        profile.growth_nanoseconds += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - growthStart).count());
+#endif
         t = now;
     }
 
@@ -209,10 +240,16 @@ struct Sim
         if (!dst || stride < w * 4)
             return;
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+        const auto renderStart = std::chrono::steady_clock::now();
+#endif
         for (int y = 0; y < h; ++y)
         {
             for (int x = 0; x < w; ++x)
             {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                ++profile.render_pixels;
+#endif
                 const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
                 const int grainId = owner[pixel];
                 auto* q = dst + static_cast<std::size_t>(y) * stride + x * 4;
@@ -230,6 +267,9 @@ struct Sim
 
                     if (edge)
                     {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                        ++profile.render_edge_pixels;
+#endif
                         r = 8;
                         g = 10;
                         b = 15;
@@ -249,6 +289,11 @@ struct Sim
                 q[3] = 255;
             }
         }
+#ifdef MICROSTRUCTURECORE_PROFILE
+        profile.render_nanoseconds += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - renderStart).count());
+#endif
     }
 };
 
@@ -379,5 +424,20 @@ MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation p)
     if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         return std::numeric_limits<int>::max();
     return static_cast<int>(count);
+}
+#endif
+
+#ifdef MICROSTRUCTURECORE_PROFILE
+MS_API void MS_CALL ms_profile_reset(MS_Simulation p)
+{
+    if (p)
+        static_cast<Sim*>(p)->profile = {};
+}
+
+MS_API void MS_CALL ms_profile_get(MS_Simulation p, MS_ProfileMetrics* metrics)
+{
+    if (!p || !metrics)
+        return;
+    *metrics = static_cast<Sim*>(p)->profile;
 }
 #endif
