@@ -126,3 +126,30 @@ if(BUILD_TESTING)
                  COMMAND MicrostructureCoreBenchmarks)
     endif()
 endif()
+
+
+# Opt-in profiling build. Instrumentation is absent from the shipped library.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreProfiler EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/profiling/NativeProfiler.cpp
+    )
+
+    target_compile_definitions(MicrostructureCoreProfiler
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_PROFILE
+    )
+
+    target_include_directories(MicrostructureCoreProfiler
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    if(MSVC)
+        target_compile_options(MicrostructureCoreProfiler PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreProfiler PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
