@@ -2,6 +2,7 @@
 #include "../../native/MicrostructureCore.h"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <limits>
