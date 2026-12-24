@@ -135,7 +135,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        NativeMethods.SetParameters(_simulation, rate, minV, maxV);
+        NativeMethods.SetParameters(_simulation!, rate, minV, maxV);
         StatusText.Text = $"Parameters applied | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
     }
 
@@ -144,7 +144,7 @@ public partial class MainWindow : Window
         if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        if (NativeMethods.GetCoverage(_simulation) >= CompletionCoverage)
+        if (NativeMethods.GetCoverage(_simulation!) >= CompletionCoverage)
         {
             StatusText.Text = "Simulation complete. Reset to start a new run.";
             return;
@@ -161,7 +161,7 @@ public partial class MainWindow : Window
         if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        NativeMethods.Reset(_simulation, (uint)Random.Shared.Next(1, int.MaxValue));
+        NativeMethods.Reset(_simulation!, (uint)Random.Shared.Next(1, int.MaxValue));
         _running = false;
         StartButton.Content = "▶ Start";
         RenderFrame();
@@ -174,7 +174,7 @@ public partial class MainWindow : Window
             return;
 
         // Stop before another native step once the domain is effectively transformed.
-        double coverageBefore = NativeMethods.GetCoverage(_simulation);
+        double coverageBefore = NativeMethods.GetCoverage(_simulation!);
         if (coverageBefore >= CompletionCoverage)
         {
             CompleteSimulation(coverageBefore);
@@ -188,12 +188,12 @@ public partial class MainWindow : Window
             0.1);
         _lastTickTimestamp = now;
 
-        NativeMethods.Step(_simulation, dt);
+        NativeMethods.Step(_simulation!, dt);
         RenderFrame();
 
-        double time = NativeMethods.GetSimulationTime(_simulation);
-        int nuclei = NativeMethods.GetNucleusCount(_simulation);
-        double coverage = NativeMethods.GetCoverage(_simulation);
+        double time = NativeMethods.GetSimulationTime(_simulation!);
+        int nuclei = NativeMethods.GetNucleusCount(_simulation!);
+        double coverage = NativeMethods.GetCoverage(_simulation!);
 
         if (coverage >= CompletionCoverage)
         {
@@ -210,8 +210,8 @@ public partial class MainWindow : Window
         _running = false;
         StartButton.Content = "▶ Start";
         StatusText.Text =
-            $"COMPLETE | t = {NativeMethods.GetSimulationTime(_simulation):F2} s | " +
-            $"Nuclei = {NativeMethods.GetNucleusCount(_simulation)} | " +
+            $"COMPLETE | t = {NativeMethods.GetSimulationTime(_simulation!):F2} s | " +
+            $"Nuclei = {NativeMethods.GetNucleusCount(_simulation!)} | " +
             $"Coverage = {coverage * 100:F2}% | Reset to run again";
     }
 
@@ -221,7 +221,7 @@ public partial class MainWindow : Window
             return;
 
         using var framebuffer = _bitmap.Lock();
-        NativeMethods.RenderRgba(_simulation, framebuffer.Address, framebuffer.RowBytes);
+        NativeMethods.RenderRgba(_simulation!, framebuffer.Address, framebuffer.RowBytes);
         Viewport.InvalidateVisual();
     }
 
