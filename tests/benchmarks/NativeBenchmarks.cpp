@@ -2,22 +2,51 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cmath>
-#include <stdexcept>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
+#include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
 {
 using Clock = std::chrono::steady_clock;
 
+constexpr int kWarmupRuns = 2;
+constexpr int kMeasuredRuns = 7;
+constexpr int kStepsPerRun = 4;
+constexpr int kRenderWarmupIterations = 5;
+constexpr int kRenderMeasuredIterations = 30;
+
 double milliseconds(Clock::duration duration)
 {
     return std::chrono::duration<double, std::milli>(duration).count();
+}
+
+struct Summary
+{
+    double median = 0.0;
+    double minimum = 0.0;
+    double maximum = 0.0;
+};
+
+Summary summarize(std::vector<double> values)
+{
+    if (values.empty())
+        throw std::runtime_error("Cannot summarize an empty sample");
+
+    std::sort(values.begin(), values.end());
+    const std::size_t middle = values.size() / 2;
+    const double median = values.size() % 2 == 0
+        ? (values[middle - 1] + values[middle]) / 2.0
+        : values[middle];
+
+    return {median, values.front(), values.back()};
 }
 
 void add_grid_grains(MS_Simulation sim, int width, int height, int count)
@@ -37,7 +66,14 @@ void add_grid_grains(MS_Simulation sim, int width, int height, int count)
     }
 }
 
-void run_case(int size, int grain_count)
+struct RunResult
+{
+    std::vector<double> step_ms;
+    double render_ms = 0.0;
+    double coverage = 0.0;
+};
+
+RunResult run_once(int size, int grain_count)
 {
     MS_Simulation sim = ms_create(size, size, 12345);
     if (!sim)
@@ -48,49 +84,92 @@ void run_case(int size, int grain_count)
         ms_set_parameters(sim, 0.0, 1.0, 1.0);
         add_grid_grains(sim, size, size, grain_count);
 
-        std::vector<double> step_times;
-        step_times.reserve(4);
-        for (int i = 0; i < 4; ++i)
+        RunResult result;
+        result.step_ms.reserve(kStepsPerRun);
+        for (int i = 0; i < kStepsPerRun; ++i)
         {
             const auto start = Clock::now();
             ms_step(sim, 0.25);
-            step_times.push_back(milliseconds(Clock::now() - start));
+            result.step_ms.push_back(milliseconds(Clock::now() - start));
         }
 
         std::vector<std::uint8_t> rgba(
             static_cast<std::size_t>(size) * size * 4);
-        constexpr int render_iterations = 20;
-        const auto render_start = Clock::now();
-        for (int i = 0; i < render_iterations; ++i)
+
+        for (int i = 0; i < kRenderWarmupIterations; ++i)
             ms_render_rgba(sim, rgba.data(), size * 4);
-        const double render_total =
-            milliseconds(Clock::now() - render_start);
 
-        const double state_mib =
-            static_cast<double>(size) * size *
-            (sizeof(int) + sizeof(double)) / (1024.0 * 1024.0);
-        const double buffer_mib =
-            static_cast<double>(rgba.size()) / (1024.0 * 1024.0);
+        const auto render_start = Clock::now();
+        for (int i = 0; i < kRenderMeasuredIterations; ++i)
+            ms_render_rgba(sim, rgba.data(), size * 4);
+        result.render_ms =
+            milliseconds(Clock::now() - render_start) /
+            kRenderMeasuredIterations;
 
-        std::cout << size << "x" << size << ","
-                  << grain_count << ","
-                  << std::fixed << std::setprecision(3)
-                  << step_times[0] << ","
-                  << step_times[1] << ","
-                  << step_times[2] << ","
-                  << step_times[3] << ","
-                  << render_total / render_iterations << ","
-                  << state_mib << ","
-                  << buffer_mib << ","
-                  << ms_get_coverage(sim) << "\n";
+        result.coverage = ms_get_coverage(sim);
+        ms_destroy(sim);
+        return result;
     }
     catch (...)
     {
         ms_destroy(sim);
         throw;
     }
+}
 
-    ms_destroy(sim);
+void print_summary(const Summary& summary)
+{
+    std::cout << summary.median << ","
+              << summary.minimum << ","
+              << summary.maximum;
+}
+
+void run_case(int size, int grain_count)
+{
+    for (int i = 0; i < kWarmupRuns; ++i)
+        (void)run_once(size, grain_count);
+
+    std::vector<std::vector<double>> step_samples(kStepsPerRun);
+    std::vector<double> render_samples;
+    std::vector<double> coverage_samples;
+    render_samples.reserve(kMeasuredRuns);
+    coverage_samples.reserve(kMeasuredRuns);
+
+    for (int run = 0; run < kMeasuredRuns; ++run)
+    {
+        const RunResult result = run_once(size, grain_count);
+        for (int step = 0; step < kStepsPerRun; ++step)
+            step_samples[step].push_back(result.step_ms[step]);
+        render_samples.push_back(result.render_ms);
+        coverage_samples.push_back(result.coverage);
+    }
+
+    const double state_mib =
+        static_cast<double>(size) * size *
+        (sizeof(int) + sizeof(double)) / (1024.0 * 1024.0);
+    const double buffer_mib =
+        static_cast<double>(size) * size * 4 /
+        (1024.0 * 1024.0);
+
+    std::cout << size << "x" << size << ","
+              << grain_count << ","
+              << kWarmupRuns << ","
+              << kMeasuredRuns << ","
+              << std::fixed << std::setprecision(3);
+
+    for (const auto& samples : step_samples)
+    {
+        std::cout << ",";
+        print_summary(summarize(samples));
+    }
+
+    std::cout << ",";
+    print_summary(summarize(render_samples));
+    std::cout << ","
+              << state_mib << ","
+              << buffer_mib << ","
+              << summarize(coverage_samples).median
+              << "\n";
 }
 }
 
@@ -98,14 +177,40 @@ int main()
 {
     try
     {
-        std::cout << "size,grains,step1_ms,step2_ms,step3_ms,step4_ms,"
-                     "render_ms,state_mib,rgba_buffer_mib,coverage\n";
+        std::cout << "metadata,compiler,";
+#if defined(_MSC_VER)
+        std::cout << "MSVC " << _MSC_VER;
+#elif defined(__clang__)
+        std::cout << "Clang " << __clang_version__;
+#elif defined(__GNUC__)
+        std::cout << "GCC " << __VERSION__;
+#else
+        std::cout << "unknown";
+#endif
+        std::cout << "\nmetadata,cpp_standard," << __cplusplus << "\n";
+        std::cout << "metadata,hardware_threads,"
+                  << std::thread::hardware_concurrency() << "\n";
+        std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
+        std::cout << "metadata,measured_runs," << kMeasuredRuns << "\n";
+        std::cout << "metadata,steps_per_run," << kStepsPerRun << "\n";
+        std::cout << "metadata,render_iterations_per_run,"
+                  << kRenderMeasuredIterations << "\n";
+
+        std::cout
+            << "size,grains,warmup_runs,measured_runs,"
+            << "step1_median_ms,step1_min_ms,step1_max_ms,"
+            << "step2_median_ms,step2_min_ms,step2_max_ms,"
+            << "step3_median_ms,step3_min_ms,step3_max_ms,"
+            << "step4_median_ms,step4_min_ms,step4_max_ms,"
+            << "render_median_ms,render_min_ms,render_max_ms,"
+            << "state_mib,rgba_buffer_mib,coverage_median\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
                 run_case(size, grains);
 
-        std::cout << "Benchmark complete. Results are observational, not pass/fail thresholds.\n";
+        std::cout << "Benchmark complete. Timings are medians of independent "
+                     "fresh-simulation runs; min/max are reported for spread.\n";
         return 0;
     }
     catch (const std::exception& error)
