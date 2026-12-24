@@ -56,6 +56,23 @@ extern "C"
 
 #endif
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+// Profiling data is available only in the standalone profiling executable.
+struct MS_ProfileMetrics
+{
+    std::uint64_t nucleation_nanoseconds;
+    std::uint64_t growth_nanoseconds;
+    std::uint64_t render_nanoseconds;
+    std::uint64_t bounding_box_pixels;
+    std::uint64_t annulus_pixels;
+    std::uint64_t ownership_updates;
+    std::uint64_t render_edge_pixels;
+    std::uint64_t render_pixels;
+};
+MS_API void MS_CALL ms_profile_reset(MS_Simulation);
+MS_API void MS_CALL ms_profile_get(MS_Simulation, MS_ProfileMetrics*);
+#endif
+
 #ifdef MICROSTRUCTURECORE_TESTING
 // Internal test hooks. Available only when compiling the standalone tests.
 MS_API int MS_CALL ms_test_add_grain(MS_Simulation, double, double, double, double);
