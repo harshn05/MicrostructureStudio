@@ -44,7 +44,13 @@ void compare_case(const std::string& name, int width, int height,
     }
     check(injected, name + ": deterministic event injection");
 
-    ms_step(sim, observation_time);
+    double remaining = observation_time;
+    while (remaining > 0.0)
+    {
+        const double interval = remaining > 0.25 ? 0.25 : remaining;
+        ms_step(sim, interval);
+        remaining -= interval;
+    }
 
     const auto expected = reference::solve(width, height, events, observation_time);
     int actual_transformed = 0;
