@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
+using Avalonia.Platform.Storage;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -22,6 +24,12 @@ public partial class MainWindow : Window
     private int _simulationHeight = DefaultHeight;
     private bool _running;
     private long _lastTickTimestamp = Stopwatch.GetTimestamp();
+    private uint _currentSeed = 123456789;
+    private double _currentRate;
+    private double _currentMinimumVelocity;
+    private double _currentMaximumVelocity;
+    private readonly List<double> _timeSteps = [];
+    private RunConfiguration? _runConfiguration;
 
     public MainWindow()
     {
@@ -36,13 +44,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!CreateSimulation(_simulationWidth, _simulationHeight))
+        SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
+
+        if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
             throw new InvalidOperationException("Could not create the native simulation.");
 
         ApplyButton.Click += (_, _) => ApplyParameters();
         ApplyDimensionsButton.Click += (_, _) => ApplyDimensions();
         StartButton.Click += (_, _) => ToggleRunning();
         ResetButton.Click += (_, _) => ResetSimulation();
+        NewSeedButton.Click += (_, _) => CreateNewSeed();
+        ExportRunButton.Click += async (_, _) => await ExportRunRecordAsync();
 
         ApplyParameters();
         RenderFrame();
@@ -52,10 +64,10 @@ public partial class MainWindow : Window
         _timer.Start();
     }
 
-    private bool CreateSimulation(int width, int height)
+    private bool CreateSimulation(int width, int height, uint seed)
     {
         SimulationSafeHandle? newSimulation = NativeMethods.Create(
-            width, height, (uint)Random.Shared.Next(1, int.MaxValue));
+            width, height, seed);
 
         if (newSimulation is null)
             return false;
@@ -90,6 +102,18 @@ public partial class MainWindow : Window
 
     private void ApplyDimensions()
     {
+        if (!TryReadSeed(out uint seed))
+        {
+            StatusText.Text = "Invalid seed. Enter an unsigned 32-bit integer.";
+            return;
+        }
+
+        if (!TryReadParameters(out double rate, out double minV, out double maxV))
+        {
+            StatusText.Text = "Invalid parameters: rate >= 0 and 0 < Vmin <= Vmax.";
+            return;
+        }
+
         if (!int.TryParse(XPixelsBox.Text, NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out int width) ||
             !int.TryParse(YPixelsBox.Text, NumberStyles.Integer,
@@ -104,15 +128,17 @@ public partial class MainWindow : Window
         _running = false;
         StartButton.Content = "▶ Start";
 
-        if (!CreateSimulation(width, height))
+        if (!CreateSimulation(width, height, seed))
         {
             StatusText.Text = "Could not allocate simulation at the requested resolution.";
             return;
         }
 
+        _currentSeed = seed;
+        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
         ApplyParameters();
         RenderFrame();
-        StatusText.Text = $"New simulation created: {width} × {height} pixels.";
+        StatusText.Text = $"New run | Seed: {_currentSeed} | Domain: {width} × {height} px";
     }
 
     private void UpdateDimensionLabel()
@@ -125,18 +151,30 @@ public partial class MainWindow : Window
         if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        if (!double.TryParse(RateBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double rate) ||
-            !double.TryParse(MinVelocityBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double minV) ||
-            !double.TryParse(MaxVelocityBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double maxV) ||
-            !double.IsFinite(rate) || !double.IsFinite(minV) || !double.IsFinite(maxV) ||
-            rate < 0 || minV <= 0 || maxV < minV)
+        if (!TryReadSeed(out uint seed))
+        {
+            StatusText.Text = "Invalid seed. Enter an unsigned 32-bit integer.";
+            return;
+        }
+
+        if (!TryReadParameters(out double rate, out double minV, out double maxV))
         {
             StatusText.Text = "Invalid parameters: rate >= 0 and 0 < Vmin <= Vmax.";
             return;
         }
 
+        _running = false;
+        StartButton.Content = "▶ Start";
+        _currentSeed = seed;
+        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+        NativeMethods.Reset(_simulation!, _currentSeed);
         NativeMethods.SetParameters(_simulation!, rate, minV, maxV);
-        StatusText.Text = $"Parameters applied | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
+        _currentRate = rate;
+        _currentMinimumVelocity = minV;
+        _currentMaximumVelocity = maxV;
+        BeginRunRecord();
+        RenderFrame();
+        StatusText.Text = $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
     }
 
     private void ToggleRunning()
@@ -161,11 +199,99 @@ public partial class MainWindow : Window
         if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        NativeMethods.Reset(_simulation!, (uint)Random.Shared.Next(1, int.MaxValue));
+        if (!TryReadSeed(out uint seed))
+        {
+            StatusText.Text = "Invalid seed. Enter an unsigned 32-bit integer.";
+            return;
+        }
+
+        _currentSeed = seed;
+        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+        NativeMethods.Reset(_simulation!, _currentSeed);
+        NativeMethods.SetParameters(_simulation!, _currentRate, _currentMinimumVelocity, _currentMaximumVelocity);
         _running = false;
         StartButton.Content = "▶ Start";
+        BeginRunRecord();
         RenderFrame();
-        StatusText.Text = $"Reset | Domain: {_simulationWidth} × {_simulationHeight} px";
+        StatusText.Text = $"Reset | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+    }
+
+
+    private bool TryReadSeed(out uint seed) =>
+        uint.TryParse(SeedBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out seed);
+
+    private bool TryReadParameters(out double rate, out double minV, out double maxV)
+    {
+        rate = minV = maxV = 0;
+        return double.TryParse(RateBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out rate) &&
+            double.TryParse(MinVelocityBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out minV) &&
+            double.TryParse(MaxVelocityBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out maxV) &&
+            double.IsFinite(rate) && double.IsFinite(minV) && double.IsFinite(maxV) &&
+            rate >= 0 && minV > 0 && maxV >= minV;
+    }
+
+    private void BeginRunRecord()
+    {
+        _timeSteps.Clear();
+        _runConfiguration = new RunConfiguration(
+            SchemaVersion: 1,
+            Seed: _currentSeed,
+            Width: _simulationWidth,
+            Height: _simulationHeight,
+            NucleationRate: _currentRate,
+            MinimumVelocity: _currentMinimumVelocity,
+            MaximumVelocity: _currentMaximumVelocity,
+            CreatedUtc: DateTimeOffset.UtcNow);
+    }
+
+    private void CreateNewSeed()
+    {
+        _currentSeed = (uint)Random.Shared.Next(1, int.MaxValue);
+        SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
+        ResetSimulation();
+    }
+
+    private async Task ExportRunRecordAsync()
+    {
+        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid || _runConfiguration is null)
+            return;
+
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export simulation run",
+                SuggestedFileName = $"MicrostructureStudio-seed-{_currentSeed}.json",
+                DefaultExtension = "json",
+                FileTypeChoices =
+                [
+                    new FilePickerFileType("JSON") { Patterns = ["*.json"] }
+                ]
+            });
+
+            if (file is null)
+                return;
+
+            var record = new SimulationRunRecord(
+                Configuration: _runConfiguration,
+                TimeSteps: _timeSteps.ToArray(),
+                Metrics: new RunMetrics(
+                    NativeMethods.GetSimulationTime(_simulation),
+                    NativeMethods.GetNucleusCount(_simulation),
+                    NativeMethods.GetCoverage(_simulation)),
+                ReproducibilityNote:
+                    "Replay is intended for the same compatible application/native build and runtime. " +
+                    "Bitwise identity across different compilers or standard-library implementations is not guaranteed.");
+
+            await using var stream = await file.OpenWriteAsync();
+            await JsonSerializer.SerializeAsync(stream, record,
+                new JsonSerializerOptions { WriteIndented = true });
+            StatusText.Text = $"Run record exported | Seed: {_currentSeed} | Steps: {_timeSteps.Count}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Export failed: {ex.Message}";
+        }
     }
 
     private void OnTimerTick(object? sender, EventArgs e)
@@ -189,6 +315,7 @@ public partial class MainWindow : Window
         _lastTickTimestamp = now;
 
         NativeMethods.Step(_simulation!, dt);
+        _timeSteps.Add(dt);
         RenderFrame();
 
         double time = NativeMethods.GetSimulationTime(_simulation!);
