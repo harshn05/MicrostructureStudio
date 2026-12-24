@@ -153,3 +153,40 @@ if(BUILD_TESTING)
         target_compile_options(MicrostructureCoreProfiler PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
+
+
+# Phase 0E: byte-exact rendering equivalence test.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreRenderingTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/rendering/RenderingEquivalenceTests.cpp
+    )
+    target_compile_definitions(MicrostructureCoreRenderingTests
+        PRIVATE MICROSTRUCTURECORE_EXPORTS MICROSTRUCTURECORE_TESTING)
+    target_include_directories(MicrostructureCoreRenderingTests
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    if(MSVC)
+        target_compile_options(MicrostructureCoreRenderingTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreRenderingTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.RenderingEquivalence
+             COMMAND MicrostructureCoreRenderingTests)
+endif()
+
+# Phase 0E: compare reference and experimental renderers on identical states.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreRenderingBenchmarks EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/rendering/RenderingBenchmarks.cpp
+    )
+    target_compile_definitions(MicrostructureCoreRenderingBenchmarks
+        PRIVATE MICROSTRUCTURECORE_EXPORTS MICROSTRUCTURECORE_TESTING)
+    target_include_directories(MicrostructureCoreRenderingBenchmarks
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    if(MSVC)
+        target_compile_options(MicrostructureCoreRenderingBenchmarks PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreRenderingBenchmarks PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
