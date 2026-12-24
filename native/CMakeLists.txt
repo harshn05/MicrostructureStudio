@@ -63,3 +63,34 @@ else()
     )
 
 endif()
+
+# Standalone tests compile the production implementation with a test-only
+# deterministic event seam. The shipped shared library remains unchanged.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+
+    target_compile_definitions(MicrostructureCoreTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+    )
+
+    target_include_directories(MicrostructureCoreTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_SOURCE_DIR}/tests/reference
+    )
+
+    if(MSVC)
+        target_compile_options(MicrostructureCoreTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME MicrostructureCore.DeterministicReference
+             COMMAND MicrostructureCoreTests)
+endif()

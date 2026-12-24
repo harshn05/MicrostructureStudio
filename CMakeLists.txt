@@ -28,6 +28,9 @@ set(MS_DOTNET_RID win-x64 CACHE STRING "Runtime identifier")
 
 option(MS_DOTNET_SELF_CONTAINED "Self-contained publish" ON)
 
+# Enable CTest for native verification
+include(CTest)
+
 # Native Engine
 add_subdirectory(native)
 
