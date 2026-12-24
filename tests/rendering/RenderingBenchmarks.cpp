@@ -63,8 +63,8 @@ void run_case(int size, int grains)
     std::vector<std::uint8_t> a(static_cast<std::size_t>(stride) * size);
     std::vector<std::uint8_t> b(a.size());
 
-    auto reference = [&] { ms_render_rgba(sim, a.data(), stride); };
-    auto candidate = [&] { ms_test_render_row_pointer(sim, b.data(), stride); };
+    auto reference = [&] { ms_test_render_reference(sim, a.data(), stride); };
+    auto candidate = [&] { ms_render_rgba(sim, b.data(), stride); };
 
     for (int i = 0; i < warmups; ++i) { reference(); candidate(); }
     if (a != b)
