@@ -187,7 +187,13 @@ int main()
 #else
         std::cout << "unknown";
 #endif
-        std::cout << "\nmetadata,cpp_standard," << __cplusplus << "\n";
+        std::cout << "\nmetadata,cpp_standard,"
+#if defined(_MSVC_LANG)
+                  << _MSVC_LANG
+#else
+                  << __cplusplus
+#endif
+                  << "\n";
         std::cout << "metadata,hardware_threads,"
                   << std::thread::hardware_concurrency() << "\n";
         std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
