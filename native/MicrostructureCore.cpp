@@ -235,13 +235,16 @@ struct Sim
         t = now;
     }
 
-    // Experimental row-pointer renderer. The reference renderer remains the
-    // production path until byte-equivalence and benchmark gates are satisfied.
-    void render_row_pointer(std::uint8_t* dst, int stride) const
+    // Optimized row-pointer renderer, promoted after byte-exact equivalence
+    // and repeatable benchmark improvements. The reference stays available
+    // for regression tests only.
+    void render_optimized(std::uint8_t* dst, int stride) const
     {
         if (!dst || stride < w * 4)
             return;
-
+#ifdef MICROSTRUCTURECORE_PROFILE
+        const auto renderStart = std::chrono::steady_clock::now();
+#endif
         for (int y = 0; y < h; ++y)
         {
             const int* current = owner.data() + static_cast<std::size_t>(y) * w;
@@ -251,6 +254,9 @@ struct Sim
 
             for (int x = 0; x < w; ++x)
             {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                ++profile.render_pixels;
+#endif
                 const int grainId = current[x];
                 std::uint8_t r = 17;
                 std::uint8_t g = 21;
@@ -266,6 +272,9 @@ struct Sim
 
                     if (edge)
                     {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                        ++profile.render_edge_pixels;
+#endif
                         r = 8;
                         g = 10;
                         b = 15;
@@ -286,9 +295,14 @@ struct Sim
                 pixel[3] = 255;
             }
         }
+#ifdef MICROSTRUCTURECORE_PROFILE
+        profile.render_nanoseconds += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - renderStart).count());
+#endif
     }
 
-    void render(std::uint8_t* dst, int stride) const
+    void render_reference(std::uint8_t* dst, int stride) const
     {
         if (!dst || stride < w * 4)
             return;
@@ -347,6 +361,11 @@ struct Sim
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - renderStart).count());
 #endif
+    }
+
+    void render(std::uint8_t* dst, int stride) const
+    {
+        render_optimized(dst, stride);
     }
 };
 
@@ -496,9 +515,9 @@ MS_API void MS_CALL ms_profile_get(MS_Simulation p, MS_ProfileMetrics* metrics)
 #endif
 
 #ifdef MICROSTRUCTURECORE_TESTING
-MS_API void MS_CALL ms_test_render_row_pointer(MS_Simulation p, std::uint8_t* dst, int stride)
+MS_API void MS_CALL ms_test_render_reference(MS_Simulation p, std::uint8_t* dst, int stride)
 {
     if (p)
-        static_cast<Sim*>(p)->render_row_pointer(dst, stride);
+        static_cast<Sim*>(p)->render_reference(dst, stride);
 }
 #endif
