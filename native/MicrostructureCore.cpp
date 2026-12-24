@@ -179,7 +179,7 @@ struct Sim
                     const double dy = y + 0.5 - grain.y;
                     const double distanceSquared = dx * dx + dy * dy;
 
-                    if (distanceSquared <= innerRadius * innerRadius ||
+                    if (distanceSquared < innerRadius * innerRadius ||
                         distanceSquared > outerRadius * outerRadius)
                     {
                         continue;
