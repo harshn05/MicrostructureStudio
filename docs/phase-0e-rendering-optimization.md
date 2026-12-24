@@ -9,30 +9,30 @@ Test one low-risk alternative to the current renderer without changing simulatio
 
 ## Reference and candidate
 
-- Reference: the current single-pass renderer, preserved unchanged.
-- Candidate: a row-pointer traversal that accesses the current, previous, and next owner rows directly while retaining the same four-neighbour edge definition and RGBA palette.
+- Reference: the original single-pass renderer, preserved as a test-only implementation.
+- Production: the row-pointer traversal, promoted after byte-exact equivalence and four independent benchmark runs showed a repeatable improvement.
 
-The candidate is an experiment, not an assumed optimization. The compiler may already generate equivalent address calculations.
+The optimized implementation accesses the current, previous, and next owner rows directly while retaining the same four-neighbour edge definition and RGBA palette.
 
 ## Correctness gate
 
-The standalone rendering test injects deterministic grain events, advances the simulation, renders with both implementations, and compares every output byte. Cases cover empty state, a single grain, multiple grains, overlap, edges/corners, non-square dimensions, and padded output stride.
+The standalone rendering test injects deterministic grain events, advances the simulation, renders with the preserved reference and production implementations, and compares every output byte. Cases cover empty state, a single grain, multiple grains, overlap, edges/corners, non-square dimensions, and padded output stride.
 
 Any mismatch blocks the performance comparison from being considered valid.
 
 ## Performance gate
 
-The dedicated benchmark compares reference and candidate rendering on the same simulation state for the nine established workload sizes and grain counts. It uses warm-ups and repeated measurements and reports median/minimum/maximum per-frame time.
+The dedicated benchmark compares reference and production rendering on the same simulation state for the nine established workload sizes and grain counts. It uses warm-ups and repeated measurements and reports median/minimum/maximum per-frame time.
 
-No candidate becomes the production renderer unless it:
+The production renderer is retained only while it:
 1. passes byte-for-byte RGBA equivalence;
 2. demonstrates a repeatable improvement on representative workloads;
 3. does not introduce unacceptable memory or maintenance cost.
 
 ## Scope
 
-No GPU work, parallelism, simulation-kernel changes, boundary-definition changes, or public ABI changes are included. The existing renderer remains the production path throughout this experiment.
+No GPU work, parallelism, simulation-kernel changes, boundary-definition changes, or public ABI changes are included. The original renderer remains available to test builds as the regression oracle; the optimized renderer is used by the production C ABI.
 
 ## Verification
 
-Run the rendering test and benchmark scripts on the same MSVC Release environment used for Phases 0C and 0D. Record the complete output before deciding whether to retain or discard the candidate.
+The author reported four independent MSVC benchmark runs. Across 36 workload/run comparisons, the optimized renderer was faster in every case, with a mean improvement of approximately 45.85%. Local re-verification is required after this promotion.
