@@ -79,5 +79,5 @@ MS_API int MS_CALL ms_test_add_grain(MS_Simulation, double, double, double, doub
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation, int, int);
 MS_API double MS_CALL ms_test_get_arrival(MS_Simulation, int, int);
 MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation);
-MS_API void MS_CALL ms_test_render_row_pointer(MS_Simulation, std::uint8_t*, int);
+MS_API void MS_CALL ms_test_render_reference(MS_Simulation, std::uint8_t*, int);
 #endif
