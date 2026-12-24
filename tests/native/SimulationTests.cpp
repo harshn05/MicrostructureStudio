@@ -148,7 +148,9 @@ int main()
                  {{2.0, 2.0, 0.0, 0.5},
                   {6.0, 2.0, 0.0, 2.0}}, 4.0);
 
-    check_late_arrival_does_not_replace_earlier_arrival();\n\n    compare_case("exact tie keeps first event", 5, 3,
+    check_late_arrival_does_not_replace_earlier_arrival();
+
+    compare_case("exact tie keeps first event", 5, 3,
                  {{1.5, 1.5, 0.0, 1.0},
                   {3.5, 1.5, 0.0, 1.0}}, 3.0);
 
