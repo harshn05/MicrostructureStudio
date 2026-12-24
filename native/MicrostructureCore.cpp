@@ -46,7 +46,7 @@ struct Sim
     std::size_t transformedPixels = 0;
 
 #ifdef MICROSTRUCTURECORE_PROFILE
-    MS_ProfileMetrics profile{};
+    mutable MS_ProfileMetrics profile{};
 #endif
 
     Sim(int W, int H, unsigned seed)
