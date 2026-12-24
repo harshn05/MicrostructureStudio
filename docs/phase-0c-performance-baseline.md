@@ -5,20 +5,24 @@
 
 ## Purpose
 
-Record an initial, reproducible performance profile before changing the simulation algorithm. This phase measures the existing production implementation. It does not set machine-independent pass/fail timing thresholds.
+Establish a repeatable performance profile before changing the simulation algorithm. The initial one-pass benchmark is retained in the conversation as preliminary evidence. This runner now performs warm-up and repeated independent measurements.
 
-## Workloads
+## Workloads and measurement protocol
 
 The deterministic benchmark runs all combinations of:
 
 - square domains: 256, 512, and 1024 pixels per side;
 - injected grain counts: 16, 64, and 256;
-- four consecutive 0.25-second simulation steps;
-- twenty RGBA renders after the four steps.
+- two complete warm-up runs per workload;
+- seven measured runs per workload, each using a newly created simulation;
+- four consecutive 0.25-second simulation steps per run;
+- five unmeasured render warm-up calls and thirty measured renders per run.
 
-The benchmark reports each step duration separately, average render duration, transformed coverage, and estimated storage sizes for the owner/arrival arrays and RGBA output buffer.
+The fixed event grid, birth times, and velocities make each run repeatable and independent of random nucleation. Every measured run starts from a fresh simulation. Step timings are recorded separately for each of the four steps. Rendering is measured after the four steps and reported separately.
 
-The fixed event grid and velocities make the workload repeatable and independent of random nucleation. The benchmark invokes the production `ms_step` and `ms_render_rgba` functions.
+For each step and render workload, the CSV reports median, minimum, and maximum across the seven measured runs. It also reports the warm-up and measured run counts, estimated owner/arrival storage, RGBA buffer size, and median transformed coverage.
+
+Metadata rows report compiler identity, C++ language mode, and hardware concurrency. The Windows runner also prints the processor model and installed physical memory before running CTest.
 
 ## Run on Windows
 
@@ -28,19 +32,20 @@ From the repository root:
 tests\run-native-benchmarks.cmd
 ```
 
-The runner configures CMake, builds the explicitly requested benchmark executable, and runs the dedicated CTest entry. Benchmark rows are printed as CSV to standard output.
+The runner configures CMake, builds the explicitly requested benchmark executable, and invokes the dedicated CTest entry with verbose output so the CSV remains visible.
 
 ## Interpretation
 
-- Compare timings on the same machine, compiler, build configuration, and power mode.
-- The first step may differ from later steps because each step processes a different growth annulus.
-- Render time is measured separately from simulation stepping.
-- Reported state memory is an estimate for the owner and arrival arrays only. RGBA buffer memory is reported separately. It excludes vector capacity overhead, grain storage, allocator metadata, executable/runtime memory, and UI bitmap storage.
-- Coverage and workload geometry are reported to help interpret timing differences.
-- Do not compare absolute numbers across different machines as if they were algorithmic improvements.
+- Compare results only on the same machine, compiler, build configuration, and power mode.
+- Median is the primary comparison statistic. Min/max show observed spread, not a confidence interval.
+- The first through fourth step timings represent successive growth intervals in one simulation; each repetition starts from a fresh simulation.
+- Render timing is measured separately from simulation stepping.
+- Reported state memory estimates only the owner and arrival arrays. RGBA buffer memory is reported separately. These estimates exclude vector capacity overhead, grain storage, allocator metadata, executable/runtime memory, and UI bitmap storage.
+- Coverage helps verify that workload runs reached comparable states.
+- Avoid comparing absolute timings across different machines as if they were algorithmic improvements.
 
 ## Scope
 
 No production algorithm optimization, stochastic model change, or UI change is included. Test-only grain injection is compiled only into the benchmark executable. The shipped shared library and public ABI are unchanged.
 
-The benchmark must be run locally on the target machine before recording a baseline. No timing results are claimed by this document.
+The repeated benchmark must be run locally before recording a final baseline. This document intentionally contains no claimed timing results.
