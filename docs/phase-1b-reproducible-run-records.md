@@ -1,6 +1,6 @@
 # Phase 1B: Reproducible Run Records
 
-**Status:** Specification for implementation  
+**Status:** Implemented, pending local verification  
 **Base:** `8b6a4b57be36ccda3be688d15b85ce7b46bfc494`
 
 ## Objective
