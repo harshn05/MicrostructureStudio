@@ -93,6 +93,35 @@ void compare_case(const std::string& name, int width, int height,
 }
 }
 
+void check_late_arrival_does_not_replace_earlier_arrival()
+{
+    MS_Simulation sim = ms_create(9, 5, 7);
+    check(sim != nullptr, "replacement assertion: simulation allocation");
+    if (!sim)
+        return;
+
+    ms_set_parameters(sim, 0.0, 1.0, 1.0);
+    check(ms_test_add_grain(sim, 2.0, 2.0, 0.0, 0.5) == 0,
+          "replacement assertion: slow grain injection");
+    check(ms_test_add_grain(sim, 6.0, 2.0, 0.0, 2.0) == 1,
+          "replacement assertion: fast grain injection");
+
+    double remaining = 3.25;
+    while (remaining > 0.0)
+    {
+        const double interval = remaining > 0.25 ? 0.25 : remaining;
+        ms_step(sim, interval);
+        remaining -= interval;
+    }
+
+    // Pixel centre (3.5, 2.5): the fast grain arrives first even though
+    // the slow grain is processed first on every simulation step.
+    check(ms_test_get_owner(sim, 3, 2) == 1,
+          "replacement assertion: earliest arrival must own the pixel");
+
+    ms_destroy(sim);
+}
+
 int main()
 {
     compare_case("no events", 5, 4, {}, 1.0);
