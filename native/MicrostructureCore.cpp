@@ -324,3 +324,53 @@ double MS_CALL ms_get_coverage(MS_Simulation p)
 {
     return p ? static_cast<Sim*>(p)->coverage() : 0.0;
 }
+\n
+#ifdef MICROSTRUCTURECORE_TESTING
+// Test-only deterministic seam. These symbols are compiled only into the
+// standalone native test executable, never into the shipped shared library.
+MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
+                                     double birth, double velocity)
+{
+    if (!p || !std::isfinite(x) || !std::isfinite(y) ||
+        !std::isfinite(birth) || birth < 0.0 ||
+        !std::isfinite(velocity) || velocity <= 0.0)
+        return -1;
+
+    auto& sim = *static_cast<Sim*>(p);
+    if (sim.grains.size() >= static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        return -1;
+
+    sim.grains.push_back({x, y, birth, velocity, 220, 220, 220});
+    return static_cast<int>(sim.grains.size() - 1);
+}
+
+MS_API int MS_CALL ms_test_get_owner(MS_Simulation p, int x, int y)
+{
+    if (!p)
+        return -1;
+    const auto& sim = *static_cast<Sim*>(p);
+    if (x < 0 || y < 0 || x >= sim.w || y >= sim.h)
+        return -1;
+    return sim.owner[static_cast<std::size_t>(y) * sim.w + x];
+}
+
+MS_API double MS_CALL ms_test_get_arrival(MS_Simulation p, int x, int y)
+{
+    if (!p)
+        return std::numeric_limits<double>::infinity();
+    const auto& sim = *static_cast<Sim*>(p);
+    if (x < 0 || y < 0 || x >= sim.w || y >= sim.h)
+        return std::numeric_limits<double>::infinity();
+    return sim.arrival[static_cast<std::size_t>(y) * sim.w + x];
+}
+
+MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation p)
+{
+    if (!p)
+        return 0;
+    const auto count = static_cast<Sim*>(p)->transformedPixels;
+    if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        return std::numeric_limits<int>::max();
+    return static_cast<int>(count);
+}
+#endif
