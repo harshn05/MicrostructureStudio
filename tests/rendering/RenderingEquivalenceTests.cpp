@@ -47,8 +47,8 @@ void run_case(const std::string& name, int width, int height,
     std::vector<std::uint8_t> reference(bytes, 0xA5);
     std::vector<std::uint8_t> candidate(bytes, 0xA5);
 
-    ms_render_rgba(sim, reference.data(), stride);
-    ms_test_render_row_pointer(sim, candidate.data(), stride);
+    ms_test_render_reference(sim, reference.data(), stride);
+    ms_render_rgba(sim, candidate.data(), stride);
 
     std::size_t mismatches = 0;
     for (std::size_t i = 0; i < bytes; ++i)
