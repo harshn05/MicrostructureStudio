@@ -6,7 +6,6 @@
 #endif
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <random>
 #include <vector>
@@ -395,10 +394,19 @@ void MS_CALL ms_destroy(MS_Simulation p)
     delete static_cast<Sim*>(p);
 }
 
-void MS_CALL ms_reset(MS_Simulation p, std::uint32_t seed)
+void MS_CALL ms_reset(MS_Simulation p, uint32_t seed)
 {
-    if (p)
+    if (!p)
+        return;
+
+    try
+    {
         static_cast<Sim*>(p)->reset(seed);
+    }
+    catch (...)
+    {
+        // Never allow a C++ exception to cross the C ABI boundary.
+    }
 }
 
 void MS_CALL ms_set_parameters(MS_Simulation p, double rate, double minVelocity, double maxVelocity)
@@ -420,8 +428,18 @@ void MS_CALL ms_set_parameters(MS_Simulation p, double rate, double minVelocity,
 
 void MS_CALL ms_step(MS_Simulation p, double dt)
 {
-    if (p)
+    if (!p)
+        return;
+
+    try
+    {
         static_cast<Sim*>(p)->step(dt);
+    }
+    catch (...)
+    {
+        // The C ABI is intentionally void-returning; preserve process safety
+        // rather than allowing allocation/runtime exceptions into the host.
+    }
 }
 
 void MS_CALL ms_render_rgba(MS_Simulation p, std::uint8_t* dst, int stride)
@@ -435,7 +453,10 @@ int MS_CALL ms_get_nucleus_count(MS_Simulation p)
     if (!p)
         return 0;
 
-    return static_cast<int>(static_cast<Sim*>(p)->grains.size());
+    const auto count = static_cast<Sim*>(p)->grains.size();
+    if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        return std::numeric_limits<int>::max();
+    return static_cast<int>(count);
 }
 
 double MS_CALL ms_get_simulation_time(MS_Simulation p)
