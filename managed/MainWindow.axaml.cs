@@ -280,8 +280,10 @@ public partial class MainWindow : Window
                     NativeMethods.GetNucleusCount(_simulation),
                     NativeMethods.GetCoverage(_simulation)),
                 ReproducibilityNote:
-                    "Replay is intended for the same compatible application/native build and runtime. " +
-                    "Bitwise identity across different compilers or standard-library implementations is not guaranteed.");
+                    "The event stream is reproducible for the same seed, configuration, compatible native build/runtime, " +
+                    "and identical final accumulated simulation time, independent of timestep partitioning. " +
+                    "The recorded timestep sequence is retained for provenance. Bitwise identity across different " +
+                    "compilers or standard-library implementations is not guaranteed.");
 
             await using var stream = await file.OpenWriteAsync();
             await JsonSerializer.SerializeAsync(stream, record,
