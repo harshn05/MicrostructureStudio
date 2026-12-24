@@ -235,7 +235,74 @@ struct Sim
         t = now;
     }
 
-    void render(std::uint8_t* dst, int stride) const
+    // Optimized row-pointer renderer, promoted after byte-exact equivalence
+    // and repeatable benchmark improvements. The reference stays available
+    // for regression tests only.
+    void render_optimized(std::uint8_t* dst, int stride) const
+    {
+        if (!dst || stride < w * 4)
+            return;
+#ifdef MICROSTRUCTURECORE_PROFILE
+        const auto renderStart = std::chrono::steady_clock::now();
+#endif
+        for (int y = 0; y < h; ++y)
+        {
+            const int* current = owner.data() + static_cast<std::size_t>(y) * w;
+            const int* previous = y > 0 ? current - w : nullptr;
+            const int* next = y + 1 < h ? current + w : nullptr;
+            auto* output = dst + static_cast<std::size_t>(y) * stride;
+
+            for (int x = 0; x < w; ++x)
+            {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                ++profile.render_pixels;
+#endif
+                const int grainId = current[x];
+                std::uint8_t r = 17;
+                std::uint8_t g = 21;
+                std::uint8_t b = 29;
+
+                if (grainId >= 0)
+                {
+                    const bool edge =
+                        (x > 0 && current[x - 1] != grainId) ||
+                        (x + 1 < w && current[x + 1] != grainId) ||
+                        (previous && previous[x] != grainId) ||
+                        (next && next[x] != grainId);
+
+                    if (edge)
+                    {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                        ++profile.render_edge_pixels;
+#endif
+                        r = 8;
+                        g = 10;
+                        b = 15;
+                    }
+                    else
+                    {
+                        const auto& grain = grains[static_cast<std::size_t>(grainId)];
+                        r = grain.r;
+                        g = grain.g;
+                        b = grain.b;
+                    }
+                }
+
+                auto* pixel = output + static_cast<std::size_t>(x) * 4;
+                pixel[0] = r;
+                pixel[1] = g;
+                pixel[2] = b;
+                pixel[3] = 255;
+            }
+        }
+#ifdef MICROSTRUCTURECORE_PROFILE
+        profile.render_nanoseconds += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - renderStart).count());
+#endif
+    }
+
+    void render_reference(std::uint8_t* dst, int stride) const
     {
         if (!dst || stride < w * 4)
             return;
@@ -294,6 +361,11 @@ struct Sim
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - renderStart).count());
 #endif
+    }
+
+    void render(std::uint8_t* dst, int stride) const
+    {
+        render_optimized(dst, stride);
     }
 };
 
@@ -439,5 +511,13 @@ MS_API void MS_CALL ms_profile_get(MS_Simulation p, MS_ProfileMetrics* metrics)
     if (!p || !metrics)
         return;
     *metrics = static_cast<Sim*>(p)->profile;
+}
+#endif
+
+#ifdef MICROSTRUCTURECORE_TESTING
+MS_API void MS_CALL ms_test_render_reference(MS_Simulation p, std::uint8_t* dst, int stride)
+{
+    if (p)
+        static_cast<Sim*>(p)->render_reference(dst, stride);
 }
 #endif
