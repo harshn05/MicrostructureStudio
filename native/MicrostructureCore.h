@@ -54,4 +54,11 @@ extern "C"
 #ifdef __cplusplus
 }
 
+#endif\n
+#ifdef MICROSTRUCTURECORE_TESTING
+// Internal test hooks. Available only when compiling the standalone tests.
+MS_API int MS_CALL ms_test_add_grain(MS_Simulation, double, double, double, double);
+MS_API int MS_CALL ms_test_get_owner(MS_Simulation, int, int);
+MS_API double MS_CALL ms_test_get_arrival(MS_Simulation, int, int);
+MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation);
 #endif
