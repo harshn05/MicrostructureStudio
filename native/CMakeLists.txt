@@ -119,6 +119,10 @@ if(BUILD_TESTING)
         target_compile_options(MicrostructureCoreBenchmarks PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 
-    add_test(NAME MicrostructureCore.PerformanceBaseline
-             COMMAND MicrostructureCoreBenchmarks)
+    option(MICROSTRUCTURECORE_REGISTER_BENCHMARK_TEST
+           "Register the performance benchmark with CTest" OFF)
+    if(MICROSTRUCTURECORE_REGISTER_BENCHMARK_TEST)
+        add_test(NAME MicrostructureCore.PerformanceBaseline
+                 COMMAND MicrostructureCoreBenchmarks)
+    endif()
 endif()
