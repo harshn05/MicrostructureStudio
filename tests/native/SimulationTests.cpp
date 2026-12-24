@@ -186,8 +186,8 @@ void check_zero_rate_and_post_completion_clock()
     advance_partition(sim, 0.25, 80);
     check(ms_get_simulation_time(sim) == 20.0,
           "simulation clock must continue after full coverage");
-    check(ms_get_nucleus_count(sim) > 0,
-          "event stream must continue accepting nuclei after full coverage");
+    check(ms_get_nucleus_count(sim) > 1,
+          "post-completion nuclei must still be accepted as phantom events");
     ms_destroy(sim);
 }
 
