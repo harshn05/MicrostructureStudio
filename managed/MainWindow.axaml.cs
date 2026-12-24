@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -14,13 +15,13 @@ public partial class MainWindow : Window
     private const int MaxDimension = 4096;
     private const double CompletionCoverage = 1.0; // 100.00%
 
-    private IntPtr _simulation;
+    private SimulationSafeHandle? _simulation;
     private WriteableBitmap? _bitmap;
     private DispatcherTimer _timer;
     private int _simulationWidth = DefaultWidth;
     private int _simulationHeight = DefaultHeight;
     private bool _running;
-    private DateTime _lastTickUtc = DateTime.UtcNow;
+    private long _lastTickTimestamp = Stopwatch.GetTimestamp();
 
     public MainWindow()
     {
@@ -53,20 +54,28 @@ public partial class MainWindow : Window
 
     private bool CreateSimulation(int width, int height)
     {
-        IntPtr newSimulation = NativeMethods.Create(
+        SimulationSafeHandle? newSimulation = NativeMethods.Create(
             width, height, (uint)Random.Shared.Next(1, int.MaxValue));
 
-        if (newSimulation == IntPtr.Zero)
+        if (newSimulation is null)
             return false;
 
-        var newBitmap = new WriteableBitmap(
-            new PixelSize(width, height),
-            new Vector(96, 96),
-            PixelFormat.Rgba8888,
-            AlphaFormat.Unpremul);
+        WriteableBitmap newBitmap;
+        try
+        {
+            newBitmap = new WriteableBitmap(
+                new PixelSize(width, height),
+                new Vector(96, 96),
+                PixelFormat.Rgba8888,
+                AlphaFormat.Unpremul);
+        }
+        catch
+        {
+            newSimulation.Dispose();
+            throw;
+        }
 
-        if (_simulation != IntPtr.Zero)
-            NativeMethods.Destroy(_simulation);
+        _simulation?.Dispose();
         _bitmap?.Dispose();
 
         _simulation = newSimulation;
@@ -113,7 +122,7 @@ public partial class MainWindow : Window
 
     private void ApplyParameters()
     {
-        if (_simulation == IntPtr.Zero)
+        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
         if (!double.TryParse(RateBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double rate) ||
@@ -126,16 +135,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        NativeMethods.SetParameters(_simulation, rate, minV, maxV);
+        NativeMethods.SetParameters(_simulation!, rate, minV, maxV);
         StatusText.Text = $"Parameters applied | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
     }
 
     private void ToggleRunning()
     {
-        if (_simulation == IntPtr.Zero)
+        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        if (NativeMethods.GetCoverage(_simulation) >= CompletionCoverage)
+        if (NativeMethods.GetCoverage(_simulation!) >= CompletionCoverage)
         {
             StatusText.Text = "Simulation complete. Reset to start a new run.";
             return;
@@ -143,16 +152,16 @@ public partial class MainWindow : Window
 
         _running = !_running;
         StartButton.Content = _running ? "Ⅱ Pause" : "▶ Start";
-        _lastTickUtc = DateTime.UtcNow;
+        _lastTickTimestamp = Stopwatch.GetTimestamp();
         StatusText.Text = _running ? "RUNNING | Initializing simulation..." : "PAUSED";
     }
 
     private void ResetSimulation()
     {
-        if (_simulation == IntPtr.Zero)
+        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
-        NativeMethods.Reset(_simulation, (uint)Random.Shared.Next(1, int.MaxValue));
+        NativeMethods.Reset(_simulation!, (uint)Random.Shared.Next(1, int.MaxValue));
         _running = false;
         StartButton.Content = "▶ Start";
         RenderFrame();
@@ -161,27 +170,30 @@ public partial class MainWindow : Window
 
     private void OnTimerTick(object? sender, EventArgs e)
     {
-        if (!_running || _simulation == IntPtr.Zero)
+        if (!_running || _simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
         // Stop before another native step once the domain is effectively transformed.
-        double coverageBefore = NativeMethods.GetCoverage(_simulation);
+        double coverageBefore = NativeMethods.GetCoverage(_simulation!);
         if (coverageBefore >= CompletionCoverage)
         {
             CompleteSimulation(coverageBefore);
             return;
         }
 
-        DateTime now = DateTime.UtcNow;
-        double dt = Math.Clamp((now - _lastTickUtc).TotalSeconds, 0.001, 0.1);
-        _lastTickUtc = now;
+        long now = Stopwatch.GetTimestamp();
+        double dt = Math.Clamp(
+            Stopwatch.GetElapsedTime(_lastTickTimestamp, now).TotalSeconds,
+            0.001,
+            0.1);
+        _lastTickTimestamp = now;
 
-        NativeMethods.Step(_simulation, dt);
+        NativeMethods.Step(_simulation!, dt);
         RenderFrame();
 
-        double time = NativeMethods.GetSimulationTime(_simulation);
-        int nuclei = NativeMethods.GetNucleusCount(_simulation);
-        double coverage = NativeMethods.GetCoverage(_simulation);
+        double time = NativeMethods.GetSimulationTime(_simulation!);
+        int nuclei = NativeMethods.GetNucleusCount(_simulation!);
+        double coverage = NativeMethods.GetCoverage(_simulation!);
 
         if (coverage >= CompletionCoverage)
         {
@@ -198,27 +210,28 @@ public partial class MainWindow : Window
         _running = false;
         StartButton.Content = "▶ Start";
         StatusText.Text =
-            $"COMPLETE | t = {NativeMethods.GetSimulationTime(_simulation):F2} s | " +
-            $"Nuclei = {NativeMethods.GetNucleusCount(_simulation)} | " +
+            $"COMPLETE | t = {NativeMethods.GetSimulationTime(_simulation!):F2} s | " +
+            $"Nuclei = {NativeMethods.GetNucleusCount(_simulation!)} | " +
             $"Coverage = {coverage * 100:F2}% | Reset to run again";
     }
 
     private void RenderFrame()
     {
-        if (_bitmap is null || _simulation == IntPtr.Zero)
+        if (_bitmap is null || _simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
             return;
 
         using var framebuffer = _bitmap.Lock();
-        NativeMethods.RenderRgba(_simulation, framebuffer.Address, framebuffer.RowBytes);
+        NativeMethods.RenderRgba(_simulation!, framebuffer.Address, framebuffer.RowBytes);
         Viewport.InvalidateVisual();
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _timer.Stop();
-        if (_simulation != IntPtr.Zero)
-            NativeMethods.Destroy(_simulation);
+        _simulation?.Dispose();
+        _simulation = null;
         _bitmap?.Dispose();
+        _bitmap = null;
         base.OnClosed(e);
     }
 }
