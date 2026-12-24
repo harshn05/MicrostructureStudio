@@ -33,5 +33,6 @@ Invoke-Checked "ctest" @(
     "--test-dir", $buildPath,
     "-C", $Configuration,
     "-R", "MicrostructureCore.PerformanceBaseline",
-    "--output-on-failure"
+    "--output-on-failure",
+    "--verbose"
 )
