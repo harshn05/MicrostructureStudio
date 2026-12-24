@@ -324,7 +324,8 @@ double MS_CALL ms_get_coverage(MS_Simulation p)
 {
     return p ? static_cast<Sim*>(p)->coverage() : 0.0;
 }
-\n
+
+
 #ifdef MICROSTRUCTURECORE_TESTING
 // Test-only deterministic seam. These symbols are compiled only into the
 // standalone native test executable, never into the shipped shared library.
