@@ -171,7 +171,7 @@ void check_event_stream_is_partition_independent()
 
 void check_zero_rate_and_post_completion_clock()
 {
-    MS_Simulation sim = ms_create(2, 2, 77);
+    MS_Simulation sim = ms_create(20, 20, 77);
     check(sim != nullptr, "zero-rate: simulation allocation");
     if (!sim)
         return;
@@ -182,9 +182,9 @@ void check_zero_rate_and_post_completion_clock()
     check(ms_get_simulation_time(sim) == 10.0, "zero-rate simulation time");
 
     ms_reset(sim, 77);
-    ms_set_parameters(sim, 0.001, 100.0, 100.0);
-    advance_partition(sim, 0.25, 400);
-    check(ms_get_simulation_time(sim) == 100.0,
+    ms_set_parameters(sim, 0.001, 1000.0, 1000.0);
+    advance_partition(sim, 0.25, 80);
+    check(ms_get_simulation_time(sim) == 20.0,
           "simulation clock must continue after full coverage");
     check(ms_get_nucleus_count(sim) > 0,
           "event stream must continue accepting nuclei after full coverage");
