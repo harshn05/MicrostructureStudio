@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
+#include <stdexcept>
 #include <iomanip>
 #include <iostream>
 #include <string>
