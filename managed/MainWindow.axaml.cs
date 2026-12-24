@@ -108,7 +108,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!TryReadParameters(out double rate, out double minV, out double maxV))
+        if (!TryReadParameters(out _, out _, out _))
         {
             StatusText.Text = "Invalid parameters: rate >= 0 and 0 < Vmin <= Vmax.";
             return;
@@ -246,7 +246,7 @@ public partial class MainWindow : Window
 
     private void CreateNewSeed()
     {
-        _currentSeed = (uint)Random.Shared.Next(1, int.MaxValue);
+        _currentSeed = unchecked((uint)Random.Shared.NextInt64(0, (long)uint.MaxValue + 1));
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
         ResetSimulation();
     }
