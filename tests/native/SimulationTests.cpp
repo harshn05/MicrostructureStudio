@@ -125,32 +125,41 @@ void check_late_arrival_does_not_replace_earlier_arrival()
 
 int main()
 {
+    std::cerr << "[RUN] no events" << std::endl;
     compare_case("no events", 5, 4, {}, 1.0);
 
+    std::cerr << "[RUN] single nucleus" << std::endl;
     compare_case("single nucleus", 7, 6,
                  {{2.25, 2.75, 0.0, 1.0}}, 3.0);
 
+    std::cerr << "[RUN] event born inside interval" << std::endl;
     compare_case("event born inside interval", 7, 6,
                  {{2.25, 2.75, 0.4, 1.0}}, 2.0);
 
+    std::cerr << "[RUN] event after observation" << std::endl;
     compare_case("event after observation", 5, 5,
                  {{2.5, 2.5, 2.0, 1.0}}, 1.0);
 
+    std::cerr << "[RUN] overlapping unequal velocities" << std::endl;
     compare_case("overlapping unequal velocities", 11, 9,
                  {{2.0, 4.0, 0.0, 1.0},
                   {8.0, 4.0, 0.2, 1.7},
                   {5.0, 1.0, 0.6, 0.8}}, 5.0);
 
+    std::cerr << "[RUN] domain edges and corners" << std::endl;
     compare_case("domain edges and corners", 8, 7,
                  {{0.0, 0.0, 0.0, 1.0},
                   {7.999, 6.999, 0.1, 1.2}}, 4.0);
 
+    std::cerr << "[RUN] later fast grain replaces ownership" << std::endl;
     compare_case("later fast grain replaces ownership", 9, 5,
                  {{2.0, 2.0, 0.0, 0.5},
                   {6.0, 2.0, 0.0, 2.0}}, 4.0);
 
+    std::cerr << "[RUN] explicit ownership replacement" << std::endl;
     check_late_arrival_does_not_replace_earlier_arrival();
 
+    std::cerr << "[RUN] exact tie keeps first event" << std::endl;
     compare_case("exact tie keeps first event", 5, 3,
                  {{1.5, 1.5, 0.0, 1.0},
                   {3.5, 1.5, 0.0, 1.0}}, 3.0);
