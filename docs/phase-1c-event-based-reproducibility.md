@@ -1,6 +1,6 @@
 # Phase 1C: Event-Based Reproducibility
 
-**Status:** Specification committed, implementation pending  
+**Status:** Implemented, pending local verification  
 **Base:** `12a5916e74cf7ae4ed511e98f99fcb3adb30a29f`  
 **Depends on:** Phase 1B run records (PR #8)
 
@@ -23,7 +23,7 @@ Preserve the existing model:
 - Growth remains isotropic radial growth; pixel ownership remains earliest arrival time.
 - No curvature-driven migration, rejection of phantom nuclei, or other physical-model changes.
 
-The implementation must not draw a new Poisson count independently for every timestep. Instead, it will generate one ordered global event stream from the seeded RNG:
+The implementation does not draw a new Poisson count independently for every timestep. It generates one ordered global event stream from the seeded RNG:
 
 1. Sample an inter-arrival interval from the exponential distribution with rate `lambda * width * height`.
 2. Accumulate the absolute event time.
