@@ -25,7 +25,8 @@ $cmake = Get-Command cmake -ErrorAction Stop
 Invoke-Checked $cmake.Source @(
     "-S", $repoRoot,
     "-B", $buildPath,
-    "-DBUILD_TESTING=ON"
+    "-DBUILD_TESTING=ON",
+    "-DMICROSTRUCTURECORE_REGISTER_BENCHMARK_TEST=ON"
 )
 
 Invoke-Checked $cmake.Source @(
