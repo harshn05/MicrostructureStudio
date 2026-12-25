@@ -267,13 +267,13 @@ void check_grain_area_statistics()
         return;
 
     ms_set_parameters(sim, 0.0, 1.0, 1.0);
-    check(ms_test_add_grain(sim, 3.0, 4.0, 0.0, 1.0) == 0,
+    check(ms_test_add_grain(sim, 3.0, 4.0, 0.0, 10.0) == 0,
           "grain areas: first grain insertion");
-    check(ms_test_add_grain(sim, 8.0, 4.0, 0.0, 2.0) == 1,
+    check(ms_test_add_grain(sim, 8.0, 4.0, 0.0, 10.0) == 1,
           "grain areas: second grain insertion");
     check(ms_test_add_grain(sim, 6.0, 2.0, 5.0, 1.0) == 2,
           "grain areas: future phantom grain insertion");
-    ms_step(sim, 2.0);
+    ms_step(sim, 0.25);
 
     constexpr std::uint64_t sentinel = 0xA5A5A5A5A5A5A5A5ULL;
     std::uint64_t guarded[3] = {sentinel, sentinel, sentinel};
