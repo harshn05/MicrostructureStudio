@@ -19,6 +19,38 @@ internal static class GrainStatisticsTests
         });
         Check("grain areas: two-call bulk retrieval", areas.SequenceEqual(new ulong[] { 12, 0, 7 }));
 
+        // Exercise the real C ABI through P/Invoke. The test runner must
+        // have MicrostructureCore.dll on PATH (native_bin from the CMake build).
+        try
+        {
+            using SimulationSafeHandle? simulation = NativeMethods.Create(512, 512, 12345);
+            if (simulation is null)
+            {
+                Check("grain areas: real native simulation creation", false);
+            }
+            else
+            {
+                NativeMethods.SetParameters(simulation, 0.001, 10.0, 10.0);
+                NativeMethods.Step(simulation, 0.25);
+
+                int nucleusCount = NativeMethods.GetNucleusCount(simulation);
+                ulong[] nativeAreas = GrainStatisticsService.ReadPixelAreas(simulation);
+                Check("grain areas: real native P/Invoke returns grains", nucleusCount > 0);
+                Check("grain areas: P/Invoke array length matches nucleus count",
+                    nativeAreas.Length == nucleusCount);
+                Check("grain areas: P/Invoke returns populated ownership counts",
+                    nativeAreas.Any(area => area > 0));
+            }
+        }
+        catch (DllNotFoundException)
+        {
+            Check("grain areas: real native DLL available on PATH", false);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            Check("grain areas: native grain-area export available", false);
+        }
+
         bool mismatchRejected = false;
         int calls = 0;
         try
