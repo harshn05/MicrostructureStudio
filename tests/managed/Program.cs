@@ -39,6 +39,7 @@ Check("missing reproducibility note", WithoutProperty(validRecord, "Reproducibil
 Check("malformed JSON", "{", false);
 failures += SimulationReplayTests.Run();
 failures += SimulationWorkerTests.Run();
+failures += SimulationSnapshotMailboxTests.Run();
 failures += GrainStatisticsTests.Run();
 failures += ScientificDataExporterTests.Run();
 

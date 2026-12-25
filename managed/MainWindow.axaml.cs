@@ -28,8 +28,9 @@ public partial class MainWindow : Window
     private double _currentMaximumVelocity;
     private RunConfiguration? _runConfiguration;
 
-    // A single pending snapshot and a single dispatcher callback bound UI work.
-    private SimulationWorkerSnapshot? _pendingSnapshot;
+    // Capacity-one latest-frame hand-off plus one scheduled dispatcher callback.
+    private readonly LatestSimulationSnapshotMailbox _snapshotMailbox = new();
+    private long _sessionGeneration;
     private int _snapshotDispatchPending;
     private bool _isClosing;
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
@@ -115,6 +116,8 @@ public partial class MainWindow : Window
         _bitmap = null;
 
         SimulationWorker? newWorker = null;
+        long generation = Interlocked.Increment(ref _sessionGeneration);
+        _snapshotMailbox.Reset(generation);
         try
         {
             newWorker = new SimulationWorker(
@@ -124,7 +127,8 @@ public partial class MainWindow : Window
                 seed,
                 _currentRate,
                 _currentMinimumVelocity,
-                _currentMaximumVelocity);
+                _currentMaximumVelocity,
+                generation);
 
             _worker = newWorker;
             _bitmap = newBitmap;
@@ -177,7 +181,9 @@ public partial class MainWindow : Window
         if (_isClosing)
             return;
 
-        Interlocked.Exchange(ref _pendingSnapshot, snapshot);
+        if (!_snapshotMailbox.Publish(snapshot))
+            return;
+
         if (Interlocked.Exchange(ref _snapshotDispatchPending, 1) == 0)
             Dispatcher.UIThread.Post(DrainPendingSnapshot);
     }
@@ -186,12 +192,12 @@ public partial class MainWindow : Window
     {
         if (_isClosing)
         {
-            Interlocked.Exchange(ref _pendingSnapshot, null);
+            _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
             Interlocked.Exchange(ref _snapshotDispatchPending, 0);
             return;
         }
 
-        SimulationWorkerSnapshot? snapshot = Interlocked.Exchange(ref _pendingSnapshot, null);
+        _snapshotMailbox.TryTake(out SimulationWorkerSnapshot? snapshot);
         if (snapshot is not null)
             ApplySnapshotToUi(snapshot);
 
@@ -199,14 +205,15 @@ public partial class MainWindow : Window
 
         // Close the race where a worker publishes after the exchange but before
         // the pending flag is cleared. At most one callback remains queued.
-        if (Volatile.Read(ref _pendingSnapshot) is not null &&
+        if (_snapshotMailbox.HasPending &&
             Interlocked.Exchange(ref _snapshotDispatchPending, 1) == 0)
             Dispatcher.UIThread.Post(DrainPendingSnapshot);
     }
 
     private void ApplySnapshotToUi(SimulationWorkerSnapshot snapshot)
     {
-        if (_isClosing || _bitmap is null)
+        if (_isClosing || _bitmap is null ||
+            snapshot.Generation != Volatile.Read(ref _sessionGeneration))
             return;
 
         if (snapshot.Error is not null)
@@ -216,15 +223,20 @@ public partial class MainWindow : Window
             return;
         }
 
-        byte[] frame = snapshot.RgbaFrame;
-        int expectedLength = checked(_simulationWidth * _simulationHeight * 4);
-        if (frame.Length == expectedLength)
+        if (!SimulationFrameValidator.IsValid(snapshot, Volatile.Read(ref _sessionGeneration),
+                _simulationWidth, _simulationHeight))
         {
-            using var framebuffer = _bitmap.Lock();
-            int sourceStride = checked(_simulationWidth * 4);
+            StatusText.Text = "Ignored an invalid simulation frame snapshot.";
+            return;
+        }
+
+        byte[] frame = snapshot.RgbaFrame;
+        using (var framebuffer = _bitmap.Lock())
+        {
+            int rowBytes = checked(_simulationWidth * 4);
             for (int y = 0; y < _simulationHeight; y++)
-                Marshal.Copy(frame, y * sourceStride,
-                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes), sourceStride);
+                Marshal.Copy(frame, y * snapshot.Stride,
+                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes), rowBytes);
             Viewport.InvalidateVisual();
         }
 
@@ -623,7 +635,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _isClosing = true;
-        Interlocked.Exchange(ref _pendingSnapshot, null);
+        _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
 
         if (_worker is not null)
         {
