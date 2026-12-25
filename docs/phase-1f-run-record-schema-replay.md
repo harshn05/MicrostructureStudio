@@ -1,6 +1,6 @@
 # Phase 1F: Run-record schema and replay workflow
 
-**Status:** Phase 1F-1, 1F-2, and 1F-3 implemented and locally verified; Phase 1F-4 documentation/compatibility closeout remains  
+**Status:** Phase 1F-1 through 1F-4 implemented; final local regression verification pending  
 **Base:** `1a1705065d72198d40eb353a5af7531028cef383`  
 **Branch:** `phase-1f/run-record-schema-replay`
 
@@ -99,9 +99,9 @@ Manual end-to-end verification passed: the user exported a paused run, imported 
 
 ### 1F-4 — Documentation and compatibility
 
-- Document the schema-v1 JSON shape, validation rules, replay boundary, and limitations.
-- Preserve representative legacy Phase 1B files as regression fixtures.
-- Update the roadmap only as each slice is completed.
+- [x] Document the schema-v1 JSON shape, validation rules, replay boundary, and limitations in [the compatibility guide](phase-1f-compatibility.md).
+- [x] Add a synthetic Phase 1B schema-v1 regression fixture and run it through the managed parser harness.
+- [x] Update the roadmap to reflect verified implementation and remaining closeout.
 
 ## Acceptance criteria
 
