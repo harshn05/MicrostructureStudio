@@ -69,12 +69,26 @@ public partial class MainWindow : Window
     }
 
     private bool _controlPanelExpanded = true;
+    private double _expandedControlPanelWidth = 380;
 
     private void ToggleControlPanel()
     {
         _controlPanelExpanded = !_controlPanelExpanded;
+
+        if (_controlPanelExpanded)
+        {
+            MainContentGrid.ColumnDefinitions[0].Width =
+                new GridLength(_expandedControlPanelWidth);
+        }
+        else
+        {
+            _expandedControlPanelWidth = Math.Clamp(
+                ControlPanelBorder.Bounds.Width, 280, 620);
+            MainContentGrid.ColumnDefinitions[0].Width = new GridLength(44);
+        }
+
         ControlPanelContent.IsVisible = _controlPanelExpanded;
-        ControlPanelBorder.Width = _controlPanelExpanded ? 320 : 44;
+        ControlPanelSplitter.IsVisible = _controlPanelExpanded;
         ControlPanelBorder.Padding = _controlPanelExpanded
             ? new Thickness(10)
             : new Thickness(4);
