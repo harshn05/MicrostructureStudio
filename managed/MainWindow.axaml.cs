@@ -437,18 +437,9 @@ public partial class MainWindow : Window
             rate >= 0 && minV > 0 && maxV >= minV;
     }
 
-    private void BeginRunRecord()
-    {
-        _runConfiguration = new RunConfiguration(
-            SchemaVersion: 1,
-            Seed: _currentSeed,
-            Width: _simulationWidth,
-            Height: _simulationHeight,
-            NucleationRate: _currentRate,
-            MinimumVelocity: _currentMinimumVelocity,
-            MaximumVelocity: _currentMaximumVelocity,
-            CreatedUtc: DateTimeOffset.UtcNow);
-    }
+    private RunConfiguration CreateRunConfiguration() => new(
+        1, _currentSeed, _simulationWidth, _simulationHeight,
+        _currentRate, _currentMinimumVelocity, _currentMaximumVelocity, DateTimeOffset.UtcNow);
 
     private async Task CreateNewSeedAsync()
     {
