@@ -231,3 +231,25 @@ The runner currently executes the complete baseline workload matrix and then the
 The runner now accepts \`-InstrumentedFirst\`. Repeat the Release capture with the reverse order and compare the same workload's seven raw observations, medians and run-index trend against the already retained baseline-first capture. If the high timings follow whichever executable runs second, host-state/order bias is implicated. If the instrumented workload remains substantially slower when it runs first as well, the remaining difference is more consistent with instrumentation cost or a build-specific effect. This whole-suite reversal is a diagnostic check, not a replacement for fully interleaved paired sampling.
 
 No production solver changes are indicated by this investigation.
+
+
+## 16. Reverse-order Release verification
+
+The reverse-order capture was completed by the repository owner on source revision \`e1a0d42152c3\`, MSVC 19.52, Release, Intel Core i7-10875H, 16 logical processors and 31.81 GiB installed physical memory. Instrumented workloads ran first, followed by the uninstrumented baseline workloads.
+
+Both CSVs contain 126 raw observations (18 workloads × 7 runs), use schema \`2C1-raw-v2\`, and have matching source revision, compiler, configuration, seed and run-protocol metadata. The validator completed successfully. Coverage and final nucleus-count outcomes match between baseline and instrumented variants for all workload/run pairs.
+
+For stochastic 1024² / expected 64 nuclei, the earlier baseline-first capture showed +105.7% median external-step overhead (0.9386 ms baseline, 1.9305 ms instrumented). In the reverse-order capture:
+
+| Measurement | Baseline (second executable) | Instrumented (first executable) |
+|---|---:|---:|
+| External-step median | 0.9853 ms | 0.9840 ms |
+| Minimum–maximum | 0.9070–1.2345 ms | 0.9531–1.3223 ms |
+
+The new median difference is -0.1%. The previous progressive increase in instrumented run indices 4–7 did not recur: the reverse-order instrumented series had a first-three median of 1.1551 ms and last-four median of 0.9676 ms. The baseline series, which ran second, also showed no comparable directional rise (first-three median 0.9853 ms; last-four median 0.9915 ms).
+
+Across all 126 observations, the validator's aggregate ratio of pooled medians is +3.5% (baseline 0.33035 ms, instrumented 0.34195 ms). Individual workload median differences range from -10.6% to +41.8%, including large percentages for very short workloads where small absolute timing fluctuations have a large relative effect.
+
+**Interpretation:** The +105.7% stochastic outlier is not reproducible in the reverse-order capture and should not be attributed to instrumentation. The evidence is consistent with transient host/run-order variability in the earlier capture, but it does not isolate the exact cause. The +3.5% aggregate result is a useful low-overhead indication for this capture, not a fully calibrated instrumentation-overhead estimate: the runner still executes each complete variant sequentially rather than interleaving matching workload repetitions.
+
+No production solver changes are indicated. Before using small per-workload timing differences to select an optimization, a future benchmark revision should interleave baseline and instrumented repetitions (or otherwise randomize order) and retain the raw order metadata.
