@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace MicrostructureStudio;
 
@@ -117,8 +118,8 @@ internal sealed class SimulationWorker : IDisposable
             worker.PublishSnapshot();
         });
 
-    internal Task<SimulationWorkerSnapshot> CaptureSnapshotAsync() =>
-        Enqueue(worker => worker.CreateSnapshot());
+    internal Task<SimulationWorkerSnapshot> CaptureSnapshotAsync(bool includeGrainAreas = false) =>
+        Enqueue(worker => worker.CreateSnapshot(includeGrainAreas: includeGrainAreas));
 
     private Task Enqueue(Action<SimulationWorker> action)
     {
@@ -200,7 +201,7 @@ internal sealed class SimulationWorker : IDisposable
         SnapshotPublished?.Invoke(snapshot);
     }
 
-    private SimulationWorkerSnapshot CreateSnapshot(SimulationMetrics? metrics = null, Exception? error = null)
+    private SimulationWorkerSnapshot CreateSnapshot(SimulationMetrics? metrics = null, Exception? error = null, bool includeGrainAreas = false)
     {
         metrics ??= _session?.GetMetrics() ?? default;
         return new SimulationWorkerSnapshot(
@@ -276,13 +277,22 @@ internal sealed class NativeLiveSimulationSessionFactory : ILiveSimulationSessio
         SimulationSafeHandle? handle = NativeMethods.Create(width, height, seed);
         if (handle is null)
             throw new InvalidOperationException("The native engine could not create the simulation.");
-        return new NativeLiveSimulationSession(handle);
+        return new NativeLiveSimulationSession(handle, width, height);
     }
 }
 
-internal sealed class NativeLiveSimulationSession(SimulationSafeHandle handle) : ILiveSimulationSession
+internal sealed class NativeLiveSimulationSession : ILiveSimulationSession
 {
-    private readonly SimulationSafeHandle _handle = handle ?? throw new ArgumentNullException(nameof(handle));
+    private readonly SimulationSafeHandle _handle;
+    private readonly int _width;
+    private readonly int _height;
+
+    internal NativeLiveSimulationSession(SimulationSafeHandle handle, int width, int height)
+    {
+        _handle = handle ?? throw new ArgumentNullException(nameof(handle));
+        _width = width;
+        _height = height;
+    }
 
     public void SetParameters(double nucleationRate, double minimumVelocity, double maximumVelocity) =>
         NativeMethods.SetParameters(_handle, nucleationRate, minimumVelocity, maximumVelocity);
