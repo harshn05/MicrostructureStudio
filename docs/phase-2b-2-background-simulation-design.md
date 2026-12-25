@@ -303,6 +303,7 @@ Implementation is in progress on `phase-2b-2/p3-worker-lifecycle`:
 - Add an awaitable worker stop operation while preserving synchronous disposal for non-UI callers.
 - Close command admission atomically when stopping or faulted, so commands cannot be queued without a consumer.
 - Await owner-thread native disposal before closing the window or replacing a resized session.
+- Preserve the pre-resize run state: resume a previously running simulation on the new resolution; keep paused/completed/faulted sessions paused.
 - Test command barriers against an in-progress native step.
 - Test stop during an in-progress step and repeated lifecycle/disposal cycles.
 
