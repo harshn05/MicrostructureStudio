@@ -21,7 +21,7 @@ internal static class UiResponsivenessMonitorTests
         deterministic.RecordHeartbeat(scheduleStart + intervalTicks);
         Check("UI heartbeat due-time callback has zero scheduling delay",
             deterministic.Diagnostics.HeartbeatDelayMaximumMilliseconds == 0, ref failures);
-        long firstCallback = scheduleStart + intervalTicks + (long)(0.005 * Stopwatch.Frequency);
+        long firstCallback = scheduleStart + (2 * intervalTicks) + (long)(0.005 * Stopwatch.Frequency);
         deterministic.RecordHeartbeat(firstCallback);
         Check("UI heartbeat reports a late callback relative to its due time",
             Math.Abs(deterministic.Diagnostics.HeartbeatDelayTotalMilliseconds - 5.0) < 0.1, ref failures);
