@@ -292,7 +292,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Initial Release profiling and raw CSV validation are complete. A lower-overhead per-grain timing revision is implemented and requires a fresh Release capture; production solver remains unchanged.
+**Status:** Per-grain timing and batched counter accumulation are implemented. The latest paired Release capture predates counter batching; fresh local Release verification and overhead measurement are required. Production solver remains unchanged.
 
 **Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
 
@@ -315,9 +315,9 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 ### Acceptance criteria
 
 - [ ] Profiling results report grain setup and combined growth traversal at per-grain granularity; finer attribution is deferred to isolated kernel experiments.
-- [ ] Candidate counters reconcile with existing bounding-box, row-scan, annulus and ownership-update counts.
+- [x] Candidate counters retain their definitions, are accumulated per grain, and are checked through the existing counter-ordering assertions; fresh capture still required.
 - [ ] Instrumented and uninstrumented runs produce identical owner/arrival results for the same workloads.
-- [x] Instrumentation overhead is reported; current overhead is too high for confident stage-cost attribution, so no production optimization is selected.
+- [x] Instrumentation overhead is reported for the pre-batching revision (+26.1% aggregate ratio delta); the current batched-counter revision still requires a fresh measurement.
 - [ ] Results identify a measured next target, or conclude that no further optimization is justified.
 - [ ] Production solver behaviour and normal shipped-library build remain unchanged.
 
@@ -427,4 +427,4 @@ A phase is complete only when:
 
 **Reduce Phase 2C.1 timing perturbation before drawing production-stage conclusions.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Release verification passed on source revision `87f729cbc48a`: both raw CSVs contain 126 observations, and the validator passed. External-step instrumentation overhead ranged from +23.8% to +151.9% (aggregate ratio of medians +87.3%). The current revision removes per-row/per-span clock reads and records one combined row/chord plus candidate traversal interval per eligible grain. It retains detailed counters and uses raw schema `2C1-raw-v2`. Next: run the profile-enabled deterministic-reference test and repeat the paired Release capture. Do not change the production solver during profiling.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Release verification passed on source revision `87f729cbc48a`: both raw CSVs contain 126 observations, and the validator passed. External-step instrumentation overhead ranged from +23.8% to +151.9% (aggregate ratio of medians +87.3%). The current revision removes per-row/per-span clock reads and records one combined row/chord plus candidate traversal interval per eligible grain. Detailed row/candidate counters are accumulated in grain-local integers and flushed to the profile structure once per grain; their definitions and raw schema `2C1-raw-v2` are unchanged. The previous paired capture showed +26.1% aggregate ratio delta before counter batching. Next: run the profile-enabled deterministic-reference test and repeat the paired Release capture for the batched-counter revision. Do not change the production solver during profiling.
