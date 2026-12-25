@@ -233,8 +233,18 @@ struct Sim
         for (std::size_t id = 0; id < grains.size(); ++id)
         {
             const auto& grain = grains[id];
+#ifdef MICROSTRUCTURECORE_PROFILE
+            ++profile.grains_visited;
+            if (now <= grain.birth)
+            {
+                ++profile.grains_skipped_before_birth;
+                continue;
+            }
+            const auto grainSetupStart = std::chrono::steady_clock::now();
+#else
             if (now <= grain.birth)
                 continue;
+#endif
 
             const double outerRadius = (now - grain.birth) * grain.v;
             const int x0 = std::max(0, static_cast<int>(std::floor(
@@ -248,19 +258,43 @@ struct Sim
 
             const double radiusSquared = outerRadius * outerRadius;
 #ifdef MICROSTRUCTURECORE_PROFILE
+            profile.grain_setup_nanoseconds += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - grainSetupStart).count());
             if (x0 <= x1 && y0 <= y1)
             {
+                ++profile.nonempty_bounding_boxes;
                 profile.bounding_box_pixels +=
                     static_cast<std::uint64_t>(x1 - x0 + 1) *
                     static_cast<std::uint64_t>(y1 - y0 + 1);
             }
 #endif
+            // Profile the complete row/chord and candidate traversal per grain.
+#ifdef MICROSTRUCTURECORE_PROFILE
+            std::uint64_t localRowsVisited = 0;
+            std::uint64_t localRowsRejectedVertical = 0;
+            std::uint64_t localRowsWithCandidateSpans = 0;
+            std::uint64_t localRowScanPixels = 0;
+            std::uint64_t localAnnulusPixels = 0;
+            std::uint64_t localArrivalEvaluations = 0;
+            std::uint64_t localOwnershipComparisons = 0;
+            std::uint64_t localOwnershipUpdates = 0;
+            const auto growthTraversalStart = std::chrono::steady_clock::now();
+#endif
             for (int y = y0; y <= y1; ++y)
             {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                ++localRowsVisited;
+#endif
                 const double dy = static_cast<double>(y) + 0.5 - grain.y;
                 const double dySquared = dy * dy;
                 if (dySquared > radiusSquared)
+                {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++localRowsRejectedVertical;
+#endif
                     continue;
+                }
 
                 // Restrict this row to a conservative chord of the reached
                 // circle. Keep a one-pixel safety margin on both sides; the
@@ -275,11 +309,15 @@ struct Sim
                     std::max(0, static_cast<int>(std::floor(boundedLeft)) - 1));
                 const int rowX1 = std::min(x1,
                     std::min(w - 1, static_cast<int>(std::ceil(boundedRight)) + 1));
+#ifdef MICROSTRUCTURECORE_PROFILE
+                if (rowX0 <= rowX1)
+                    ++localRowsWithCandidateSpans;
+#endif
 
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
-                    ++profile.row_scan_pixels;
+                    ++localRowScanPixels;
 #endif
                     const double dx = static_cast<double>(x) + 0.5 - grain.x;
                     const double distanceSquared = dx * dx + dySquared;
@@ -287,17 +325,23 @@ struct Sim
                         continue;
 
 #ifdef MICROSTRUCTURECORE_PROFILE
-                    ++profile.annulus_pixels;
+                    ++localAnnulusPixels;
 #endif
                     const double arrivalTime = grain.birth + std::sqrt(distanceSquared) / grain.v;
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++localArrivalEvaluations;
+#endif
                     if (arrivalTime > now)
                         continue;
 
                     const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++localOwnershipComparisons;
+#endif
                     if (arrivalTime < arrival[pixel])
                     {
 #ifdef MICROSTRUCTURECORE_PROFILE
-                        ++profile.ownership_updates;
+                        ++localOwnershipUpdates;
 #endif
                         if (owner[pixel] == -1)
                             ++transformedPixels;
@@ -307,6 +351,19 @@ struct Sim
                     }
                 }
             }
+#ifdef MICROSTRUCTURECORE_PROFILE
+            profile.rows_visited += localRowsVisited;
+            profile.rows_rejected_vertical += localRowsRejectedVertical;
+            profile.rows_with_candidate_spans += localRowsWithCandidateSpans;
+            profile.row_scan_pixels += localRowScanPixels;
+            profile.annulus_pixels += localAnnulusPixels;
+            profile.arrival_evaluations += localArrivalEvaluations;
+            profile.ownership_comparisons += localOwnershipComparisons;
+            profile.ownership_updates += localOwnershipUpdates;
+            profile.growth_traversal_nanoseconds += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - growthTraversalStart).count());
+#endif
         }
 
 #ifdef MICROSTRUCTURECORE_PROFILE

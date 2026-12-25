@@ -352,6 +352,85 @@ void check_late_arrival_does_not_replace_earlier_arrival()
 }
 
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+void check_growth_profile_counters()
+{
+    MS_Simulation empty = ms_create(8, 8, 17);
+    check(empty != nullptr, "growth profile: empty simulation allocation");
+    if (!empty)
+        return;
+
+    ms_profile_reset(empty);
+    ms_step(empty, 0.25);
+    MS_ProfileMetrics metrics{};
+    ms_profile_get(empty, &metrics);
+    check(metrics.grains_visited == 0 &&
+          metrics.grains_skipped_before_birth == 0 &&
+          metrics.nonempty_bounding_boxes == 0 &&
+          metrics.rows_visited == 0 &&
+          metrics.rows_rejected_vertical == 0 &&
+          metrics.rows_with_candidate_spans == 0 &&
+          metrics.bounding_box_pixels == 0 &&
+          metrics.row_scan_pixels == 0 &&
+          metrics.annulus_pixels == 0 &&
+          metrics.arrival_evaluations == 0 &&
+          metrics.ownership_comparisons == 0 &&
+          metrics.ownership_updates == 0,
+          "growth profile: empty workload counters remain zero");
+    ms_destroy(empty);
+
+    MS_Simulation sim = ms_create(16, 12, 19);
+    check(sim != nullptr, "growth profile: deterministic simulation allocation");
+    if (!sim)
+        return;
+
+    ms_set_parameters(sim, 0.0, 1.0, 1.0);
+    check(ms_test_add_grain(sim, 7.25, 5.75, 0.0, 2.0) == 0,
+          "growth profile: deterministic grain insertion");
+    ms_profile_reset(sim);
+    ms_step(sim, 0.25);
+    ms_profile_get(sim, &metrics);
+
+    check(metrics.grains_visited == 1,
+          "growth profile: visits the injected grain once");
+    check(metrics.grains_skipped_before_birth == 0,
+          "growth profile: active grain is not skipped");
+    check(metrics.nonempty_bounding_boxes == 1,
+          "growth profile: non-empty bounding box is counted");
+    check(metrics.rows_visited > 0,
+          "growth profile: bounding-box rows are counted");
+    check(metrics.rows_rejected_vertical > 0,
+          "growth profile: vertically rejected rows are counted");
+    check(metrics.rows_with_candidate_spans > 0,
+          "growth profile: non-empty row candidate spans are counted");
+    check(metrics.bounding_box_pixels >= metrics.row_scan_pixels,
+          "growth profile: row candidates do not exceed bounding-box area");
+    check(metrics.row_scan_pixels >= metrics.annulus_pixels,
+          "growth profile: exact-distance hits do not exceed row candidates");
+    check(metrics.annulus_pixels >= metrics.arrival_evaluations,
+          "growth profile: arrival evaluations do not exceed exact-distance hits");
+    check(metrics.arrival_evaluations >= metrics.ownership_comparisons,
+          "growth profile: ownership comparisons do not exceed arrival evaluations");
+    check(metrics.ownership_comparisons >= metrics.ownership_updates,
+          "growth profile: successful updates do not exceed ownership comparisons");
+    check(metrics.grain_setup_nanoseconds > 0 &&
+          metrics.growth_traversal_nanoseconds > 0,
+          "growth profile: active stages accumulate timing");
+
+    ms_profile_reset(sim);
+    ms_profile_get(sim, &metrics);
+    check(metrics.grains_visited == 0 &&
+          metrics.row_scan_pixels == 0 &&
+          metrics.arrival_evaluations == 0 &&
+          metrics.ownership_comparisons == 0 &&
+          metrics.ownership_updates == 0 &&
+          metrics.grain_setup_nanoseconds == 0 &&
+          metrics.growth_traversal_nanoseconds == 0,
+          "growth profile: reset clears counters and stage timings");
+    ms_destroy(sim);
+}
+#endif
+
 void check_grain_area_statistics()
 {
     check(ms_get_grain_area_pixels(nullptr, nullptr, 0) == 0,
@@ -510,6 +589,11 @@ int main()
     }
     ms_destroy(oversizedStep);
     ms_destroy(cappedStep);
+
+#ifdef MICROSTRUCTURECORE_PROFILE
+    std::cerr << "[RUN] growth profiling counters" << std::endl;
+    check_growth_profile_counters();
+#endif
 
     std::cerr << "[RUN] grain pixel-area statistics" << std::endl;
     check_grain_area_statistics();

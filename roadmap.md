@@ -292,7 +292,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Design in progress on branch `phase-2c/production-growth-profiling-design`. No production solver changes.
+**Status:** Per-grain timing and batched counter accumulation are implemented. Reverse-order Release capture completed: the earlier stochastic 1024²/64 +105.7% outlier did not reproduce (new median overhead -0.1%); aggregate pooled-median ratio delta was +3.5%. Sequential whole-suite timing remains a limitation; no production solver change is justified.
 
 **Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
 
@@ -300,10 +300,10 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [ ] Preserve the production solver algorithm, floating-point operation order, ownership comparisons and output.
 - [ ] Extend only the opt-in profiling executable and test-only instrumentation.
-- [ ] Separate coarse growth stages and candidate counts without placing a high-overhead timer around every pixel.
+- [ ] Measure grain setup and combined growth traversal with per-grain timer boundaries; retain detailed row/candidate counters.
 - [ ] Use controlled kernel measurements where finer separation of arithmetic and memory costs is required.
 - [ ] Compare instrumented stage totals against uninstrumented wall-clock timings to quantify instrumentation overhead.
-- [ ] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata.
+- [x] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata; 18 workloads × 7 measured runs were captured for both variants.
 
 ### Non-goals
 
@@ -314,10 +314,10 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Acceptance criteria
 
-- [ ] Profiling results distinguish bounding-box setup, row/chord traversal and candidate processing costs at a defensible granularity.
-- [ ] Candidate counters reconcile with existing bounding-box, row-scan, annulus and ownership-update counts.
+- [ ] Profiling results report grain setup and combined growth traversal at per-grain granularity; finer attribution is deferred to isolated kernel experiments.
+- [x] Candidate counters retain their definitions, are accumulated per grain, and are checked through the existing counter-ordering assertions; fresh capture still required.
 - [ ] Instrumented and uninstrumented runs produce identical owner/arrival results for the same workloads.
-- [ ] Instrumentation overhead is reported and does not invalidate the conclusions.
+- [x] Reverse-order capture reports +3.5% aggregate pooled-median ratio delta; the prior stochastic 1024²/64 +105.7% outlier was not reproduced (new result -0.1%). Treat this as indicative, not fully calibrated, because whole-suite runs are still sequential.
 - [ ] Results identify a measured next target, or conclude that no further optimization is justified.
 - [ ] Production solver behaviour and normal shipped-library build remain unchanged.
 
@@ -403,7 +403,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Design in progress |
+| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Reverse-order capture completed; interleaved timing remains a future refinement |
 | 14 | **2D** | Deterministic parallel execution | Planned |
 | 15 | **3A** | Alternative selectable growth physics | Planned |
 | 16 | **3B** | 3D feasibility and prototype | Planned |
@@ -425,6 +425,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete Phase 2C.1 production row/chord growth profiling design and implementation.**
+**Avoid over-interpreting noisy per-workload timing differences in Phase 2C.1.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The next step is to profile the existing row/chord path at a defensible granularity, quantify instrumentation overhead, and select any future optimization from measured evidence. Do not change the production solver during profiling.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Release verification passed on source revision `87f729cbc48a`: both raw CSVs contain 126 observations, and the validator passed. External-step instrumentation overhead ranged from +23.8% to +151.9% (aggregate ratio of medians +87.3%). The current revision removes per-row/per-span clock reads and records one combined row/chord plus candidate traversal interval per eligible grain. Detailed row/candidate counters are accumulated in grain-local integers and flushed to the profile structure once per grain; their definitions and raw schema `2C1-raw-v2` are unchanged. The reverse-order batched-counter Release capture on revision `e1a0d42152c3` validated 126 observations per variant and reported +3.5% aggregate pooled-median ratio delta. The earlier stochastic 1024²/64 +105.7% outlier did not reproduce: reverse-order medians were 0.9853 ms baseline and 0.9840 ms instrumented (-0.1%). Since the runner still executes complete variants sequentially, treat small per-workload timing differences as noisy and consider interleaved repetitions before selecting a production optimization. Do not change the production solver during profiling.

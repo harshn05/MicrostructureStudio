@@ -94,6 +94,35 @@ if(BUILD_TESTING)
     add_test(NAME MicrostructureCore.DeterministicReference
              COMMAND MicrostructureCoreTests)
 
+    # Run the same exhaustive deterministic reference suite with profiling
+    # instrumentation enabled. This verifies instrumentation does not alter
+    # simulation results or the production arithmetic path.
+    add_executable(MicrostructureCoreProfileTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+    target_compile_definitions(MicrostructureCoreProfileTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_PROFILE
+            MICROSTRUCTURECORE_BUILD_CONFIG="$<CONFIG>"
+            MICROSTRUCTURECORE_SOURCE_REVISION="${MICROSTRUCTURECORE_SOURCE_REVISION}"
+    )
+    target_include_directories(MicrostructureCoreProfileTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_SOURCE_DIR}/tests/reference
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreProfileTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreProfileTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.ProfileDeterministicReference
+             COMMAND MicrostructureCoreProfileTests)
+
     # Compile the public header as C11, not C++, to enforce C ABI header
     # compatibility at build time.
     add_library(MicrostructureCoreCAbiHeaderCheck OBJECT
@@ -163,6 +192,8 @@ if(BUILD_TESTING)
             MICROSTRUCTURECORE_EXPORTS
             MICROSTRUCTURECORE_TESTING
             MICROSTRUCTURECORE_PROFILE
+            MICROSTRUCTURECORE_BUILD_CONFIG="$<CONFIG>"
+            MICROSTRUCTURECORE_SOURCE_REVISION="${MICROSTRUCTURECORE_SOURCE_REVISION}"
     )
 
     target_include_directories(MicrostructureCoreProfiler
@@ -174,6 +205,31 @@ if(BUILD_TESTING)
         target_compile_options(MicrostructureCoreProfiler PRIVATE /W4 /permissive- /EHsc)
     else()
         target_compile_options(MicrostructureCoreProfiler PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    # Same deterministic workload harness without profiling instrumentation.
+    # Compare external wall-clock timings with MicrostructureCoreProfiler to
+    # estimate the perturbation caused by profile-only counters and timers.
+    add_executable(MicrostructureCoreProfilerBaseline EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/profiling/NativeProfiler.cpp
+    )
+    target_compile_definitions(MicrostructureCoreProfilerBaseline
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_BUILD_CONFIG="$<CONFIG>"
+            MICROSTRUCTURECORE_SOURCE_REVISION="${MICROSTRUCTURECORE_SOURCE_REVISION}"
+    )
+    target_include_directories(MicrostructureCoreProfilerBaseline
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreProfilerBaseline
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreProfilerBaseline
+            PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
 
