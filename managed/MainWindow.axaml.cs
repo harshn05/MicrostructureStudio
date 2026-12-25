@@ -35,16 +35,26 @@ public partial class MainWindow : Window
     private bool _shutdownStarted;
     private bool _shutdownComplete;
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
+    private static readonly TimeSpan UiHeartbeatInterval = TimeSpan.FromMilliseconds(100);
+    private readonly UiResponsivenessMonitor _uiResponsiveness = new(UiHeartbeatInterval);
+    private readonly DispatcherTimer _uiHeartbeatTimer = new(DispatcherPriority.Background)
+    {
+        Interval = UiHeartbeatInterval
+    };
+
+    internal UiResponsivenessDiagnostics UiDiagnostics => _uiResponsiveness.Diagnostics;
 
     public MainWindow()
     {
         InitializeComponent();
+        _uiHeartbeatTimer.Tick += (_, _) => _uiResponsiveness.RecordHeartbeat(System.Diagnostics.Stopwatch.GetTimestamp());
         Closing += (_, e) =>
         {
             if (_shutdownComplete)
                 return;
 
             e.Cancel = true;
+            _uiHeartbeatTimer.Stop();
             if (!_shutdownStarted)
             {
                 _shutdownStarted = true;
@@ -78,6 +88,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Could not create the native simulation.");
 
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+        _uiHeartbeatTimer.Start();
     }
 
     private bool _controlPanelExpanded = true;
@@ -242,6 +253,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        long applicationStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         byte[] frame = snapshot.RgbaFrame;
         using (var framebuffer = _bitmap.Lock())
         {
@@ -273,6 +285,9 @@ public partial class MainWindow : Window
                 $"PAUSED | t = {metrics.SimulationTime:F2} s | Nuclei = {metrics.NucleusCount} | " +
                 $"Coverage = {metrics.Coverage * 100:F2}%";
         }
+
+        double applicationMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(applicationStarted).TotalMilliseconds;
+        _uiResponsiveness.RecordSnapshotApplied(snapshot.PublishedTimestamp, applicationMilliseconds, applicationStarted);
     }
 
     private async Task ApplyDimensionsAsync()

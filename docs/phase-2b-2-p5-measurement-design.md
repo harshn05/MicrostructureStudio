@@ -1,8 +1,8 @@
 # Phase 2B-2 P5 — Measurement contract
 
-**Status:** P5.2 instrumentation foundation  
-**Branch:** `phase-2b-2/p5-measurement-foundation`  
-**Scope:** Add low-overhead, monotonic-clock diagnostics to the managed worker and bounded snapshot mailbox. This increment does not change simulation scheduling, numerical behaviour, rendering policy, or frame-buffer allocation.
+**Status:** P5.2 complete and merged; P5.3 in progress  
+**Branch:** `phase-2b-2/p5-ui-responsiveness-instrumentation`  
+**Scope:** Add low-overhead, monotonic-clock diagnostics across worker, mailbox, and UI presentation. This work does not change simulation scheduling, numerical behaviour, rendering policy, or frame-buffer allocation.
 
 ## 1. Purpose
 
@@ -35,16 +35,16 @@ The capacity-one mailbox records:
 
 The counters describe presentation hand-off only. They must never be labelled as simulation-step drops.
 
-### UI measurements (next increment)
+### UI measurements (P5.3)
 
-The UI layer will separately measure:
+The UI layer separately measures:
 
-- dispatcher heartbeat delay against a monotonic expected schedule;
-- time spent applying a snapshot to the Avalonia bitmap/status UI;
-- snapshot age at UI consumption, using the worker publication timestamp;
-- UI-consumed snapshot count.
+- dispatcher heartbeat scheduling delay against a monotonic expected schedule;
+- time spent applying a valid snapshot to the Avalonia bitmap and associated status controls;
+- snapshot age at UI application start, calculated from the worker's monotonic publication timestamp;
+- number of snapshots successfully consumed and applied by the UI.
 
-The UI must not call native methods or block the worker to collect these measurements.
+Heartbeat callbacks run on the Avalonia UI dispatcher. Expected due times advance from the prior scheduled due time, not from callback completion, so sustained dispatcher lag remains visible rather than being hidden by timer drift. Snapshot application timing excludes mailbox waiting and worker-side work. Snapshot age includes worker publication-to-UI-application delay. Invalid, stale-generation, fault-only, or rejected frames must not be counted as successfully displayed frames. The UI must not call native methods or block the worker to collect these measurements.
 
 ## 3. Aggregation and overhead
 
@@ -80,8 +80,9 @@ Complete in PR #22. Repeated worker lifecycle and safe replacement are covered b
 
 ### P5.3 — UI responsiveness instrumentation
 
-- Add a dispatcher heartbeat with measured scheduling delay.
-- Measure UI snapshot application duration and displayed-frame age.
+- Add a dispatcher heartbeat with measured scheduling delay using monotonic expected due times.
+- Measure valid UI snapshot application duration and snapshot age at application start.
+- Count successfully applied snapshots separately from mailbox consumption/replacement.
 - Keep all UI measurements independent of simulation-step throughput.
 
 ### P5.4 — Reproducible workload baseline
@@ -107,4 +108,4 @@ Implemented on `phase-2b-2/p5-measurement-foundation`:
 - The capacity-one mailbox counts accepted publications, pending replacements, consumed snapshots, and stale-generation rejections.
 - Managed tests assert the worker diagnostic fields and exact mailbox counter semantics.
 
-Local managed-suite and Release-build verification remains required before this increment can be considered complete.
+User-confirmed local verification: the complete managed test suite and Release application build pass. Merged in PR #23 (merge commit `7eb0b75d731b8d0c7c566ceb73860ba114e6801a`).
