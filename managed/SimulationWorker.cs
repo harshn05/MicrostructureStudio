@@ -52,7 +52,7 @@ internal sealed class SimulationWorker : IDisposable
     private readonly uint _seed;
     private readonly List<double> _timeSteps = [];
     private ILiveSimulationSession? _session;
-    private SimulationWorkerState _state = SimulationWorkerState.Paused;
+    private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
     private long _sequence;
     private bool _disposed;
 
@@ -147,7 +147,7 @@ internal sealed class SimulationWorker : IDisposable
             long lastTick = Stopwatch.GetTimestamp();
             while (_state is not SimulationWorkerState.Stopping)
             {
-                if (_commands.TryTake(out ICommand? command, _state == SimulationWorkerState.Running ? 1 : Timeout.Infinite))
+                if (_commands.TryTake(out ICommand? command, _state == SimulationWorkerState.Running ? 33 : Timeout.Infinite))
                 {
                     command.Execute(this);
                     lastTick = Stopwatch.GetTimestamp();
@@ -262,4 +262,35 @@ internal sealed class SimulationWorker : IDisposable
 
         public void Fail(Exception exception) => _completion.TrySetException(exception);
     }
+}
+
+
+internal sealed class NativeLiveSimulationSessionFactory : ILiveSimulationSessionFactory
+{
+    public ILiveSimulationSession Create(int width, int height, uint seed)
+    {
+        SimulationSafeHandle? handle = NativeMethods.Create(width, height, seed);
+        if (handle is null)
+            throw new InvalidOperationException("The native engine could not create the simulation.");
+        return new NativeLiveSimulationSession(handle);
+    }
+}
+
+internal sealed class NativeLiveSimulationSession(SimulationSafeHandle handle) : ILiveSimulationSession
+{
+    private readonly SimulationSafeHandle _handle = handle ?? throw new ArgumentNullException(nameof(handle));
+
+    public void SetParameters(double nucleationRate, double minimumVelocity, double maximumVelocity) =>
+        NativeMethods.SetParameters(_handle, nucleationRate, minimumVelocity, maximumVelocity);
+
+    public void Reset(uint seed) => NativeMethods.Reset(_handle, seed);
+
+    public void Step(double deltaTime) => NativeMethods.Step(_handle, deltaTime);
+
+    public SimulationMetrics GetMetrics() => new(
+        NativeMethods.GetSimulationTime(_handle),
+        NativeMethods.GetNucleusCount(_handle),
+        NativeMethods.GetCoverage(_handle));
+
+    public void Dispose() => _handle.Dispose();
 }
