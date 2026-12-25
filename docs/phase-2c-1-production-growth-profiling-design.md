@@ -38,12 +38,12 @@ Add opt-in profile fields, compiled only for `MicrostructureCoreProfiler`, for t
 |---|---|---|
 | Grain setup | Per eligible grain, bounding-box coordinate and radius setup | grains visited, grains skipped because observation time precedes birth, non-empty bounding boxes |
 | Row/chord traversal | Per row, row geometry, square-root half-width and conservative chord-bound calculation | rows visited, rows rejected by vertical-distance check, rows with non-empty candidate spans |
-| Candidate processing | One aggregate timer around the complete candidate-pixel loop for each grain | candidate pixels visited, exact-distance hits, arrival evaluations, ownership comparisons, successful updates |
+| Candidate processing | Sum of timers around each non-empty row candidate loop, accumulated per grain | candidate pixels visited, exact-distance hits, arrival evaluations, ownership comparisons, successful updates |
 | Existing total growth | Existing outer growth-stage timer | Retain as the authoritative instrumented growth total |
 
 Timing boundaries should be coarse enough to avoid timer calls per pixel. Candidate counters may be incremented inside the loop because they are simple integer operations, but their perturbation must be evaluated.
 
-The stage timers are nested/subsets of the existing growth timer and must not be summed as if they were disjoint. Report their boundaries explicitly. If candidate processing is timed per grain, the timer should wrap the full set of row candidate loops for that grain, not individual pixels.
+The grain-setup, row/chord and candidate-loop timers are disjoint intervals within the existing growth timer. The row/chord timer is taken once per visited row; the candidate-loop timer is taken once per non-empty row span and accumulated across the grain. There are no per-pixel timer calls. Do not sum the stage totals with nucleation or render timings.
 
 ### Layer B — Controlled kernel experiments if Layer A leaves ambiguity
 
@@ -66,7 +66,7 @@ Preserve the existing counters and add only those needed to answer the questions
 - `ownership_comparisons` counts arrival values compared against the stored arrival field.
 - `ownership_updates` counts strict successful `arrivalTime < arrival[pixel]` updates.
 
-For the current algorithm, arrival evaluation and ownership comparison should have matching counts because the arrival comparison immediately follows the arrival calculation. If implementation details make them differ, document the reason and test the relationship.
+For the current algorithm, ownership comparisons may be fewer than arrival evaluations: an exact-distance hit is evaluated for arrival, but a candidate whose calculated arrival exceeds the observation time is skipped before reading the owner/arrival arrays. Therefore `ownership_comparisons <= arrival_evaluations <= annulus_pixels <= row_scan_pixels`; successful updates cannot exceed ownership comparisons. Tests must assert these inequalities rather than equality.
 
 Bounding-box and row-scan counters retain their existing meanings. Do not rename or silently redefine existing CSV columns.
 
