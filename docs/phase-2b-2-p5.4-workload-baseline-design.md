@@ -1,0 +1,111 @@
+# Phase 2B-2 P5.4 — Reproducible workload baseline
+
+**Status:** Design baseline; implementation follows review  
+**Branch:** `phase-2b-2/p5-reproducible-workload-baseline`  
+**Parent:** P5.1–P5.3 merged on `main`  
+**Scope:** Extend the existing opt-in native benchmark and add a controlled managed-worker/UI measurement path. No changes to simulation physics, production worker scheduling, UI frame cadence, or native algorithms.
+
+## 1. Objective
+
+Produce a repeatable baseline that separates:
+
+1. native simulation-step throughput;
+2. native RGBA render cost;
+3. managed worker iteration and publication overhead;
+4. UI dispatcher scheduling delay and snapshot presentation cost.
+
+A replaced mailbox snapshot is not a lost simulation step. UI refresh rate must never be used as a proxy for simulation throughput.
+
+## 2. Existing infrastructure to retain
+
+The repository already has an opt-in `MicrostructureCoreBenchmarks` target in `native/CMakeLists.txt`, implemented by `tests/benchmarks/NativeBenchmarks.cpp`. It currently covers:
+
+- 256², 512² and 1024² square domains;
+- injected-grain cases with 16, 64 and 256 grains;
+- fixed-seed stochastic cases with expected counts 4, 16 and 64;
+- seed 12345, two warmups and seven measured fresh-simulation runs;
+- separate step and render timings, with median/minimum/maximum output.
+
+P5.4 should extend this harness instead of creating a competing native benchmark framework. Preserve the existing cases and CSV compatibility where practical; if the CSV schema changes, version/document the header and keep output machine-readable.
+
+## 3. Native benchmark protocol
+
+### Workloads
+
+Retain the full existing 18-case matrix. Every run must record exact dimensions, workload type, injected count or expected stochastic count, seed, nucleation rate, velocity range, timestep, step count, final simulation time, warmup count and measured-run count.
+
+For stochastic cases, the expected nucleus count is a Poisson expectation, not a forced final count. Record the actual nucleus count and coverage for every measured run; do not average away or imply identical stochastic outcomes unless the seed and compatible build produce them.
+
+### Measurement
+
+- Use `std::chrono::steady_clock` for all durations.
+- Measure each native step independently and report total step time and steps/second for the measured step sequence.
+- Measure RGBA rendering separately after a fixed render warmup.
+- Keep setup, grain injection, simulation stepping, and rendering boundaries explicit. Do not include construction/setup in step throughput.
+- Use fresh simulation instances for each independent measured repetition.
+- Report median, minimum, maximum, and median absolute deviation (MAD) for run-level metrics. Keep per-step samples only if the output remains unambiguous.
+- Do not claim a universal speedup from one host.
+
+The chosen fixed step sequence must be long enough to avoid timing a handful of very short calls. Benchmark implementation should use a documented step count and fixed `dt`; it must not stop based on UI frame delivery or wall-clock completion.
+
+## 4. Managed worker and UI protocol
+
+Use the production `SimulationWorker`, `LatestSimulationSnapshotMailbox`, and P5.3 `UiResponsivenessMonitor` instrumentation. Do not alter the worker's production scheduling loop or the UI's 100 ms heartbeat.
+
+For each representative domain, execute a fixed-duration observation window after a warmup period. Record:
+
+- worker step count delta and worker iteration count delta;
+- worker cumulative step, render, and iteration durations;
+- snapshot publication count delta;
+- mailbox accepted, replaced, consumed and stale-rejected counter deltas;
+- UI heartbeat count and scheduling-delay summary;
+- UI-applied snapshot count, application duration and snapshot age summaries.
+
+Keep two rates distinct:
+- **worker step throughput:** completed worker steps divided by observation-window wall time;
+- **UI presentation rate:** successfully applied snapshots divided by observation-window wall time.
+
+A capacity-one mailbox replacement changes presentation counts only. It must not be described as a dropped simulation step.
+
+The managed/UI measurement must run through the actual production worker and Avalonia dispatcher. A standalone managed fake session is suitable for deterministic tests, but not for the performance claim. The benchmark mode must be opt-in and must not run automatically on application startup.
+
+## 5. Environment metadata
+
+Each report must include, where available:
+
+- OS name/version and architecture;
+- CPU model and logical processor count;
+- native compiler identity/version and C++ standard;
+- native build configuration and relevant CMake options;
+- .NET runtime version, target framework and managed build configuration;
+- application/native commit SHA;
+- benchmark protocol/schema version;
+- domain, seed, parameters, workload definition, warmups, measured repetitions and timing window.
+
+If a field cannot be obtained reliably, report it as unavailable rather than guessing. Machine-specific metadata belongs in the generated report, not in source-controlled constants.
+
+## 6. Statistics and output
+
+- Use independent fresh runs as the statistical unit for native workload summaries.
+- Report median, minimum, maximum and MAD. For even sample counts, median is the arithmetic mean of the two central sorted values.
+- Report raw per-run observations in CSV so results can be independently re-aggregated.
+- Emit a metadata section and a stable, documented CSV header, or a versioned JSON report plus raw CSV. Do not silently change units or column meanings.
+- Never commit machine-specific measured timings as if they were universal project performance guarantees.
+
+## 7. Acceptance criteria
+
+- [ ] Existing 18 native workload cases remain represented.
+- [ ] Native step throughput and render cost are reported separately.
+- [ ] Each measured run records seed/configuration and outcome metrics.
+- [ ] Warmup and repetition counts are explicit and identical across comparable cases.
+- [ ] Median, min, max and MAD can be independently recomputed from raw samples.
+- [ ] Managed worker throughput is measured independently from UI presentation rate.
+- [ ] Mailbox replacement is reported as presentation hand-off, never as dropped simulation steps.
+- [ ] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
+- [ ] Metadata identifies machine, compiler, build/runtime and source revision where available.
+- [ ] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
+- [ ] Existing correctness tests and Release build remain passing.
+
+## 8. Explicit non-goals
+
+No physics/model changes, algorithm optimization, OpenMP, spatial acceleration, frame cadence changes, buffer pooling, rendering-policy changes, or production worker scheduling changes. P5.4 collects evidence only.
