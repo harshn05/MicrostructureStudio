@@ -94,3 +94,17 @@ Complete in PR #22. Repeated worker lifecycle and safe replacement are covered b
 ## 6. Explicit non-goals
 
 This measurement work does not include physics/model changes, native parallelism, spatial acceleration, frame cadence changes, buffer pooling, double buffering, or other performance optimizations.
+
+## 7. Implementation tracking
+
+### P5.2 — Worker and mailbox instrumentation
+
+Implemented on `phase-2b-2/p5-measurement-foundation`:
+
+- Worker snapshots now carry monotonic cumulative and maximum timings for native step, metrics reads, RGBA rendering, and complete worker iterations.
+- Worker snapshots carry counts for steps, metrics reads, renders, iterations, and snapshot publications.
+- Snapshot timestamps use the same monotonic `Stopwatch` clock so the UI can later calculate displayed-frame age.
+- The capacity-one mailbox counts accepted publications, pending replacements, consumed snapshots, and stale-generation rejections.
+- Managed tests assert the worker diagnostic fields and exact mailbox counter semantics.
+
+Local managed-suite and Release-build verification remains required before this increment can be considered complete.
