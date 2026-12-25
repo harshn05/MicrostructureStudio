@@ -269,7 +269,7 @@
 
                         <Button
                             x:Name="CaptureBaselineButton"
-                            Content="Capture 30-second baseline"/>
+                            Content="Capture 5-second baseline"/>
 
                         <!-- Model Description -->
                         <TextBlock
