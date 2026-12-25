@@ -105,7 +105,9 @@ Sample run_once(int size, int grains, bool stochastic)
         ms_set_parameters(sim, rate, 35.0, 65.0);
         if (!stochastic)
             inject_grains(sim, size, grains);
+#ifdef MICROSTRUCTURECORE_PROFILE
         ms_profile_reset(sim);
+#endif
 
         Sample sample;
         const auto stepStart = Clock::now();
@@ -113,6 +115,7 @@ Sample run_once(int size, int grains, bool stochastic)
             ms_step(sim, 0.25);
         sample.external_step_ms = milliseconds(Clock::now() - stepStart);
 
+#ifdef MICROSTRUCTURECORE_PROFILE
         MS_ProfileMetrics stepMetrics{};
         ms_profile_get(sim, &stepMetrics);
         sample.nucleation_ms = stepMetrics.nucleation_nanoseconds / 1.0e6;
@@ -139,24 +142,29 @@ Sample run_once(int size, int grains, bool stochastic)
         sample.row_chord_ms = stepMetrics.row_chord_nanoseconds / 1.0e6;
         sample.candidate_processing_ms =
             stepMetrics.candidate_processing_nanoseconds / 1.0e6;
+#endif
 
         std::vector<std::uint8_t> rgba(static_cast<std::size_t>(size) * size * 4);
         for (int i = 0; i < kRenderWarmups; ++i)
             ms_render_rgba(sim, rgba.data(), size * 4);
 
+#ifdef MICROSTRUCTURECORE_PROFILE
         ms_profile_reset(sim);
+#endif
         const auto renderStart = Clock::now();
         for (int i = 0; i < kRenderIterations; ++i)
             ms_render_rgba(sim, rgba.data(), size * 4);
         sample.external_render_ms =
             milliseconds(Clock::now() - renderStart) / kRenderIterations;
 
+#ifdef MICROSTRUCTURECORE_PROFILE
         MS_ProfileMetrics renderMetrics{};
         ms_profile_get(sim, &renderMetrics);
         sample.render_ms =
             renderMetrics.render_nanoseconds / 1.0e6 / kRenderIterations;
         sample.render_edge_pixels_per_frame =
             static_cast<double>(renderMetrics.render_edge_pixels) / kRenderIterations;
+#endif
         sample.coverage = ms_get_coverage(sim);
         sample.nucleus_count = static_cast<double>(ms_get_nucleus_count(sim));
         ms_destroy(sim);
