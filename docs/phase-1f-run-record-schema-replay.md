@@ -1,0 +1,116 @@
+# Phase 1F: Run-record schema and replay workflow
+
+**Status:** Design baseline; implementation not started  
+**Base:** `1a1705065d72198d40eb353a5af7531028cef383`  
+**Branch:** `phase-1f/run-record-schema-replay`
+
+## Objective
+
+Turn the existing Phase 1B JSON export into a durable, validated experiment record that can be imported and replayed without mutating the user's active simulation.
+
+The current scientific model, native C ABI, RNG, event ordering, and growth/ownership rules remain unchanged.
+
+## Existing format audit
+
+The current managed record consists of three records:
+
+- `RunConfiguration`: `SchemaVersion`, `Seed`, `Width`, `Height`, `NucleationRate`, `MinimumVelocity`, `MaximumVelocity`, `CreatedUtc`.
+- `RunMetrics`: `SimulationTime`, `NucleusCount`, `Coverage`.
+- `SimulationRunRecord`: `Configuration`, `TimeSteps`, `Metrics`, `ReproducibilityNote`.
+
+The JSON serializer currently uses the default `System.Text.Json` property naming, so the exported property names are PascalCase. The schema version currently lives inside `Configuration` and is set to 1. Time steps are the actual positive `dt` values passed to `ms_step`, in order.
+
+There is no import, validation, migration, or replay implementation today.
+
+## Compatibility and versioning decisions
+
+1. Treat the existing schema-version-1 JSON shape and PascalCase property names as the compatibility baseline. Existing records must remain importable.
+2. Do not rename existing properties, change their types, or reinterpret their meanings.
+3. Schema version 1 remains the only accepted version in the first implementation slice. Missing, zero, negative, or unknown versions are rejected with a specific validation error. Do not guess a version from partial fields.
+4. Keep versioning inside `Configuration.SchemaVersion` for version 1. A future schema that needs a different envelope must define an explicit version-specific parser and migration to the current in-memory model. Do not silently deserialize future versions as version 1.
+5. Additive metadata such as application/native build identity may be introduced only through a separately specified schema version. It must not be fabricated when unavailable.
+6. Preserve UTC creation time as provenance only. It is not a simulation input.
+
+## Validation contract
+
+Validation must happen completely before any native simulation is created or modified.
+
+Reject records with:
+- null/missing configuration, metrics, timestep array, or required reproducibility note;
+- schema version other than 1;
+- dimensions outside the native supported range `[1, 8192]`;
+- non-finite or out-of-domain parameter values, or `MinimumVelocity > MaximumVelocity`;
+- invalid UTC timestamp representation;
+- null, negative, zero, NaN, or infinite timestep values;
+- a timestep whose value exceeds the native API's documented per-call cap of 0.25 seconds;
+- non-finite/negative final simulation time, negative nucleus count, or coverage outside `[0, 1]`;
+- a timestep sequence whose accumulated binary64 time does not equal the recorded final simulation time.
+
+The sum check must use the same ordered binary64 additions as replay. Do not reorder, parallelize, round, or use a decimal sum. Empty timestep sequences are valid only when the recorded final simulation time is exactly zero.
+
+The parser must reject malformed JSON and duplicate/ambiguous required properties rather than accepting a partially populated object. Report actionable validation errors. Any resource limit on input bytes or number of steps must be explicit, documented, and tested; do not silently truncate a record.
+
+## Replay contract
+
+1. Parse and validate the entire file first.
+2. Create a separate temporary native simulation from the record's dimensions and seed.
+3. Apply the recorded parameters.
+4. Execute every recorded timestep in original order.
+5. Compare replay results with the source record:
+   - simulation time: exact binary64 equality after ordered replay;
+   - nucleus count: exact equality;
+   - coverage: finite and within a documented small floating-point tolerance (initial target: absolute error no greater than `1e-12)).
+6. A replay mismatch is a failed replay, not a corrected or rewritten record.
+7. Dispose the temporary simulation on success, validation failure after allocation, cancellation, or native failure.
+8. Never reset, step, resize, pause, or otherwise mutate the active interactive simulation during import/replay.
+9. Report the compatibility boundary clearly: deterministic replay is expected only within a compatible native build/runtime. Cross-compiler and cross-standard-library bitwise identity is not promised.
+
+The current native API does not expose per-pixel owner/arrival arrays through the public ABI. Phase 1F therefore validates the strongest persisted observables available in a run record: final time, nucleus count, and coverage. Adding a state hash or full microstructure snapshot is not part of this phase unless a separate design demonstrates a stable, testable representation.
+
+## Implementation slices
+
+### 1F-1 — Schema model and validation
+
+- Define a dedicated validated in-memory representation, separate from raw deserialization.
+- Implement strict JSON parsing and schema-v1 validation with clear errors.
+- Add tests for valid existing records and each invalid field/category.
+- No UI or native replay changes in this slice.
+
+### 1F-2 — Replay service
+
+- Implement replay using a temporary `SimulationSafeHandle`.
+- Keep the active UI simulation isolated.
+- Return structured replay results and mismatch diagnostics.
+- Test deterministic replay, zero-step records, and cleanup/error paths.
+
+### 1F-3 — Import workflow
+
+- Add an import/replay UI action.
+- Use a file picker and surface parse/validation/replay failures.
+- Display a concise replay result without replacing the active run.
+- Add manual verification instructions.
+
+### 1F-4 — Documentation and compatibility
+
+- Document the schema-v1 JSON shape, validation rules, replay boundary, and limitations.
+- Preserve representative legacy Phase 1B files as regression fixtures.
+- Update the roadmap only as each slice is completed.
+
+## Acceptance criteria
+
+- Existing schema-v1 Phase 1B records validate and import.
+- Malformed, incomplete, unsupported, and numerically invalid records fail with actionable errors.
+- A valid record replays in the same compatible build/runtime and matches final time and nucleus count exactly, with coverage within the stated tolerance.
+- Replay never mutates the active simulation.
+- Temporary native handles are released on all paths.
+- Export format and existing Phase 1B behaviour remain unchanged.
+- Existing native deterministic, rendering, and managed build/test suites continue to pass.
+
+## Out of scope
+
+- Mid-run RNG-state restoration or continuation.
+- Cross-toolchain bitwise reproducibility.
+- Full owner/arrival-field persistence or state hashing.
+- New native C ABI functions.
+- Physics, RNG, event-stream, or growth algorithm changes.
+- Checkpoints, streaming timestep storage, and arbitrary schema migration chains.
