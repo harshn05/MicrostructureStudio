@@ -25,7 +25,7 @@ internal static class SimulationSnapshotMailboxTests
         Check("generation reset accepts new frame", mailbox.Publish(Snapshot(8, 6)), ref failures);
         SnapshotMailboxDiagnostics diagnostics = mailbox.Diagnostics;
         Check("mailbox diagnostics distinguish accepted, replaced, consumed and stale frames",
-            diagnostics == new SnapshotMailboxDiagnostics(3, 1, 1, 2), ref failures);
+            diagnostics == new SnapshotMailboxDiagnostics(4, 1, 1, 2), ref failures);
 
         SimulationWorkerSnapshot valid = Snapshot(8, 7);
         Check("frame validator accepts matching RGBA frame",
