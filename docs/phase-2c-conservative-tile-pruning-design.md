@@ -1,7 +1,7 @@
 # Phase 2C — Conservative tile-level growth pruning design
 
-**Status:** Design proposal; no production solver changes  
-**Branch:** `phase-2c/conservative-tile-pruning-design`  
+**Status:** Experiment completed and rejected for production use; no production solver changes  
+**Experiment branch:** `phase-2c/tile-pruning-prototype`  
 **Parent:** Current `main` after Phase 2B-2 P5.4  
 **Scope:** Establish a mathematically conservative tile-pruning condition and an experiment plan. This document does not authorize changing the production growth loop.
 
@@ -151,11 +151,25 @@ Implement a small independent tile-summary test model. Exercise initialization, 
 
 ### Stage C — Instrumented prototype
 
-An isolated test-only prototype exists in `tests/spatial/TilePruningPrototype.h`. Its executable now compiles the production `MicrostructureCore.cpp` into a standalone test binary with the existing deterministic grain-injection seam; it does not link or modify the shipped shared library or managed application. The benchmark compares the existing production row/chord solver against the tile prototype for identical injected event streams, 256²/512²/1024² domains, 16/64/256 grains, and tile sizes 8, 16 and 32.
+The isolated test-only prototype and repeated production-baseline harness were executed locally on an Intel Core i7-10875H system using MSVC Release. All production/reference/prototype exact owner and arrival comparisons passed across the 27 benchmark combinations (3 resolutions × 3 grain counts × 3 tile sizes).
 
-Before timing, the harness verifies production owner IDs and arrival doubles against the exhaustive reference, then verifies the prototype against production. Each timed production observation advances through four 0.25-second steps to final time 1.0. The prototype is also evaluated at each of those four observation times. For now, its summary model is rebuilt on each prototype step; this deliberately avoids claiming the benefit of a persistent incremental summary that has not yet been implemented. The benchmark uses two warmups and seven measured runs, alternates execution order, and reports median/min/max/MAD. It is still a test-only diagnostic harness; local execution and machine-specific results are pending.
+The benchmark used two warmups and seven measured runs, alternating execution order. Every tile configuration was slower than the existing production row/chord solver. Best prototype median by workload was still approximately 3.1× to 39× slower:
 
-The benchmark must not be interpreted as production speedup evidence until the user runs it locally and reviews spread and exact-equivalence results. If a persistent-summary incremental prototype is later added, it must receive its own correctness and timing comparison.
+| Resolution | Grains | Production median (ms) | Best tile median (ms) | Slowdown |
+|---|---:|---:|---:|---:|
+| 256² | 16 | 0.909 | 5.956 | 6.6× |
+| 256² | 64 | 2.975 | 13.584 | 4.6× |
+| 256² | 256 | 12.073 | 37.595 | 3.1× |
+| 512² | 16 | 1.009 | 12.563 | 12.4× |
+| 512² | 64 | 3.165 | 22.189 | 7.0× |
+| 512² | 256 | 12.466 | 63.797 | 5.1× |
+| 1024² | 16 | 0.891 | 34.776 | 39.0× |
+| 1024² | 64 | 3.869 | 54.553 | 14.1× |
+| 1024² | 256 | 15.050 | 129.954 | 8.6× |
+
+The prototype rebuilds its tile summary at each of four observation points, whereas production maintains its simulation state. This is a known architectural disadvantage of the prototype. However, even the best observed prototype configuration is substantially slower, and the experiment does not justify introducing persistent summary complexity in the absence of evidence that it can overcome the gap.
+
+**Decision: reject conservative tile-level pruning for production integration in this experiment.** Preserve the mathematical bound, summary tests and benchmark as reproducible research evidence. Do not modify the production growth loop or add tile metadata to runtime state. Revisit spatial acceleration only if new profiling identifies a materially different opportunity and a new design can be measured against the production row/chord baseline from the outset.
 
 Record:
 - tiles considered and safely skipped;
@@ -193,8 +207,8 @@ Otherwise retain the existing solver and document the negative result. Do not ad
 - [x] A test-only tile summary model covers initialization, partial-to-full transition, lazy maximum recomputation, maximum replacement, reset and clipped edge tiles.
 - [x] Partial tiles and strict tie semantics are covered by focused tests.
 - [ ] The mathematical design is reviewed and accepted.
-- [ ] User runs the expanded production/reference/prototype equivalence matrix locally.
-- [ ] User runs repeated production-baseline comparisons for tile sizes 8, 16 and 32 and reviews timing spread.
-- [ ] A production decision is made from wall-clock evidence, not candidate counts alone.
+- [x] Production/reference/prototype exact owner and arrival equivalence passed locally across all 27 benchmark configurations.
+- [x] Repeated production-baseline benchmark completed (2 warmups, 7 measured runs); all tile configurations were slower.
+- [x] Production decision recorded: reject tile-level pruning; keep production solver unchanged.
 
-The test target compiles the production implementation only into a standalone test executable, using test-only hooks; the shipped library and production growth loop remain unchanged. It now validates end-to-end owner/arrival equivalence and provides a repeated comparison harness against the existing production row/chord solver. Local execution and performance acceptance remain pending.
+The standalone test target compiles production code only into its own executable using test-only hooks. The shipped shared library and production growth loop remain unchanged. Exact equivalence passed, but repeated measurements showed a substantial slowdown. This candidate is rejected for production integration.
