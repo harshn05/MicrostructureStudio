@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use; the production solver remains unchanged. A new profile-driven assessment of the production row/chord growth path is planned.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking is now in design.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -292,34 +292,53 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Per-grain timing and batched counter accumulation are implemented. Reverse-order Release capture completed: the earlier stochastic 1024²/64 +105.7% outlier did not reproduce (new median overhead -0.1%); aggregate pooled-median ratio delta was +3.5%. Sequential whole-suite timing remains a limitation; no production solver change is justified.
+**Status:** Complete and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30). Opt-in per-grain timing and batched counter accumulation were implemented without production solver changes.
 
-**Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
+### Delivered
 
-### Scope
+- Added profile-only grain-setup and combined growth-traversal timing, plus row, candidate, arrival and ownership counters.
+- Removed per-row/per-span timers and batched detailed counters per grain to reduce instrumentation perturbation.
+- Added profile-enabled deterministic-reference coverage and a matched uninstrumented benchmark executable.
+- Added versioned raw CSV output and automatic validation for 18 workloads × 7 measured observations.
+- Added a reverse-order capture option to check execution-order confounding.
+- Reverse-order Release capture validated 126 observations per variant and reported +3.5% aggregate pooled-median ratio delta. The earlier stochastic 1024²/64 +105.7% outlier did not reproduce (new median difference -0.1%).
 
-- [ ] Preserve the production solver algorithm, floating-point operation order, ownership comparisons and output.
-- [ ] Extend only the opt-in profiling executable and test-only instrumentation.
-- [ ] Measure grain setup and combined growth traversal with per-grain timer boundaries; retain detailed row/candidate counters.
-- [ ] Use controlled kernel measurements where finer separation of arithmetic and memory costs is required.
-- [ ] Compare instrumented stage totals against uninstrumented wall-clock timings to quantify instrumentation overhead.
-- [x] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata; 18 workloads × 7 measured runs were captured for both variants.
+### Measurement limitations
 
-### Non-goals
+- The combined growth-traversal timer does not separate row/chord arithmetic from candidate processing.
+- Whole-suite baseline and instrumented captures are sequential, not interleaved. Small per-workload differences remain noisy; the aggregate +3.5% is indicative, not a fully calibrated overhead estimate.
+- No production optimization was justified or integrated. The profiling evidence motivates isolated kernel measurements in Phase 2C.2.
 
-- [ ] No tile pruning or spatial index.
-- [ ] No SIMD, OpenMP, multithreading or parallel ownership updates.
-- [ ] No changes to nucleation, growth physics, pixel-centre geometry, arrival-time calculations or tie semantics.
-- [ ] No production optimization in this milestone.
+## Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-### Acceptance criteria
+**Status:** Design proposed in [Phase 2C.2 design](docs/phase-2c-2-isolated-kernel-benchmark-design.md). Implementation has not started.
 
-- [ ] Profiling results report grain setup and combined growth traversal at per-grain granularity; finer attribution is deferred to isolated kernel experiments.
-- [x] Candidate counters retain their definitions, are accumulated per grain, and are checked through the existing counter-ordering assertions; fresh capture still required.
-- [ ] Instrumented and uninstrumented runs produce identical owner/arrival results for the same workloads.
-- [x] Reverse-order capture reports +3.5% aggregate pooled-median ratio delta; the prior stochastic 1024²/64 +105.7% outlier was not reproduced (new result -0.1%). Treat this as indicative, not fully calibrated, because whole-suite runs are still sequential.
-- [ ] Results identify a measured next target, or conclude that no further optimization is justified.
-- [ ] Production solver behaviour and normal shipped-library build remain unchanged.
+**Goal:** Separate the relative costs of growth arithmetic, strict ownership updates and memory locality without profiling or modifying the production simulation core.
+
+### Benchmark families
+
+- Geometry and arrival arithmetic: squared-distance calculation, square root, the production arrival-time expression, and the combined eligibility check.
+- Ownership comparison/update: compare-only control and the production strict `candidate_arrival < arrival[pixel_index]` update rule, with deterministic 0%, 25%, 50% and 100% successful-update fractions.
+- Memory locality: identical ownership work over contiguous row-major indices, deterministic 2D row-span indices, and a permuted version of the same row-span index set.
+- Domain sizes: 256², 512² and 1024², with deterministic, pre-generated inputs.
+
+### Measurement and implementation plan
+
+- [ ] Implement pure benchmark kernels and deterministic input generators under `tests/kernels/`, independent of `native/MicrostructureCore.cpp`.
+- [ ] Add scalar-reference tests for arithmetic results, exact owner/arrival updates, index validity and update fractions.
+- [ ] Add interleaved, deterministically randomized measurement blocks with raw order metadata; no per-element timers or timed input preparation.
+- [ ] Export a versioned raw CSV with compiler, build, machine and workload metadata; add an independent validator for raw observations and summaries.
+- [ ] Add opt-in CMake benchmark/test targets and CMD entry point invoking the PowerShell runner.
+- [ ] Run correctness tests and the Release benchmark; document relative kernel findings and limitations.
+
+### Constraints and acceptance criteria
+
+- Production solver arithmetic, loop order, ownership/tie semantics, C ABI and physics remain unchanged.
+- Benchmark targets are excluded from normal builds and do not link or compile the production simulation core.
+- All input generation, allocation, state restoration and CSV output stay outside timed regions.
+- Compared variants are interleaved in deterministic randomized blocks, and raw observations retain block/order positions.
+- Correctness tests contain no machine-dependent timing thresholds.
+- Results are treated as isolated-kernel evidence, not predicted whole-solver speedups. Any production experiment requires a separate design and exact correctness/equivalence plan.
 
 ## Phase 2D — Deterministic parallel execution
 
@@ -425,6 +444,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Avoid over-interpreting noisy per-workload timing differences in Phase 2C.1.**
+**Implement Phase 2C.2 isolated kernel benchmarks.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Release verification passed on source revision `87f729cbc48a`: both raw CSVs contain 126 observations, and the validator passed. External-step instrumentation overhead ranged from +23.8% to +151.9% (aggregate ratio of medians +87.3%). The current revision removes per-row/per-span clock reads and records one combined row/chord plus candidate traversal interval per eligible grain. Detailed row/candidate counters are accumulated in grain-local integers and flushed to the profile structure once per grain; their definitions and raw schema `2C1-raw-v2` are unchanged. The reverse-order batched-counter Release capture on revision `e1a0d42152c3` validated 126 observations per variant and reported +3.5% aggregate pooled-median ratio delta. The earlier stochastic 1024²/64 +105.7% outlier did not reproduce: reverse-order medians were 0.9853 ms baseline and 0.9840 ms instrumented (-0.1%). Since the runner still executes complete variants sequentially, treat small per-workload timing differences as noisy and consider interleaved repetitions before selecting a production optimization. Do not change the production solver during profiling.
+The design in [Phase 2C.2](docs/phase-2c-2-isolated-kernel-benchmark-design.md) defines standalone arithmetic, ownership-update and memory-locality kernels, deterministic pre-generated inputs, scalar-reference tests, interleaved randomized measurement blocks, versioned raw CSV output, and opt-in build/runner targets. The implementation must not compile or modify the production simulation core. The next PR should implement the design in small, testable steps, run the correctness suite, then collect and review Release measurements before proposing any production change.
