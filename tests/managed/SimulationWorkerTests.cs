@@ -101,16 +101,25 @@ internal static class SimulationWorkerTests
         Check("blocking fake entered native step",
             blockingFactory.Session.StepEntered.Wait(TimeSpan.FromSeconds(2)), ref failures);
 
-        Task reset = blockingWorker.ResetAsync(24);
+        RunConfiguration exportConfiguration = new(1, 24, 64, 64, 0.004, 2, 5, DateTimeOffset.UtcNow);
+        Task reset = blockingWorker.ResetAsync(24, exportConfiguration);
         Task parameters = blockingWorker.SetParametersAsync(0.002, 2, 3);
-        Check("reset and parameter commands wait behind in-progress step",
-            !reset.IsCompleted && !parameters.IsCompleted, ref failures);
+        Task<SimulationWorkerSnapshot> exportCapture = blockingWorker.CaptureSnapshotAsync(includeGrainAreas: true);
+        Check("reset, parameters and export capture wait behind in-progress step",
+            !reset.IsCompleted && !parameters.IsCompleted && !exportCapture.IsCompleted, ref failures);
         blockingFactory.Session.AllowStep.Set();
-        Task.WhenAll(reset, parameters).GetAwaiter().GetResult();
+        Task.WhenAll(reset, parameters, exportCapture).GetAwaiter().GetResult();
+        SimulationWorkerSnapshot capturedAfterReset = exportCapture.GetAwaiter().GetResult();
         Check("reset and parameter barriers execute on owner thread in order",
             blockingFactory.Session.ResetThreadId == blockingFactory.Session.OwnerThreadId &&
             blockingFactory.Session.ParametersThreadId == blockingFactory.Session.OwnerThreadId &&
             blockingFactory.Session.ResetCount == 1 && blockingFactory.Session.ParameterCount == 2, ref failures);
+        Check("queued export captures one consistent post-reset worker snapshot",
+            capturedAfterReset.Configuration == exportConfiguration &&
+            capturedAfterReset.TimeSteps.Count == 0 &&
+            capturedAfterReset.Metrics.NucleusCount == 1 &&
+            capturedAfterReset.GrainAreas is { Length: 0 } &&
+            capturedAfterReset.RgbaFrame.Length == 64 * 64 * 4, ref failures);
 
         blockingFactory.Session.BlockNextStep = true;
         blockingWorker.StartAsync().GetAwaiter().GetResult();
