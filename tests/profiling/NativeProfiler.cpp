@@ -73,6 +73,17 @@ struct Sample
     double row_scan_pixels = 0.0;
     double annulus_pixels = 0.0;
     double ownership_updates = 0.0;
+    double grains_visited = 0.0;
+    double grains_skipped_before_birth = 0.0;
+    double nonempty_bounding_boxes = 0.0;
+    double rows_visited = 0.0;
+    double rows_rejected_vertical = 0.0;
+    double rows_with_candidate_spans = 0.0;
+    double arrival_evaluations = 0.0;
+    double ownership_comparisons = 0.0;
+    double grain_setup_ms = 0.0;
+    double row_chord_ms = 0.0;
+    double candidate_processing_ms = 0.0;
     double render_edge_pixels_per_frame = 0.0;
     double coverage = 0.0;
     double nucleus_count = 0.0;
@@ -110,6 +121,24 @@ Sample run_once(int size, int grains, bool stochastic)
         sample.row_scan_pixels = static_cast<double>(stepMetrics.row_scan_pixels);
         sample.annulus_pixels = static_cast<double>(stepMetrics.annulus_pixels);
         sample.ownership_updates = static_cast<double>(stepMetrics.ownership_updates);
+        sample.grains_visited = static_cast<double>(stepMetrics.grains_visited);
+        sample.grains_skipped_before_birth =
+            static_cast<double>(stepMetrics.grains_skipped_before_birth);
+        sample.nonempty_bounding_boxes =
+            static_cast<double>(stepMetrics.nonempty_bounding_boxes);
+        sample.rows_visited = static_cast<double>(stepMetrics.rows_visited);
+        sample.rows_rejected_vertical =
+            static_cast<double>(stepMetrics.rows_rejected_vertical);
+        sample.rows_with_candidate_spans =
+            static_cast<double>(stepMetrics.rows_with_candidate_spans);
+        sample.arrival_evaluations =
+            static_cast<double>(stepMetrics.arrival_evaluations);
+        sample.ownership_comparisons =
+            static_cast<double>(stepMetrics.ownership_comparisons);
+        sample.grain_setup_ms = stepMetrics.grain_setup_nanoseconds / 1.0e6;
+        sample.row_chord_ms = stepMetrics.row_chord_nanoseconds / 1.0e6;
+        sample.candidate_processing_ms =
+            stepMetrics.candidate_processing_nanoseconds / 1.0e6;
 
         std::vector<std::uint8_t> rgba(static_cast<std::size_t>(size) * size * 4);
         for (int i = 0; i < kRenderWarmups; ++i)
@@ -173,6 +202,17 @@ void run_case(int size, int grains, bool stochastic)
     PRINT_METRIC(row_scan_pixels); std::cout << ",";
     PRINT_METRIC(annulus_pixels); std::cout << ",";
     PRINT_METRIC(ownership_updates); std::cout << ",";
+    PRINT_METRIC(grains_visited); std::cout << ",";
+    PRINT_METRIC(grains_skipped_before_birth); std::cout << ",";
+    PRINT_METRIC(nonempty_bounding_boxes); std::cout << ",";
+    PRINT_METRIC(rows_visited); std::cout << ",";
+    PRINT_METRIC(rows_rejected_vertical); std::cout << ",";
+    PRINT_METRIC(rows_with_candidate_spans); std::cout << ",";
+    PRINT_METRIC(arrival_evaluations); std::cout << ",";
+    PRINT_METRIC(ownership_comparisons); std::cout << ",";
+    PRINT_METRIC(grain_setup_ms); std::cout << ",";
+    PRINT_METRIC(row_chord_ms); std::cout << ",";
+    PRINT_METRIC(candidate_processing_ms); std::cout << ",";
     PRINT_METRIC(render_edge_pixels_per_frame); std::cout << ",";
     PRINT_METRIC(coverage); std::cout << ",";
     PRINT_METRIC(nucleus_count);
@@ -209,6 +249,17 @@ int main()
             << "row_scan_pixels_median,row_scan_pixels_min,row_scan_pixels_max,"
             << "annulus_pixels_median,annulus_pixels_min,annulus_pixels_max,"
             << "ownership_updates_median,ownership_updates_min,ownership_updates_max,"
+            << "grains_visited_median,grains_visited_min,grains_visited_max,"
+            << "grains_skipped_before_birth_median,grains_skipped_before_birth_min,grains_skipped_before_birth_max,"
+            << "nonempty_bounding_boxes_median,nonempty_bounding_boxes_min,nonempty_bounding_boxes_max,"
+            << "rows_visited_median,rows_visited_min,rows_visited_max,"
+            << "rows_rejected_vertical_median,rows_rejected_vertical_min,rows_rejected_vertical_max,"
+            << "rows_with_candidate_spans_median,rows_with_candidate_spans_min,rows_with_candidate_spans_max,"
+            << "arrival_evaluations_median,arrival_evaluations_min,arrival_evaluations_max,"
+            << "ownership_comparisons_median,ownership_comparisons_min,ownership_comparisons_max,"
+            << "grain_setup_median_ms,grain_setup_min_ms,grain_setup_max_ms,"
+            << "row_chord_median_ms,row_chord_min_ms,row_chord_max_ms,"
+            << "candidate_processing_median_ms,candidate_processing_min_ms,candidate_processing_max_ms,"
             << "render_edge_pixels_per_frame_median,render_edge_pixels_per_frame_min,render_edge_pixels_per_frame_max,"
             << "coverage_median,coverage_min,coverage_max,"
             << "nucleus_count_median,nucleus_count_min,nucleus_count_max\n";
