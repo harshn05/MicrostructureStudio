@@ -533,8 +533,15 @@ MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
     if (sim.grains.size() >= static_cast<std::size_t>(std::numeric_limits<int>::max()))
         return -1;
 
-    sim.grains.push_back({x, y, birth, velocity, 220, 220, 220});
-    return static_cast<int>(sim.grains.size() - 1);
+    try
+    {
+        sim.grains.push_back({x, y, birth, velocity, 220, 220, 220});
+        return static_cast<int>(sim.grains.size() - 1);
+    }
+    catch (...)
+    {
+        return -1;
+    }
 }
 
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation p, int x, int y)
