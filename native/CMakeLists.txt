@@ -241,13 +241,13 @@ endif()
 # It is never linked into MicrostructureCore or the managed application.
 if(BUILD_TESTING)
     add_executable(MicrostructureCoreTilePruningPrototypeTests EXCLUDE_FROM_ALL
-        \${CMAKE_SOURCE_DIR}/tests/spatial/TilePruningPrototypeTests.cpp
-        \${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+        ${CMAKE_SOURCE_DIR}/tests/spatial/TilePruningPrototypeTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
     )
     target_include_directories(MicrostructureCoreTilePruningPrototypeTests
         PRIVATE
-            \${CMAKE_SOURCE_DIR}/tests/spatial
-            \${CMAKE_SOURCE_DIR}/tests/reference
+            ${CMAKE_SOURCE_DIR}/tests/spatial
+            ${CMAKE_SOURCE_DIR}/tests/reference
     )
     if(MSVC)
         target_compile_options(MicrostructureCoreTilePruningPrototypeTests
