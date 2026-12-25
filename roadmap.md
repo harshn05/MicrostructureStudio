@@ -74,17 +74,17 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 **Next:** Continue Phase 1E exception-safety review, render/API contract tests and final verification on branch `phase-1e/native-c-abi-hardening`. See [Phase 1E design](docs/phase-1e-native-c-abi-design.md).
 ## Phase 1E — Native C ABI hardening
 
-**Status:** Audit/design complete; initial header and render-stride hardening implemented on the feature branch. Local verification pending.
+**Status:** Audit/design complete; header, render-stride validation, initial API regression tests and production C ABI exception containment implemented on the feature branch. Initial local MSVC build and both registered CTest tests pass; final verification pending.
 
 **Goal:** Make the native library safer to call from C, C#, and other future front ends.
 
 ### Work
 
 - [ ] Review every exported function for null handles, invalid dimensions, invalid buffers and numeric edge cases.
-- [ ] Ensure no C++ exception can cross an `extern "C"` boundary.
+- [x] Add defensive exception containment to production `extern "C"` entry points.
 - [x] Make the public header valid C11 as well as C++17, if this can be done without breaking the existing ABI.
 - [ ] Document ownership and lifetime rules for simulation handles and output buffers.
-- [ ] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
+- [x] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
 - [x] Strengthen the existing C compilation smoke test to reference every production declaration.
 - [x] Add initial API tests for NaN/infinity, zero/negative/oversized timestep, null pointers, invalid dimensions, render stride and reset behaviour.
 
