@@ -211,7 +211,7 @@ void write_raw_header()
 {
     if (!rawOutput)
         return;
-    rawOutput << "schema_version,profile_instrumentation,build_configuration,source_revision,compiler,hardware_threads,seed,warmup_runs,measured_runs,steps_per_sample,render_iterations_per_sample,workload,size,grains_or_target_nuclei,run_index,nucleation_ms,growth_ms,external_step_ms,render_ms,external_render_ms,bounding_box_pixels,row_scan_pixels,annulus_pixels,ownership_updates,grains_visited,grains_skipped_before_birth,nonempty_bounding_boxes,rows_visited,rows_rejected_vertical,rows_with_candidate_spans,arrival_evaluations,ownership_comparisons,grain_setup_ms,row_chord_ms,candidate_processing_ms,render_edge_pixels_per_frame,coverage,nucleus_count\\n";
+    rawOutput << "schema_version,profile_instrumentation,build_configuration,source_revision,compiler,hardware_threads,seed,warmup_runs,measured_runs,steps_per_sample,render_iterations_per_sample,workload,size,grains_or_target_nuclei,run_index,nucleation_ms,growth_ms,external_step_ms,render_ms,external_render_ms,bounding_box_pixels,row_scan_pixels,annulus_pixels,ownership_updates,grains_visited,grains_skipped_before_birth,nonempty_bounding_boxes,rows_visited,rows_rejected_vertical,rows_with_candidate_spans,arrival_evaluations,ownership_comparisons,grain_setup_ms,row_chord_ms,candidate_processing_ms,render_edge_pixels_per_frame,coverage,nucleus_count\n";
 }
 
 void write_raw_samples(const std::vector<Sample>& samples, int size, int grains, bool stochastic)
@@ -257,7 +257,7 @@ void write_raw_samples(const std::vector<Sample>& samples, int size, int grains,
         WRITE_RAW(coverage);
         WRITE_RAW(nucleus_count);
 #undef WRITE_RAW
-        rawOutput << "\\n";
+        rawOutput << "\n";
     }
     rawOutput.flush();
 }
