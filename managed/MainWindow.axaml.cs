@@ -213,8 +213,7 @@ public partial class MainWindow : Window
     private void ApplySnapshotToUi(SimulationWorkerSnapshot snapshot)
     {
         if (_isClosing || _bitmap is null ||
-            !SimulationFrameValidator.IsValid(snapshot, Volatile.Read(ref _sessionGeneration),
-                _simulationWidth, _simulationHeight))
+            snapshot.Generation != Volatile.Read(ref _sessionGeneration))
             return;
 
         if (snapshot.Error is not null)
@@ -224,11 +223,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        byte[] frame = snapshot.RgbaFrame;
-        int expectedLength = checked(_simulationWidth * _simulationHeight * 4);
-        if (frame.Length == expectedLength)
+        if (!SimulationFrameValidator.IsValid(snapshot, Volatile.Read(ref _sessionGeneration),
+                _simulationWidth, _simulationHeight))
         {
-            using var framebuffer = _bitmap.Lock();
+            StatusText.Text = "Ignored an invalid simulation frame snapshot.";
+            return;
+        }
+
+        byte[] frame = snapshot.RgbaFrame;
+        using (var framebuffer = _bitmap.Lock())
+        {
             int rowBytes = checked(_simulationWidth * 4);
             for (int y = 0; y < _simulationHeight; y++)
                 Marshal.Copy(frame, y * snapshot.Stride,
