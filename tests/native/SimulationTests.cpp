@@ -414,8 +414,7 @@ void check_growth_profile_counters()
     check(metrics.ownership_comparisons >= metrics.ownership_updates,
           "growth profile: successful updates do not exceed ownership comparisons");
     check(metrics.grain_setup_nanoseconds > 0 &&
-          metrics.row_chord_nanoseconds > 0 &&
-          metrics.candidate_processing_nanoseconds > 0,
+          metrics.growth_traversal_nanoseconds > 0,
           "growth profile: active stages accumulate timing");
 
     ms_profile_reset(sim);
@@ -426,8 +425,7 @@ void check_growth_profile_counters()
           metrics.ownership_comparisons == 0 &&
           metrics.ownership_updates == 0 &&
           metrics.grain_setup_nanoseconds == 0 &&
-          metrics.row_chord_nanoseconds == 0 &&
-          metrics.candidate_processing_nanoseconds == 0,
+          metrics.growth_traversal_nanoseconds == 0,
           "growth profile: reset clears counters and stage timings");
     ms_destroy(sim);
 }
