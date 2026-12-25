@@ -293,7 +293,10 @@ internal sealed class SimulationWorker : IDisposable
         }
 
         if (stopCommand is not null)
-            await stopCommand.Completion.ConfigureAwait(false);
+        {
+            try { await stopCommand.Completion.ConfigureAwait(false); }
+            catch { /* Worker failure still runs owner-thread cleanup; always await termination. */ }
+        }
 
         await _stopped.Task.ConfigureAwait(false);
         _commands.CompleteAdding();
