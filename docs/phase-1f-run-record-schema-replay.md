@@ -1,6 +1,6 @@
 # Phase 1F: Run-record schema and replay workflow
 
-**Status:** Design baseline; implementation not started  
+**Status:** Phase 1F-1 and 1F-2 implemented; awaiting local verification  
 **Base:** `1a1705065d72198d40eb353a5af7531028cef383`  
 **Branch:** `phase-1f/run-record-schema-replay`
 
@@ -59,7 +59,7 @@ The parser must reject malformed JSON and duplicate/ambiguous properties rather 
 5. Compare replay results with the source record:
    - simulation time: exact binary64 equality after ordered replay;
    - nucleus count: exact equality;
-   - coverage: finite and within a documented small floating-point tolerance (initial target: absolute error no greater than `1e-12)).
+   - coverage: finite and within a documented small floating-point tolerance (initial target: absolute error no greater than `1e-12`).
 6. A replay mismatch is a failed replay, not a corrected or rewritten record.
 7. Dispose the temporary simulation on success, validation failure after allocation, cancellation, or native failure.
 8. Never reset, step, resize, pause, or otherwise mutate the active interactive simulation during import/replay.
@@ -76,7 +76,7 @@ The current native API does not expose per-pixel owner/arrival arrays through th
 - [x] Add a lightweight managed test harness covering valid and invalid record categories.
 - [x] Keep this slice independent of UI and native replay changes.
 
-The implementation is committed on the feature branch and awaits local verification. Run it with `dotnet run --project tests/managed/MicrostructureStudio.ManagedTests.csproj -c Release`.
+The implementation is committed on the feature branch. Local managed validation and native CTest verification passed (11 managed validation checks and 2 native tests).
 
 ### 1F-2 — Replay service
 
