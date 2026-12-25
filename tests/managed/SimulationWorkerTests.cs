@@ -91,11 +91,19 @@ internal static class SimulationWorkerTests
         public void Step(double deltaTime)
         {
             if (throwOnStep) throw new InvalidOperationException("Injected worker failure.");
-            StepCount++;
+            Interlocked.Increment(ref _stepCount);
         }
         public SimulationMetrics GetMetrics() => new(StepCount * 0.001, StepCount, 0);
-        public byte[] RenderRgba() => new byte[64 * 64 * 4];
-        public ulong[] GetGrainAreas() => [];
+        public byte[] RenderRgba()
+        {
+            RenderThreadId = Environment.CurrentManagedThreadId;
+            return new byte[64 * 64 * 4];
+        }
+        public ulong[] GetGrainAreas()
+        {
+            GrainAreasThreadId = Environment.CurrentManagedThreadId;
+            return [];
+        }
         public void Dispose()
         {
             DisposeThreadId = Environment.CurrentManagedThreadId;
