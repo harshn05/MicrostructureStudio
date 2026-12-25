@@ -292,7 +292,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Profiling instrumentation and raw-observation export implemented on branch `phase-2c-1/production-growth-profiling`; awaiting local verification. Production solver algorithm and shipped shared library remain unchanged.
+**Status:** Release profiling and raw CSV validation verified on branch `phase-2c-1/production-growth-profiling`. Instrumentation overhead is too high for production-stage attribution; production solver remains unchanged.
 
 **Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
 
@@ -303,7 +303,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [ ] Separate coarse growth stages and candidate counts without placing a high-overhead timer around every pixel.
 - [ ] Use controlled kernel measurements where finer separation of arithmetic and memory costs is required.
 - [ ] Compare instrumented stage totals against uninstrumented wall-clock timings to quantify instrumentation overhead.
-- [ ] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata.
+- [x] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata; 18 workloads × 7 measured runs were captured for both variants.
 
 ### Non-goals
 
@@ -317,7 +317,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [ ] Profiling results distinguish bounding-box setup, row/chord traversal and candidate processing costs at a defensible granularity.
 - [ ] Candidate counters reconcile with existing bounding-box, row-scan, annulus and ownership-update counts.
 - [ ] Instrumented and uninstrumented runs produce identical owner/arrival results for the same workloads.
-- [ ] Instrumentation overhead is reported and does not invalidate the conclusions.
+- [x] Instrumentation overhead is reported; current overhead is too high for confident stage-cost attribution, so no production optimization is selected.
 - [ ] Results identify a measured next target, or conclude that no further optimization is justified.
 - [ ] Production solver behaviour and normal shipped-library build remain unchanged.
 
@@ -403,7 +403,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Instrumentation implementation in progress |
+| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Raw capture verified; reduce instrumentation overhead before conclusions |
 | 14 | **2D** | Deterministic parallel execution | Planned |
 | 15 | **3A** | Alternative selectable growth physics | Planned |
 | 16 | **3B** | 3D feasibility and prototype | Planned |
@@ -425,6 +425,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Locally verify the Phase 2C.1 profiling implementation and raw CSV validator.**
+**Reduce Phase 2C.1 timing perturbation before drawing production-stage conclusions.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Next: run the updated Release workflow, confirm the validator passes, inspect its overhead report and retain the generated CSVs. Do not change the production solver during profiling.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Release verification passed on source revision `87f729cbc48a`: both raw CSVs contain 126 observations, and the validator passed. External-step instrumentation overhead ranged from +23.8% to +151.9% (aggregate ratio of medians +87.3%). The current per-row/per-span clock reads are too intrusive for reliable absolute stage attribution. Next: design and implement lower-overhead coarse/batched timing, retain counters, then repeat the Release comparison. Do not change the production solver during profiling.
