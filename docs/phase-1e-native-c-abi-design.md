@@ -1,6 +1,6 @@
 # Phase 1E — Native C ABI hardening design
 
-**Status:** Audit and design baseline  
+**Status:** Design baseline; initial implementation and local native verification in progress  
 **Branch:** `phase-1e/native-c-abi-hardening`  
 **Base:** Phase 1D merge commit `fb56589e49889ea95327e76b32c8f198ef8266d3`
 
@@ -36,7 +36,7 @@ Profiling and deterministic test hooks are compile-time-only interfaces and are 
 4. The public API uses an opaque `void*` handle and fixed-width `uint32_t` / `uint8_t` types. The managed binding uses Cdecl and SafeHandle ownership.
 5. The current render API accepts a pointer and stride but no destination capacity. It can validate NULL and minimum stride, but cannot prove that the caller allocated `stride × height` bytes. This limitation must be explicit in the contract; do not claim full buffer-bound validation.
 6. The current API has no status return for reset, step, parameter update or render. Preserve this ABI and test the documented no-op/neutral behaviour rather than inventing error codes.
-7. Production functions that perform allocation or vector growth already contain exception handlers where needed (`ms_create`, `ms_step`, `ms_reset`). Audit every exported production entry point and make exception containment systematic without changing signatures.
+7. Allocation- and mutation-capable production functions contain exception handlers (`ms_create`, `ms_reset`, `ms_step`). The remaining production entry points now also use defensive catch boundaries where a C++ exception could be propagated by implementation details. Getter failures return their existing neutral values; parameter-update and render failures remain no-ops. `ms_destroy` performs only destruction of the owned `Sim`; its implicitly `noexcept` destructor releases standard-library containers. Invalid, stale, or foreign handles remain caller errors and cannot be made safe by catching exceptions.
 
 ## 4. Contract to document
 
@@ -80,8 +80,8 @@ Profiling and deterministic test hooks are compile-time-only interfaces and are 
 
 ### 1E-3 — Defensive implementation
 
-- Audit every production `extern "C"` entry point for exception escape paths.
-- Keep catch boundaries around operations that can throw.
+- [x] Audit every production `extern "C"` entry point for exception escape paths.
+- [x] Keep catch boundaries around operations that can throw.
 - Validate render stride before arithmetic/pointer traversal and avoid signed-overflow expressions.
 - Preserve existing dimensions, clamping, timestep and neutral-value semantics.
 - Do not add an ABI-breaking buffer-capacity parameter or status return in this phase.
@@ -103,9 +103,9 @@ Tests must assert observable behaviour and state preservation, not merely that t
 
 - [ ] Existing public symbols retain their ABI signatures and Cdecl calling convention.
 - [ ] Public header compiles as C11 and C++17.
-- [ ] Every production C entry point has an explicit exception-safety review.
+- [x] Every production C entry point has an explicit exception-safety review.
 - [ ] Invalid inputs have documented and tested behaviour.
-- [ ] Render stride arithmetic is safe; the caller-owned buffer-capacity limitation is documented.
+- [x] Render stride arithmetic is safe; the caller-owned buffer-capacity limitation is documented.
 - [ ] Handle ownership and thread-safety contract is documented.
 - [ ] Existing native numerical, rendering, and managed integration tests pass.
 - [ ] No scientific model or simulation output changes for valid inputs.
