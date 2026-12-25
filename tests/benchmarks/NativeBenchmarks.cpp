@@ -71,9 +71,10 @@ struct RunResult
     std::vector<double> step_ms;
     double render_ms = 0.0;
     double coverage = 0.0;
+    int nucleus_count = 0;
 };
 
-RunResult run_once(int size, int grain_count)
+RunResult run_once(int size, int grain_count, bool stochastic)
 {
     MS_Simulation sim = ms_create(size, size, 12345);
     if (!sim)
@@ -81,8 +82,14 @@ RunResult run_once(int size, int grain_count)
 
     try
     {
-        ms_set_parameters(sim, 0.0, 1.0, 1.0);
-        add_grid_grains(sim, size, size, grain_count);
+        const double final_time = 1.0;
+        const double rate = stochastic
+            ? static_cast<double>(grain_count) /
+                  (static_cast<double>(size) * size * final_time)
+            : 0.0;
+        ms_set_parameters(sim, rate, 35.0, 65.0);
+        if (!stochastic)
+            add_grid_grains(sim, size, size, grain_count);
 
         RunResult result;
         result.step_ms.reserve(kStepsPerRun);
@@ -107,6 +114,7 @@ RunResult run_once(int size, int grain_count)
             kRenderMeasuredIterations;
 
         result.coverage = ms_get_coverage(sim);
+        result.nucleus_count = ms_get_nucleus_count(sim);
         ms_destroy(sim);
         return result;
     }
@@ -124,24 +132,27 @@ void print_summary(const Summary& summary)
               << summary.maximum;
 }
 
-void run_case(int size, int grain_count)
+void run_case(int size, int grain_count, bool stochastic)
 {
     for (int i = 0; i < kWarmupRuns; ++i)
-        (void)run_once(size, grain_count);
+        (void)run_once(size, grain_count, stochastic);
 
     std::vector<std::vector<double>> step_samples(kStepsPerRun);
     std::vector<double> render_samples;
     std::vector<double> coverage_samples;
+    std::vector<double> nucleus_samples;
     render_samples.reserve(kMeasuredRuns);
     coverage_samples.reserve(kMeasuredRuns);
+    nucleus_samples.reserve(kMeasuredRuns);
 
     for (int run = 0; run < kMeasuredRuns; ++run)
     {
-        const RunResult result = run_once(size, grain_count);
+        const RunResult result = run_once(size, grain_count, stochastic);
         for (int step = 0; step < kStepsPerRun; ++step)
             step_samples[step].push_back(result.step_ms[step]);
         render_samples.push_back(result.render_ms);
         coverage_samples.push_back(result.coverage);
+        nucleus_samples.push_back(static_cast<double>(result.nucleus_count));
     }
 
     const double state_mib =
@@ -151,7 +162,8 @@ void run_case(int size, int grain_count)
         static_cast<double>(size) * size * 4 /
         (1024.0 * 1024.0);
 
-    std::cout << size << "x" << size << ","
+    std::cout << (stochastic ? "stochastic" : "injected") << ","
+              << size << "x" << size << ","
               << grain_count << ","
               << kWarmupRuns << ","
               << kMeasuredRuns << ","
@@ -168,7 +180,8 @@ void run_case(int size, int grain_count)
     std::cout << ","
               << state_mib << ","
               << buffer_mib << ","
-              << summarize(coverage_samples).median
+              << summarize(coverage_samples).median << ","
+              << summarize(nucleus_samples).median
               << "\n";
 }
 }
@@ -203,17 +216,23 @@ int main()
                   << kRenderMeasuredIterations << "\n";
 
         std::cout
-            << "size,grains,warmup_runs,measured_runs,"
+            << "workload,size,grains_or_target_nuclei,warmup_runs,measured_runs,"
             << "step1_median_ms,step1_min_ms,step1_max_ms,"
             << "step2_median_ms,step2_min_ms,step2_max_ms,"
             << "step3_median_ms,step3_min_ms,step3_max_ms,"
             << "step4_median_ms,step4_min_ms,step4_max_ms,"
             << "render_median_ms,render_min_ms,render_max_ms,"
-            << "state_mib,rgba_buffer_mib,coverage_median\n";
+            << "state_mib,rgba_buffer_mib,coverage_median,nucleus_count_median\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
-                run_case(size, grains);
+                run_case(size, grains, false);
+
+        // Fixed seed and final time make each stochastic workload repeatable.
+        // The requested count is the Poisson expectation, not a forced count.
+        for (const int size : {256, 512, 1024})
+            for (const int expected_nuclei : {4, 16, 64})
+                run_case(size, expected_nuclei, true);
 
         std::cout << "Benchmark complete. Timings are medians of independent "
                      "fresh-simulation runs; min/max are reported for spread.\n";
