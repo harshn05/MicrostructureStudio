@@ -424,6 +424,7 @@ public partial class MainWindow : Window
 
     private bool TryReadHistogramBins(out int areaBins, out int radiusBins, out string error)
     {
+        areaBins = radiusBins = 0;
         error = string.Empty;
         if (!int.TryParse(AreaHistogramBinsBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out areaBins) ||
             !int.TryParse(RadiusHistogramBinsBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out radiusBins) ||
