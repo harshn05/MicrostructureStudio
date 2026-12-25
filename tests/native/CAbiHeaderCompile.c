@@ -19,5 +19,6 @@ int microstructure_core_c_abi_header_check(void)
     (void)ms_get_nucleus_count(simulation);
     (void)ms_get_simulation_time(simulation);
     (void)ms_get_coverage(simulation);
+    (void)ms_get_grain_area_pixels(simulation, (uint64_t*)0, 0);
     return 0;
 }

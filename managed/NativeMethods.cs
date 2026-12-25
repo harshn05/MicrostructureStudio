@@ -38,4 +38,7 @@ internal static class NativeMethods
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "ms_get_coverage")]
     internal static extern double GetCoverage(SimulationSafeHandle simulation);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "ms_get_grain_area_pixels")]
+    internal static extern ulong GetGrainAreaPixels(SimulationSafeHandle simulation, [Out] ulong[]? destination, int capacity);
 }

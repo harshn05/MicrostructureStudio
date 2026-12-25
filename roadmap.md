@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1E completed and merged; Phase 1F-1 through 1F-3 implemented and manually verified; Phase 1F-4 documentation and fixture added, final regression run pending.  
+**Status:** Phases 1D, 1E and 1F completed and merged. Phase 2A-1 is in progress on `phase-2a-1/native-grain-area-statistics`.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -120,7 +120,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Work
 
-- [ ] Compute current pixel area per grain from the owner array.
+- [x] Phase 2A-1: expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
 - [ ] Report grain count, area fractions, equivalent-circle radii and grain-size distributions.
 - [ ] Report transformed coverage separately from current per-grain area.
 - [ ] Add summary statistics such as mean, median, standard deviation and selected quantiles.

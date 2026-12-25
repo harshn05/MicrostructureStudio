@@ -40,6 +40,11 @@ MS_API void MS_CALL ms_render_rgba(MS_Simulation simulation,
 MS_API int MS_CALL ms_get_nucleus_count(MS_Simulation simulation);
 MS_API double MS_CALL ms_get_simulation_time(MS_Simulation simulation);
 MS_API double MS_CALL ms_get_coverage(MS_Simulation simulation);
+/* Returns the required grain count. A null destination is a size query.
+ * Insufficient/negative capacity leaves destination untouched. */
+MS_API uint64_t MS_CALL ms_get_grain_area_pixels(MS_Simulation simulation,
+                                                  uint64_t* destination,
+                                                  int capacity);
 
 #ifdef __cplusplus
 } /* extern "C" */

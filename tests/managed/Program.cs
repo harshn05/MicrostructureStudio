@@ -38,6 +38,7 @@ Check("coverage outside range", validRecord.Replace("\"Coverage\": 0.25", "\"Cov
 Check("missing reproducibility note", WithoutProperty(validRecord, "ReproducibilityNote"), false);
 Check("malformed JSON", "{", false);
 failures += SimulationReplayTests.Run();
+failures += GrainStatisticsTests.Run();
 
 if (failures != 0)
 {
