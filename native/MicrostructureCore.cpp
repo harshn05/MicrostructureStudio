@@ -664,6 +664,25 @@ MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
     }
 }
 
+MS_API int MS_CALL ms_test_get_grain(MS_Simulation p, int grainId,
+                                     double* x, double* y,
+                                     double* birth, double* velocity)
+{
+    if (!p || !x || !y || !birth || !velocity)
+        return 0;
+
+    const auto& grains = static_cast<Sim*>(p)->grains;
+    if (grainId < 0 || static_cast<std::size_t>(grainId) >= grains.size())
+        return 0;
+
+    const auto& grain = grains[static_cast<std::size_t>(grainId)];
+    *x = grain.x;
+    *y = grain.y;
+    *birth = grain.birth;
+    *velocity = grain.v;
+    return 1;
+}
+
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation p, int x, int y)
 {
     if (!p)
