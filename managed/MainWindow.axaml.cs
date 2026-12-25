@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private double _currentRate;
     private double _currentMinimumVelocity;
     private double _currentMaximumVelocity;
-    private RunConfiguration? _runConfiguration;
 
     // Capacity-one latest-frame hand-off plus one scheduled dispatcher callback.
     private readonly LatestSimulationSnapshotMailbox _snapshotMailbox = new();
@@ -78,7 +77,6 @@ public partial class MainWindow : Window
         if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
             throw new InvalidOperationException("Could not create the native simulation.");
 
-        BeginRunRecord();
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
     }
 
@@ -321,7 +319,6 @@ public partial class MainWindow : Window
             }
 
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-            BeginRunRecord();
             if (resumeAfterResize)
             {
                 await _worker!.StartAsync();
@@ -368,7 +365,7 @@ public partial class MainWindow : Window
             _currentMaximumVelocity = maxV;
 
             // Parameter changes retain the historical behaviour: begin a fresh seeded run.
-            await _worker.ResetAsync(_currentSeed);
+            await _worker.ResetAsync(_currentSeed, CreateRunConfiguration());
             BeginRunRecord();
             StatusText.Text =
                 $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
