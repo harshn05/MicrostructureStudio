@@ -262,12 +262,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.4 — Reproducible workload baseline
 
-**Status:** Design documented; implementation in progress. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
+**Status:** Native and managed baseline capture implemented; first managed capture collected. Heartbeat epoch correction awaits local test/build verification. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
 
 - [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
 - [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
 - [x] Add an opt-in 5-second production-worker/Avalonia observation capture; report worker throughput separately from UI presentation rate and mailbox replacement.
-- [x] Capture P5.3 heartbeat delay, snapshot age and application duration for actual Avalonia UI runs.
+- [x] Capture P5.3 snapshot age and application duration for actual Avalonia UI runs.
+- [x] Anchor heartbeat delay measurement to the actual dispatcher timer start; deterministic due-time tests added (local verification pending).
 - [x] Record native machine/compiler/build metadata and managed OS/architecture/runtime/build/source-revision metadata where available.
 
 #### Phase 2B-2 acceptance criteria
@@ -383,7 +384,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 8 | **2B-2 P5.1** | Repeated worker lifecycle stress coverage | Complete |
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
-| 11 | **2B-2 P5.4** | Reproducible workload baseline | Next |
+| 11 | **2B-2 P5.4** | Reproducible workload baseline | In progress |
 | 12 | **2C** | Exact spatial acceleration | Planned |
 | 13 | **2D** | Deterministic parallel execution | Planned |
 | 14 | **3A** | Alternative selectable growth physics | Planned |
