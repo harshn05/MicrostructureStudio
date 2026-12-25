@@ -1,7 +1,7 @@
 # Phase 2A-4: Scientific data export
 
 ## Status
-Design baseline prepared on `phase-2a-4/scientific-data-export`. Implementation and local verification are pending.
+CSV and analysis JSON exporters, UI controls, and managed tests are implemented on `phase-2a-4/scientific-data-export`. Local build, test, and application verification are pending.
 
 ## Goal
 Export a reproducible, self-describing analysis of the current simulation state without changing simulation physics, native state, or the existing Phase 1B run-record format.
