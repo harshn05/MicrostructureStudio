@@ -286,16 +286,17 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C — Conservative spatial acceleration
 
-**Status:** Design in progress. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md). No production solver changes are authorized by the current design milestone.
+**Status:** Design documented and test-only bound/summary validation implemented in draft [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). No production solver changes have been made. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
 
 **Goal:** Reduce the number of grain/pixel candidate evaluations while preserving exact earliest-arrival ownership.
 
 ### Candidate approaches
 
-- [ ] Tile or spatial-bin indexing for grains that can reach a tile.
-- [ ] Conservative bounds for excluding grains that cannot improve a pixel's current arrival time.
-- [ ] Reusable row/chord bounds and other measured scan optimizations.
-- [ ] Incremental data structures only where their invalidation rules are provably correct.
+- [x] Implement isolated tests for the discrete pixel-centre tile lower bound and lazy tile-summary invariants; production solver remains unchanged.
+- [ ] Review and accept the mathematical pruning condition.
+- [ ] Validate prototype owner/arrival equivalence against the exhaustive reference solver.
+- [ ] Benchmark tile sizes 8×8, 16×16 and 32×32 before any production integration.
+- [ ] Consider tile or spatial-bin indexing only if profiling shows a measured benefit.
 
 ### Acceptance criteria
 
@@ -387,7 +388,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Exact spatial acceleration | Design in progress |
+| 12 | **2C** | Exact spatial acceleration | Test-only validation in progress |
 | 13 | **2D** | Deterministic parallel execution | Planned |
 | 14 | **3A** | Alternative selectable growth physics | Planned |
 | 15 | **3B** | 3D feasibility and prototype | Planned |
