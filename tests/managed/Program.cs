@@ -40,6 +40,7 @@ Check("malformed JSON", "{", false);
 failures += SimulationReplayTests.Run();
 failures += SimulationWorkerTests.Run();
 failures += SimulationSnapshotMailboxTests.Run();
+failures += UiResponsivenessMonitorTests.Run();
 failures += GrainStatisticsTests.Run();
 failures += ScientificDataExporterTests.Run();
 
