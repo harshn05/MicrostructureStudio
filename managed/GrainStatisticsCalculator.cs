@@ -49,7 +49,7 @@ internal static class GrainStatisticsCalculator
         }
         catch (OverflowException ex)
         {
-            throw new ArgumentOutOfRangeException(nameof(width), "Domain pixel count overflowed.", ex);
+            throw new ArgumentException("Domain pixel count overflowed.", nameof(width), ex);
         }
 
         ulong ownedPixels = 0;
