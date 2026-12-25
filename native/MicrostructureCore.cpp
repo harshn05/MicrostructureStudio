@@ -560,6 +560,46 @@ double MS_CALL ms_get_coverage(MS_Simulation p)
     }
 }
 
+uint64_t MS_CALL ms_get_grain_area_pixels(MS_Simulation p,
+                                         uint64_t* destination,
+                                         int capacity)
+{
+    if (!p)
+        return 0;
+
+    try
+    {
+        const auto& sim = *static_cast<Sim*>(p);
+        const std::size_t required = sim.grains.size();
+        if (required > static_cast<std::size_t>(std::numeric_limits<uint64_t>::max()))
+            return 0;
+
+        const auto requiredCount = static_cast<uint64_t>(required);
+        if (!destination || capacity < 0 ||
+            static_cast<std::size_t>(capacity) < required)
+            return requiredCount;
+
+        // Build a complete result before touching caller memory. This keeps
+        // allocation failures and invalid owner IDs from exposing partial data.
+        std::vector<uint64_t> areas(required, 0);
+        for (const int ownerId : sim.owner)
+        {
+            if (ownerId == -1)
+                continue;
+            if (ownerId < 0 || static_cast<std::size_t>(ownerId) >= required)
+                return 0;
+            ++areas[static_cast<std::size_t>(ownerId)];
+        }
+
+        std::copy(areas.begin(), areas.end(), destination);
+        return requiredCount;
+    }
+    catch (...)
+    {
+        return 0;
+    }
+}
+
 
 #ifdef MICROSTRUCTURECORE_TESTING
 // Test-only deterministic seam. These symbols are compiled only into the
