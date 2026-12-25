@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <vector>
 
 namespace reference
@@ -15,7 +16,7 @@ struct GrainEvent
 struct PixelState
 {
     int owner = -1;
-    double arrival = 0.0;
+    double arrival = std::numeric_limits<double>::infinity();
 };
 
 struct Result
