@@ -166,4 +166,6 @@ tests\\run-native-profiling.cmd
 
 The profiling runner builds both `MicrostructureCoreProfilerBaseline` and `MicrostructureCoreProfiler`, then prints the uninstrumented baseline followed by the instrumented results. It reports CPU and memory context; the profiler output reports compiler, build configuration, source revision, hardware thread count, seed/workload protocol and profiling schema.
 
-This is an initial implementation. Raw per-run observations and a dedicated CSV validator remain follow-up work before the profiling evidence is considered final.
+The profiler now writes versioned per-run raw observations to separate baseline and instrumented CSV files. Each file contains 126 rows (18 workloads × 7 measured runs), with schema, instrumentation mode, build configuration, source revision, compiler, hardware thread count, seed and run protocol repeated on each row. The runner invokes `tests/profiling/ValidateNativeProfilingCsv.py` after both captures; it checks schema, metadata consistency, Release configuration, complete workload coverage, run indices, finite numeric values and paired baseline/instrumented metadata, then reports per-workload external-step medians and instrumentation overhead.
+
+Raw outputs are written under `<build-directory>/profiling-output/` as `baseline-raw.csv` and `instrumented-raw.csv`. CPU model and installed physical memory are printed by the runner. The existing console summary remains available. Raw CSVs are the primary retained observations; summary values are derived from the seven measured runs.
