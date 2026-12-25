@@ -25,6 +25,9 @@ internal static class SimulationWorkerTests
             SimulationWorkerSnapshot rendered = worker.CaptureSnapshotAsync(includeGrainAreas: true).GetAwaiter().GetResult();
             Check("render snapshot has expected RGBA dimensions",
                 rendered.RgbaFrame.Length == 64 * 64 * 4, ref failures);
+            Check("snapshot carries session generation and frame layout",
+                rendered.Generation == 1 && rendered.Width == 64 && rendered.Height == 64 &&
+                rendered.Stride == 64 * 4, ref failures);
             Check("render snapshot is captured on owner thread",
                 factory.Session.RenderThreadId == factory.SessionThreadId, ref failures);
             Check("grain statistics snapshot is captured on owner thread",
