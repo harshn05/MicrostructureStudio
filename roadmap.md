@@ -266,7 +266,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
 - [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
-- [x] Add an opt-in 30-second production-worker/Avalonia observation capture; report worker throughput separately from UI presentation rate and mailbox replacement.
+- [x] Add an opt-in 5-second production-worker/Avalonia observation capture; report worker throughput separately from UI presentation rate and mailbox replacement.
 - [x] Capture P5.3 heartbeat delay, snapshot age and application duration for actual Avalonia UI runs.
 - [x] Record native machine/compiler/build metadata and managed OS/architecture/runtime/build/source-revision metadata where available.
 
