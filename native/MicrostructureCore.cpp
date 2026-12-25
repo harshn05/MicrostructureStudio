@@ -123,7 +123,7 @@ struct Sim
         // at rate J * A_total, then thin each candidate by testing whether its
         // sampled pixel is still available at the candidate birth time.
         // Therefore the accepted intensity is J * A_available(t), in
-        // nuclei / pixel / second. Candidate positions are uniform over the
+        // nuclei / pixel^2 / second. Candidate positions are uniform over the
         // domain; rejected candidates do not create grains.
         //
         // Candidate draw order: inter-arrival, x, y, then (only if accepted)
