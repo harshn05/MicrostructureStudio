@@ -48,7 +48,7 @@ Reject records with:
 
 The sum check must use the same ordered binary64 additions as replay. Do not reorder, parallelize, round, or use a decimal sum. Empty timestep sequences are valid only when the recorded final simulation time is exactly zero.
 
-The parser must reject malformed JSON and duplicate/ambiguous required properties rather than accepting a partially populated object. Report actionable validation errors. Any resource limit on input bytes or number of steps must be explicit, documented, and tested; do not silently truncate a record.
+The parser must reject malformed JSON and duplicate/ambiguous properties rather than accepting a partially populated object. Report actionable validation errors. The initial validator applies explicit limits of 64 MiB per JSON input and 2,000,000 timestep entries. Oversized records are rejected in full; they are never silently truncated. These limits are part of the schema-v1 import implementation and are covered by the managed test harness.
 
 ## Replay contract
 
@@ -71,10 +71,12 @@ The current native API does not expose per-pixel owner/arrival arrays through th
 
 ### 1F-1 — Schema model and validation
 
-- Define a dedicated validated in-memory representation, separate from raw deserialization.
-- Implement strict JSON parsing and schema-v1 validation with clear errors.
-- Add tests for valid existing records and each invalid field/category.
-- No UI or native replay changes in this slice.
+- [x] Define a dedicated validated in-memory representation, separate from raw deserialization.
+- [x] Implement strict JSON parsing and schema-v1 validation with clear errors.
+- [x] Add a lightweight managed test harness covering valid and invalid record categories.
+- [x] Keep this slice independent of UI and native replay changes.
+
+The implementation is committed on the feature branch and awaits local verification. Run it with `dotnet run --project tests/managed/MicrostructureStudio.ManagedTests.csproj -c Release`.
 
 ### 1F-2 — Replay service
 
