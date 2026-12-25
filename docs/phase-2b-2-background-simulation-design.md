@@ -288,7 +288,7 @@ Merged into `main` through PR #18. The live simulation handle is owned by the de
 
 ### P2 — Bounded frame publication
 
-Implementation is in progress on `phase-2b-2/p2-bounded-frame-delivery`:
+Merged into `main` through PR #19:
 
 - A thread-safe capacity-one mailbox replaces an unconsumed snapshot with the newest snapshot.
 - Every snapshot carries its session generation, dimensions, and RGBA stride.
@@ -296,4 +296,14 @@ Implementation is in progress on `phase-2b-2/p2-bounded-frame-delivery`:
 - Frame validation checks generation, dimensions, stride, and exact buffer length before copying.
 - Automated tests cover latest-frame replacement, mailbox reset, stale-generation rejection, and invalid frame layouts.
 
-P2 remains unverified until the managed test suite and application checks pass on the development machine.
+### P3 — Worker lifecycle
+
+Implementation is in progress on `phase-2b-2/p3-worker-lifecycle`:
+
+- Add an awaitable worker stop operation while preserving synchronous disposal for non-UI callers.
+- Close command admission atomically when stopping or faulted, so commands cannot be queued without a consumer.
+- Await owner-thread native disposal before closing the window or replacing a resized session.
+- Test command barriers against an in-progress native step.
+- Test stop during an in-progress step and repeated lifecycle/disposal cycles.
+
+P3 remains unverified until managed tests, Release application build, and manual resize/shutdown checks pass on the development machine.
