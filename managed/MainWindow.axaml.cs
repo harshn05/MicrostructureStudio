@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text;
 using Avalonia.Platform.Storage;
 using Avalonia;
 using Avalonia.Controls;
@@ -55,6 +56,7 @@ public partial class MainWindow : Window
         ResetButton.Click += (_, _) => ResetSimulation();
         NewSeedButton.Click += (_, _) => CreateNewSeed();
         ExportRunButton.Click += async (_, _) => await ExportRunRecordAsync();
+        ImportRunButton.Click += async (_, _) => await ImportAndReplayRunRecordAsync();
 
         ApplyParameters();
         RenderFrame();
@@ -249,6 +251,71 @@ public partial class MainWindow : Window
         _currentSeed = unchecked((uint)Random.Shared.NextInt64(0, (long)uint.MaxValue + 1));
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
         ResetSimulation();
+    }
+
+    private async Task ImportAndReplayRunRecordAsync()
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import and replay simulation run",
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("JSON run records") { Patterns = ["*.json"] }
+                ]
+            });
+
+            if (files.Count == 0)
+                return;
+
+            await using Stream stream = await files[0].OpenReadAsync();
+            using var memory = new MemoryStream();
+            byte[] buffer = new byte[81920];
+            int read;
+            while ((read = await stream.ReadAsync(buffer.AsMemory())) > 0)
+            {
+                if (memory.Length + read > SimulationRunRecordValidator.MaximumInputBytes)
+                {
+                    StatusText.Text = $"Import failed: file exceeds the {SimulationRunRecordValidator.MaximumInputBytes} byte limit.";
+                    return;
+                }
+                memory.Write(buffer, 0, read);
+            }
+
+            string json = new UTF8Encoding(false, true).GetString(memory.ToArray());
+            if (!SimulationRunRecordValidator.TryParse(json, out ValidatedSimulationRunRecord? record, out string validationError))
+            {
+                StatusText.Text = $"Import validation failed: {validationError}";
+                return;
+            }
+
+            StatusText.Text = "Replaying imported record in an isolated temporary simulation...";
+            ReplayResult result = await Task.Run(() =>
+                new SimulationReplayService(new NativeSimulationReplaySessionFactory()).Replay(record!));
+
+            if (result.Status == ReplayStatus.Success)
+            {
+                StatusText.Text =
+                    $"REPLAY VERIFIED | t = {result.ActualSimulationTime:F6} s | " +
+                    $"Nuclei = {result.ActualNucleusCount} | Coverage = {result.ActualCoverage * 100:F4}% | Active run unchanged";
+            }
+            else
+            {
+                StatusText.Text = result.Status == ReplayStatus.Mismatch
+                    ? $"REPLAY MISMATCH | {string.Join(" ", result.Diagnostics)} | Active run unchanged"
+                    : $"REPLAY FAILED | {string.Join(" ", result.Diagnostics)} | Active run unchanged";
+            }
+        }
+        catch (DecoderFallbackException)
+        {
+            StatusText.Text = "Import failed: the file is not valid UTF-8 JSON.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Import failed: {ex.Message}";
+        }
     }
 
     private async Task ExportRunRecordAsync()
