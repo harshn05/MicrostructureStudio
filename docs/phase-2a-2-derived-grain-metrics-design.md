@@ -1,7 +1,7 @@
 # Phase 2A-2: Derived grain metrics
 
 ## Status
-Design proposal. Implementation begins only after review of these definitions.
+Definitions approved. Initial managed calculator and deterministic tests implemented on `phase-2a-2/derived-grain-metrics`; local verification is pending.
 
 ## Goal
 Derive scientifically explicit per-grain and population metrics from the current per-grain pixel counts introduced in Phase 2A-1. This phase does not alter nucleation, growth, arrival-time comparison, ownership, or historical coverage accounting.
@@ -87,13 +87,13 @@ A pure managed calculator accepts W, H, the ordered `ulong[]` areas, and histori
 ## Numerical policy
 - Use double precision for fractions, square roots, means, medians and standard deviations.
 - Convert integer pixel counts to double only for derived calculations.
-- Use a numerically stable population-variance calculation (two-pass mean then squared deviations, or Welford); document the chosen method.
+- Use a two-pass population-variance calculation: compute the incremental mean, then sum squared deviations from that mean and divide by N before taking the square root.
 - Do not silently clamp invalid inputs. Reject impossible sums or invalid dimensions with a clear managed exception.
 - Keep exact integer area counts as `ulong` in the per-grain result.
 
 ## Tests
 
-Use small hand-constructed area arrays and known dimensions to test:
+Implemented deterministic managed cases using small hand-constructed area arrays and known dimensions for:
 - empty grain population;
 - one grain occupying the full domain;
 - partial domain occupancy;
@@ -107,6 +107,10 @@ Use small hand-constructed area arrays and known dimensions to test:
 - sum of domain fractions equals current owned-domain fraction;
 - rejection of zero/negative dimensions, overflow, and total area greater than domain pixels;
 - separation of historical coverage from current owned-domain fraction.
+
+## Verification status
+
+Local MSVC/managed build and test execution are pending. Do not treat this design branch as verified until the user runs the managed test harness and Release build.
 
 ## Out of scope
 - UI presentation and plotting.
