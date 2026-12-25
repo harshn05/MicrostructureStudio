@@ -1,7 +1,7 @@
 # Phase 2A-2: Derived grain metrics
 
 ## Status
-Definitions approved. Initial managed calculator and deterministic tests implemented on `phase-2a-2/derived-grain-metrics`; local verification is pending.
+Definitions approved. Managed calculator and deterministic tests implemented and locally verified on `phase-2a-2/derived-grain-metrics`.
 
 ## Goal
 Derive scientifically explicit per-grain and population metrics from the current per-grain pixel counts introduced in Phase 2A-1. This phase does not alter nucleation, growth, arrival-time comparison, ownership, or historical coverage accounting.
@@ -110,7 +110,7 @@ Implemented deterministic managed cases using small hand-constructed area arrays
 
 ## Verification status
 
-Local MSVC/managed build and test execution are pending. Do not treat this design branch as verified until the user runs the managed test harness and Release build.
+User-reported local verification: managed test harness passed and managed Release build succeeded. No native changes were required in this phase.
 
 ## Out of scope
 - UI presentation and plotting.
