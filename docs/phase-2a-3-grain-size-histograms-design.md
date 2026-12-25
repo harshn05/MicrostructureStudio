@@ -61,6 +61,7 @@ Support exactly one of two explicit, deterministic strategies per histogram:
 - For a constant positive-size population with maximum value x > 0, use [0, x] split into K equal-width bins. The value x is included in the final bin.
 - The zero lower bound gives a stable, interpretable origin for nonnegative size metrics.
 - Reject configurations where the computed width is zero, non-finite, or otherwise unusable.
+- To bound memory use, the implementation caps the number of bins at 1,000,000 and rejects configurations that exceed this limit.
 
 Do not silently choose a bin strategy or defaults in the calculator. Require a valid explicit configuration. UI presets and automatic rules such as Freedman-Diaconis or Scott are out of scope; they can be proposed separately with documented behaviour.
 
