@@ -179,18 +179,23 @@ void check_zero_rate_and_post_completion_clock()
     if (!sim)
         return;
 
-    ms_set_parameters(sim, 0.0, 1.0, 1.0);
-    advance_partition(sim, 0.25, 40);
-    check(ms_get_nucleus_count(sim) == 0, "zero rate must create no nuclei");
-    check(ms_get_simulation_time(sim) == 10.0, "zero-rate simulation time");
+    // First transform the entire domain with nucleation disabled.
+    ms_set_parameters(sim, 0.0, 1000.0, 1000.0);
+    check(ms_test_add_grain(sim, 10.0, 10.0, 0.0, 1000000.0) == 0,
+          "available-area: seed grain insertion");
+    ms_step(sim, 0.25);
+    check(ms_get_coverage(sim) == 1.0,
+          "available-area: seed grain must fully transform the domain");
 
-    ms_reset(sim, 77);
+    // Once no available pixels remain, a positive intrinsic nucleation rate
+    // must still produce zero accepted nuclei.
     ms_set_parameters(sim, 0.001, 1000.0, 1000.0);
     advance_partition(sim, 0.25, 80);
-    check(ms_get_simulation_time(sim) == 20.0,
+    check(ms_get_simulation_time(sim) == 20.25,
           "simulation clock must continue after full coverage");
-    check(ms_get_nucleus_count(sim) > 1,
-          "post-completion nuclei must still be accepted as phantom events");
+    check(ms_get_nucleus_count(sim) == 1,
+          "full transformed domain must reject all nucleation candidates");
+
     ms_destroy(sim);
 }
 
