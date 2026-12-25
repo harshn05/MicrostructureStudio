@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1D completed and merged.  
+**Status:** Phase 1E completed and merged; Phase 1F design in progress.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -71,32 +71,23 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-**Next:** Continue Phase 1E exception-safety review, render/API contract tests and final verification on branch `phase-1e/native-c-abi-hardening`. See [Phase 1E design](docs/phase-1e-native-c-abi-design.md).
+**Next:** Implement Phase 1F schema validation and replay in independently testable slices. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 ## Phase 1E — Native C ABI hardening
 
-**Status:** Audit/design complete; header, render-stride validation, initial API regression tests and production C ABI exception containment implemented on the feature branch. Initial local MSVC build and both registered CTest tests pass; final verification pending.
+**Status:** Complete and merged in PR #11 (merge commit `1a1705065d72198d40eb353a5af7531028cef383`).
 
-**Goal:** Make the native library safer to call from C, C#, and other future front ends.
-
-### Work
-
-- [ ] Review every exported function for null handles, invalid dimensions, invalid buffers and numeric edge cases.
-- [x] Add defensive exception containment to production `extern "C"` entry points.
-- [x] Make the public header valid C11 as well as C++17, if this can be done without breaking the existing ABI.
-- [ ] Document ownership and lifetime rules for simulation handles and output buffers.
-- [x] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
-- [x] Strengthen the existing C compilation smoke test to reference every production declaration.
-- [x] Add initial API tests for NaN/infinity, zero/negative/oversized timestep, null pointers, invalid dimensions, render stride and reset behaviour.
-
-### Acceptance criteria
-
-- [ ] C and C++ consumers compile against the public header.
-- [ ] Invalid inputs fail safely and predictably.
-- [ ] No exception escapes the C ABI.
-- [ ] Existing managed integration and native numerical tests pass.
-- [ ] No ABI change is made without a documented compatibility decision.
+### Completed
+- [x] Audited production C ABI entry points and added defensive exception containment.
+- [x] Made the public header C11-compatible while preserving exported signatures and Cdecl.
+- [x] Extended the C11 smoke test to reference every production API declaration.
+- [x] Added render-stride arithmetic guards and documented the legacy buffer-capacity limitation.
+- [x] Added regression coverage for invalid dimensions, non-finite values, timestep limits, null pointers, render stride and reset behaviour.
+- [x] Reviewed managed Cdecl imports and SafeHandle ownership.
+- [x] User-reported local MSVC build and both registered CTest tests pass (2/2).
 
 ## Phase 1F — Run-record schema and replay workflow
+
+**Status:** Design baseline committed on branch `phase-1f/run-record-schema-replay`; implementation not started. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 
 **Goal:** Turn exported JSON records into useful, durable scientific experiment records.
 
