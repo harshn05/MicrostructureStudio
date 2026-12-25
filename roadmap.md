@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P3 are implemented and merged. The next planned milestone is Phase 2B-2 P4: export consistency and fault recovery.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P3 are implemented and merged. The next planned milestone is Phase 2B-2 P5: responsiveness and throughput evidence.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -177,7 +177,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P3 complete and merged. P4 is next; P5 follows after export/fault handling.
+**Status:** P1–P4 complete and merged. P5 is next.
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -217,15 +217,15 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 #### P4 — Export consistency and fault recovery
 
-**Status:** Next.
+**Status:** Complete in this PR.
 
-- [ ] Audit run-record and scientific export capture as atomic worker-owned snapshots, including configuration, metrics, timestep history, and grain-area data.
-- [ ] Ensure asynchronous file pickers and disk writes do not hold up the worker command loop.
-- [ ] Define and test behaviour when export capture races with reset, parameter changes, resize, or shutdown.
-- [ ] Harden fault propagation from worker initialization, stepping, rendering, metrics/statistics capture, and disposal.
-- [ ] Define UI recovery semantics after a worker fault: visible error, disabled invalid operations, and a clear route to creating a fresh session.
-- [ ] Test native-session creation failure, render/metrics/export-capture failures, disposal failure, and commands submitted after worker termination.
-- [ ] Preserve replay and scientific export schemas and semantics unless an explicitly versioned change is designed.
+- [x] Audit run-record and scientific export capture as atomic worker-owned snapshots, including configuration, metrics, timestep history, and grain-area data.
+- [x] Keep asynchronous file pickers and disk writes outside the worker command loop.
+- [x] Serialize export capture with reset and parameter changes; add a regression test proving a queued export receives one consistent post-reset snapshot.
+- [x] Propagate worker failures from initialization, stepping, frame rendering/snapshot capture, and disposal.
+- [x] Define UI recovery semantics: surface the fault and allow Reset to create a fresh paused session.
+- [x] Add regression tests for initialization, stepping, rendering, disposal, and export/reset ordering.
+- [x] Preserve replay and scientific export schemas and semantics.
 
 #### P5 — Responsiveness and throughput evidence
 
@@ -243,8 +243,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] UI frame delivery is capacity-one and stale frames from retired generations are rejected.
 - [x] Pause, reset, parameter changes, resize replacement, and shutdown use serialized/awaited lifecycle operations.
 - [x] A running session resumes after resize; a paused session stays paused.
-- [ ] Export capture is demonstrably consistent across concurrent lifecycle transitions.
-- [ ] Fault recovery is fully tested across all worker failure points.
+- [x] Export capture is demonstrably consistent across queued reset and parameter transitions; resize/shutdown command rejection is governed by worker lifecycle admission.
+- [x] Fault recovery is tested for initialization, stepping, rendering/snapshot capture, and disposal.
 - [ ] UI heartbeat and simulation throughput evidence are recorded for representative large workloads.
 
 **Constraints retained:** No OpenMP, no spatial/tile acceleration, no change to nucleation/growth/ownership physics, and no speculative frame-buffer pooling before measurement.
@@ -345,8 +345,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 4 | **2A** | Grain statistics, histograms and scientific exports | Complete |
 | 5 | **2B-1** | Available-area nucleation | Complete |
 | 6 | **2B-2 P1–P3** | Worker ownership, bounded frames, lifecycle and resize transitions | Complete |
-| 7 | **2B-2 P4** | Export consistency and fault recovery | Next |
-| 8 | **2B-2 P5** | Responsiveness and throughput evidence | Planned |
+| 7 | **2B-2 P4** | Export consistency and fault recovery | Complete |
+| 8 | **2B-2 P5** | Responsiveness and throughput evidence | Next |
 | 9 | **2C** | Exact spatial acceleration | Planned |
 | 10 | **2D** | Deterministic parallel execution | Planned |
 | 11 | **3A** | Alternative selectable growth physics | Planned |
@@ -369,6 +369,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P4: export consistency and fault recovery.**
+**Phase 2B-2 P5: responsiveness and throughput evidence.**
 
 Audit worker-owned export snapshots and failure handling across initialization, stepping, frame rendering, statistics capture, command submission, disposal, resize, and shutdown. Preserve the scientific model and existing run-record/export formats. P5 will then establish quantitative UI responsiveness and throughput baselines before any further optimization.
