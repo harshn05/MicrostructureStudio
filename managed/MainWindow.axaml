@@ -106,7 +106,7 @@
                             Text="123456789"/>
 
                         <Grid
-                            ColumnDefinitions="*,*"
+                            ColumnDefinitions="*,*,*"
                             ColumnSpacing="8">
 
                             <Button
@@ -116,7 +116,12 @@
                             <Button
                                 x:Name="ExportRunButton"
                                 Grid.Column="1"
-                                Content="Export run JSON"/>
+                                Content="Export JSON"/>
+
+                            <Button
+                                x:Name="ImportRunButton"
+                                Grid.Column="2"
+                                Content="Import &amp; replay"/>
 
                         </Grid>
 

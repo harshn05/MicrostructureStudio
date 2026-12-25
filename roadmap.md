@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1D completed and merged.  
+**Status:** Phase 1E completed and merged; Phase 1F-1 through 1F-3 implemented and manually verified; Phase 1F-4 documentation and fixture added, final regression run pending.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -71,52 +71,46 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-**Next:** Continue Phase 1E exception-safety review, render/API contract tests and final verification on branch `phase-1e/native-c-abi-hardening`. See [Phase 1E design](docs/phase-1e-native-c-abi-design.md).
+
 ## Phase 1E — Native C ABI hardening
 
-**Status:** Audit/design complete; header, render-stride validation, initial API regression tests and production C ABI exception containment implemented on the feature branch. Initial local MSVC build and both registered CTest tests pass; final verification pending.
+**Status:** Complete and merged in PR #11 (merge commit `1a1705065d72198d40eb353a5af7531028cef383`).
 
-**Goal:** Make the native library safer to call from C, C#, and other future front ends.
-
-### Work
-
-- [ ] Review every exported function for null handles, invalid dimensions, invalid buffers and numeric edge cases.
-- [x] Add defensive exception containment to production `extern "C"` entry points.
-- [x] Make the public header valid C11 as well as C++17, if this can be done without breaking the existing ABI.
-- [ ] Document ownership and lifetime rules for simulation handles and output buffers.
-- [x] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
-- [x] Strengthen the existing C compilation smoke test to reference every production declaration.
-- [x] Add initial API tests for NaN/infinity, zero/negative/oversized timestep, null pointers, invalid dimensions, render stride and reset behaviour.
-
-### Acceptance criteria
-
-- [ ] C and C++ consumers compile against the public header.
-- [ ] Invalid inputs fail safely and predictably.
-- [ ] No exception escapes the C ABI.
-- [ ] Existing managed integration and native numerical tests pass.
-- [ ] No ABI change is made without a documented compatibility decision.
+### Completed
+- [x] Audited production C ABI entry points and added defensive exception containment.
+- [x] Made the public header C11-compatible while preserving exported signatures and Cdecl.
+- [x] Extended the C11 smoke test to reference every production API declaration.
+- [x] Added render-stride arithmetic guards and documented the legacy buffer-capacity limitation.
+- [x] Added regression coverage for invalid dimensions, non-finite values, timestep limits, null pointers, render stride and reset behaviour.
+- [x] Reviewed managed Cdecl imports and SafeHandle ownership.
+- [x] User-reported local MSVC build and both registered CTest tests pass (2/2).
 
 ## Phase 1F — Run-record schema and replay workflow
+
+**Status:** Phase 1F-1, 1F-2, and 1F-3 implemented and locally verified on branch `phase-1f/run-record-schema-replay`; Phase 1F-4 documentation/compatibility closeout remains. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 
 **Goal:** Turn exported JSON records into useful, durable scientific experiment records.
 
 ### Work
 
-- [ ] Review the current JSON schema and define explicit schema-version migration rules.
-- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata.
-- [ ] Add a record validation utility with clear error messages.
-- [ ] Add import and replay of a run record using its recorded seed, configuration and timestep sequence.
-- [ ] Verify replayed metrics and state against the source record.
-- [ ] Distinguish exact replay within a compatible build from cross-build reproducibility.
+- [x] Review the current JSON schema and define explicit schema-version acceptance and future migration rules.
+- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata in a future schema revision.
+- [x] Add a record validation utility with clear error messages.
+- [x] Add managed validation tests for schema-v1 compatibility and invalid input categories.
+- [x] Enforce documented 64 MiB input and 2,000,000 timestep limits without truncation.
+- [x] Add isolated replay service using a temporary native simulation handle.\n- [x] Add managed fake-session tests for replay order, mismatch reporting, zero-step records, and disposal on failure.
+- [x] Add import and replay of a run record using its recorded seed, configuration and timestep sequence.
+- [x] Verify replayed metrics against the source record using the actual native DLL.
+- [x] Distinguish exact replay within a compatible build from cross-build reproducibility.
 - [ ] Consider optional periodic checkpoints only after a stable replay format exists.
 
 ### Acceptance criteria
 
-- [ ] Valid records can be imported and replayed.
-- [ ] Invalid or unsupported schema versions are rejected clearly.
-- [ ] Replay checks nucleus count, final time, coverage and deterministic state where available.
-- [ ] Export/import does not mutate an active simulation unexpectedly.
-- [ ] Existing Phase 1B records have a documented compatibility path.
+- [x] Valid records can be imported and replayed.
+- [x] Invalid or unsupported schema versions are rejected clearly.
+- [x] Replay checks nucleus count, final time and coverage; full deterministic pixel-state verification is unavailable through the current public ABI.
+- [x] Export/import does not mutate an active simulation unexpectedly.
+- [x] Existing Phase 1B schema-v1 records retain their PascalCase compatibility path.
 
 ---
 
@@ -281,6 +275,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete Phase 1E: Native C ABI hardening.**
+**Run final Phase 1F regression verification.**
 
-Start with the API audit and compatibility contract in [the Phase 1E design](docs/phase-1e-native-c-abi-design.md). Preserve all existing exported signatures and scientific behaviour. Implement the header, exception-safety and input-validation changes in small, independently testable steps.
+Run the managed compatibility/replay harness and native CTest suite from a clean local update. If green, review the complete branch diff and prepare the Phase 1F pull request for user review.
