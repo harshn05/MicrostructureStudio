@@ -230,7 +230,7 @@ public partial class MainWindow : Window
 
         if (snapshot.Error is not null)
         {
-            StatusText.Text = $"Simulation worker failed: {snapshot.Error.Message}";
+            StatusText.Text = $"SIMULATION FAULTED | {snapshot.Error.Message} | Press Reset to create a fresh session.";
             StartButton.Content = "▶ Start";
             return;
         }
