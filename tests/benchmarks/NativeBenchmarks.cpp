@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <numeric>
@@ -146,6 +147,10 @@ void run_case(int size, int grain_count, bool stochastic)
     std::vector<double> step_samples, throughput_samples, render_samples;
     std::vector<double> coverage_samples, nucleus_samples;
     const std::string workload = stochastic ? "stochastic" : "injected";
+    const double final_time = kStepsPerRun * kDeltaTime;
+    const double nucleation_rate = stochastic
+        ? static_cast<double>(grain_count) / (static_cast<double>(size) * size * final_time)
+        : 0.0;
 
     for (int run = 0; run < kMeasuredRuns; ++run)
     {
@@ -160,7 +165,7 @@ void run_case(int size, int grain_count, bool stochastic)
         {
             std::cout << "run," << workload << "," << size << ","
                       << grain_count << "," << kSeed << "," << run << ","
-                      << metric << "," << std::fixed << std::setprecision(6)
+                      << nucleation_rate << ",35.0,65.0," << metric << "," << std::fixed << std::setprecision(6)
                       << value << ",,,\n";
         };
         emit_raw("step_total_ms", result.step_total_ms);
@@ -173,7 +178,8 @@ void run_case(int size, int grain_count, bool stochastic)
     const auto emit_summary = [&](const char* metric, const Summary& summary)
     {
         std::cout << "summary," << workload << "," << size << ","
-                  << grain_count << "," << kSeed << ",," << metric << ","
+                  << grain_count << "," << kSeed << ",," << nucleation_rate
+                  << ",35.0,65.0," << metric << ","
                   << std::fixed << std::setprecision(6)
                   << summary.median << "," << summary.minimum << ","
                   << summary.maximum << "," << summary.mad << "\n";
