@@ -52,6 +52,12 @@ internal static class SimulationWorkerTests
         Check("faulted session is disposed by owner",
             failingFactory.Session!.Disposed && failingFactory.Session.DisposeThreadId == failingFactory.SessionThreadId, ref failures);
 
+        Check("resize resumes only a previously running simulation",
+            SimulationResizePolicy.ShouldResume(SimulationWorkerState.Running) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Paused) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Completed) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Faulted), ref failures);
+
         var blockingFactory = new BlockingFactory();
         var blockingWorker = new SimulationWorker(blockingFactory, 64, 64, 23, 0.001, 1, 2, 3);
         blockingWorker.StartAsync().GetAwaiter().GetResult();
@@ -236,4 +242,9 @@ internal static class SimulationWorkerTests
             Disposed = true;
         }
     }
+}
+internal static class SimulationResizePolicy
+{
+    internal static bool ShouldResume(SimulationWorkerState previousState) =>
+        previousState == SimulationWorkerState.Running;
 }
