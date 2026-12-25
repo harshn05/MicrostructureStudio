@@ -50,9 +50,9 @@ The chosen fixed step sequence must be long enough to avoid timing a handful of 
 
 ## 4. Managed worker and UI protocol
 
-Use the production `SimulationWorker`, `LatestSimulationSnapshotMailbox`, and P5.3 `UiResponsivenessMonitor` instrumentation. Do not alter the worker's production scheduling loop or the UI's 100 ms heartbeat.
+Use the production `SimulationWorker`, `LatestSimulationSnapshotMailbox`, and P5.3 `UiResponsivenessMonitor` instrumentation. Do not alter the worker's production scheduling loop or the UI's 100 ms heartbeat. The opt-in UI control starts a 30-second observation only while the live simulation is running. It captures worker/mailbox/UI counter snapshots at the beginning and end, then writes a CSV through the normal save-file picker. The capture is cancelled if the session, run configuration, or running state changes during the window.
 
-For each representative domain, execute a fixed-duration observation window after a warmup period. Record:
+For each representative domain, start the application normally, configure the intended domain/seed/parameters, start the simulation, allow it to settle, then select **Capture 30-second baseline**. Keep the same simulation running and avoid changing parameters/resolution until the save dialog appears. Record:
 
 - worker step count delta and worker iteration count delta;
 - worker cumulative step, render, and iteration durations;
@@ -67,7 +67,7 @@ Keep two rates distinct:
 
 A capacity-one mailbox replacement changes presentation counts only. It must not be described as a dropped simulation step.
 
-The managed/UI measurement must run through the actual production worker and Avalonia dispatcher. A standalone managed fake session is suitable for deterministic tests, but not for the performance claim. The benchmark mode must be opt-in and must not run automatically on application startup.
+The managed/UI measurement runs through the actual production worker and Avalonia dispatcher. A standalone managed fake session is suitable for deterministic tests, but not for the performance claim. The benchmark mode is opt-in and does not run automatically on application startup. The exported CSV reports interval deltas and averages; lifetime maximum counters are intentionally not presented as interval maxima.
 
 ## 5. Environment metadata
 
@@ -101,15 +101,15 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 - [x] Median, min, max and MAD can be independently recomputed from raw samples.
 - [ ] Native benchmark is compiled and executed locally; output CSV schema and runtime are verified.
 - [ ] Managed worker throughput is measured independently from UI presentation rate.
-- [ ] Mailbox replacement is reported as presentation hand-off, never as dropped simulation steps.
-- [ ] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
+- [x] Mailbox replacement is reported as presentation hand-off, never as dropped simulation steps.
+- [x] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
 - [ ] Metadata identifies machine, compiler, build/runtime and source revision where available.
 - [ ] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
 - [ ] Existing correctness tests and Release build remain passing.
 
 ## 8. Native benchmark implementation notes
 
-The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). The data header has 14 columns: `record_type,workload,size,grains_or_expected_nuclei,seed,run_index,nucleation_rate,minimum_velocity,maximum_velocity,metric,value,minimum,maximum,mad`. Metadata records use the separate three-column form `metadata,key,value`. CPU model and machine name are read from Windows environment variables when available and otherwise reported as `unavailable`. Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model is explicitly `unavailable` rather than guessed.
+The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). The data header has 14 columns: `record_type,workload,size,grains_or_expected_nuclei,seed,run_index,nucleation_rate,minimum_velocity,maximum_velocity,metric,value,minimum,maximum,mad`. Metadata records use the separate three-column form `metadata,key,value`. CPU model and machine name are read from Windows environment variables when available and otherwise reported as `unavailable`. Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model and machine name are read from Windows environment variables when available; otherwise they are reported as unavailable.
 
 The benchmark remains excluded from normal builds. Example MSVC build/run commands (from the repository root, using the existing configured build directory):
 
