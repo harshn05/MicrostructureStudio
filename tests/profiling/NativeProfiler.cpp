@@ -112,8 +112,7 @@ struct Sample
     double arrival_evaluations = 0.0;
     double ownership_comparisons = 0.0;
     double grain_setup_ms = 0.0;
-    double row_chord_ms = 0.0;
-    double candidate_processing_ms = 0.0;
+    double growth_traversal_ms = 0.0;
     double render_edge_pixels_per_frame = 0.0;
     double coverage = 0.0;
     double nucleus_count = 0.0;
@@ -169,9 +168,7 @@ Sample run_once(int size, int grains, bool stochastic)
         sample.ownership_comparisons =
             static_cast<double>(stepMetrics.ownership_comparisons);
         sample.grain_setup_ms = stepMetrics.grain_setup_nanoseconds / 1.0e6;
-        sample.row_chord_ms = stepMetrics.row_chord_nanoseconds / 1.0e6;
-        sample.candidate_processing_ms =
-            stepMetrics.candidate_processing_nanoseconds / 1.0e6;
+        sample.growth_traversal_ms = stepMetrics.growth_traversal_nanoseconds / 1.0e6;
 #endif
 
         std::vector<std::uint8_t> rgba(static_cast<std::size_t>(size) * size * 4);
@@ -211,7 +208,7 @@ void write_raw_header()
 {
     if (!rawOutput)
         return;
-    rawOutput << "schema_version,profile_instrumentation,build_configuration,source_revision,compiler,hardware_threads,seed,warmup_runs,measured_runs,steps_per_sample,render_iterations_per_sample,workload,size,grains_or_target_nuclei,run_index,nucleation_ms,growth_ms,external_step_ms,render_ms,external_render_ms,bounding_box_pixels,row_scan_pixels,annulus_pixels,ownership_updates,grains_visited,grains_skipped_before_birth,nonempty_bounding_boxes,rows_visited,rows_rejected_vertical,rows_with_candidate_spans,arrival_evaluations,ownership_comparisons,grain_setup_ms,row_chord_ms,candidate_processing_ms,render_edge_pixels_per_frame,coverage,nucleus_count\n";
+    rawOutput << "schema_version,profile_instrumentation,build_configuration,source_revision,compiler,hardware_threads,seed,warmup_runs,measured_runs,steps_per_sample,render_iterations_per_sample,workload,size,grains_or_target_nuclei,run_index,nucleation_ms,growth_ms,external_step_ms,render_ms,external_render_ms,bounding_box_pixels,row_scan_pixels,annulus_pixels,ownership_updates,grains_visited,grains_skipped_before_birth,nonempty_bounding_boxes,rows_visited,rows_rejected_vertical,rows_with_candidate_spans,arrival_evaluations,ownership_comparisons,grain_setup_ms,growth_traversal_ms,render_edge_pixels_per_frame,coverage,nucleus_count\n";
 }
 
 void write_raw_samples(const std::vector<Sample>& samples, int size, int grains, bool stochastic)
@@ -221,7 +218,7 @@ void write_raw_samples(const std::vector<Sample>& samples, int size, int grains,
     for (std::size_t i = 0; i < samples.size(); ++i)
     {
         const auto& s = samples[i];
-        rawOutput << "2C1-raw-v1," << profile_mode() << "," << build_configuration()
+        rawOutput << "2C1-raw-v2," << profile_mode() << "," << build_configuration()
                   << "," << source_revision() << ",";
 #if defined(_MSC_VER)
         rawOutput << "MSVC-" << _MSC_VER;
@@ -251,8 +248,7 @@ void write_raw_samples(const std::vector<Sample>& samples, int size, int grains,
         WRITE_RAW(arrival_evaluations);
         WRITE_RAW(ownership_comparisons);
         WRITE_RAW(grain_setup_ms);
-        WRITE_RAW(row_chord_ms);
-        WRITE_RAW(candidate_processing_ms);
+        WRITE_RAW(growth_traversal_ms);
         WRITE_RAW(render_edge_pixels_per_frame);
         WRITE_RAW(coverage);
         WRITE_RAW(nucleus_count);
@@ -306,8 +302,7 @@ void run_case(int size, int grains, bool stochastic)
     PRINT_METRIC(arrival_evaluations); std::cout << ",";
     PRINT_METRIC(ownership_comparisons); std::cout << ",";
     PRINT_METRIC(grain_setup_ms); std::cout << ",";
-    PRINT_METRIC(row_chord_ms); std::cout << ",";
-    PRINT_METRIC(candidate_processing_ms); std::cout << ",";
+    PRINT_METRIC(growth_traversal_ms); std::cout << ",";
     PRINT_METRIC(render_edge_pixels_per_frame); std::cout << ",";
     PRINT_METRIC(coverage); std::cout << ",";
     PRINT_METRIC(nucleus_count);
@@ -374,8 +369,7 @@ int main(int argc, char** argv)
             << "arrival_evaluations_median,arrival_evaluations_min,arrival_evaluations_max,"
             << "ownership_comparisons_median,ownership_comparisons_min,ownership_comparisons_max,"
             << "grain_setup_median_ms,grain_setup_min_ms,grain_setup_max_ms,"
-            << "row_chord_median_ms,row_chord_min_ms,row_chord_max_ms,"
-            << "candidate_processing_median_ms,candidate_processing_min_ms,candidate_processing_max_ms,"
+            << "growth_traversal_median_ms,growth_traversal_min_ms,growth_traversal_max_ms,"
             << "render_edge_pixels_per_frame_median,render_edge_pixels_per_frame_min,render_edge_pixels_per_frame_max,"
             << "coverage_median,coverage_min,coverage_max,"
             << "nucleus_count_median,nucleus_count_min,nucleus_count_max\n";
