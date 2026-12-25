@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 1D, 1E, 1F, and Phase 2A-1 through 2A-3 are complete and merged. Phase 2A-4 scientific data export is being designed on `phase-2a-4/scientific-data-export`.  
+**Status:** Phases 1D, 1E, 1F, and Phase 2A-1 through 2A-3 are complete and merged. Phase 2A-4 scientific data export is implemented on `phase-2a-4/scientific-data-export`; local verification is pending.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -278,6 +278,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Implement and verify Phase 2A-4 scientific data export.**
+**Complete local verification of Phase 2A-4 scientific data export.**
 
-Implement the documented CSV and analysis JSON contracts, add deterministic managed tests, and verify exports in the application.
+Run the managed test harness and Release build, then exercise both export actions in the application and inspect the generated CSV and JSON.
