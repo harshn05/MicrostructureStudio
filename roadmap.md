@@ -286,7 +286,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C — Conservative spatial acceleration
 
-**Status:** Design documented and test-only bound/summary validation implemented in draft [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). No production solver changes have been made. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
+**Status:** Test-only bound/summary validation merged in [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). An isolated tile-pruning prototype and exact-reference equivalence matrix are in progress on `phase-2c/tile-pruning-prototype`. Production solver and runtime remain unchanged. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
 
 **Goal:** Reduce the number of grain/pixel candidate evaluations while preserving exact earliest-arrival ownership.
 
@@ -294,8 +294,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [x] Implement isolated tests for the discrete pixel-centre tile lower bound and lazy tile-summary invariants; production solver remains unchanged.
 - [ ] Review and accept the mathematical pruning condition.
-- [ ] Validate prototype owner/arrival equivalence against the exhaustive reference solver.
-- [ ] Benchmark tile sizes 8×8, 16×16 and 32×32 before any production integration.
+- [ ] Run the isolated prototype exact owner/arrival equivalence matrix against the exhaustive reference solver.
+- [ ] Run repeated, acceptance-grade benchmarks for tile sizes 8×8, 16×16 and 32×32 against the production row/chord baseline before any production integration.
 - [ ] Consider tile or spatial-bin indexing only if profiling shows a measured benefit.
 
 ### Acceptance criteria
