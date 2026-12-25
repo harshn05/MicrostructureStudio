@@ -264,11 +264,11 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Status:** Design documented; implementation in progress. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
 
-- [ ] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
-- [ ] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
-- [ ] Measure production worker throughput separately from UI presentation rate and mailbox replacement.
-- [ ] Capture P5.3 heartbeat delay, snapshot age and application duration for actual Avalonia UI runs.
-- [ ] Record machine, compiler, native/managed build, runtime and source revision metadata.
+- [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
+- [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
+- [x] Add an opt-in 30-second production-worker/Avalonia observation capture; report worker throughput separately from UI presentation rate and mailbox replacement.
+- [x] Capture P5.3 heartbeat delay, snapshot age and application duration for actual Avalonia UI runs.
+- [x] Record native machine/compiler/build metadata and managed OS/architecture/runtime/build/source-revision metadata where available.
 
 #### Phase 2B-2 acceptance criteria
 
