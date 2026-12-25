@@ -70,10 +70,16 @@
 
         <!-- Main Content -->
         <Grid
+            x:Name="MainContentGrid"
             Grid.Row="1"
-            ColumnDefinitions="380,5,*"
             Margin="14"
             ColumnSpacing="14">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="280" MaxWidth="620"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
             <!-- Resizable left control panel -->
             <Border
