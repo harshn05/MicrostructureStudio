@@ -224,6 +224,7 @@ public partial class MainWindow : Window
 
     private void QueueSnapshot(SimulationWorkerSnapshot snapshot)
     {
+        Volatile.Write(ref _latestWorkerSnapshot, snapshot);
         if (_isClosing)
             return;
 
@@ -815,6 +816,8 @@ public partial class MainWindow : Window
     private async Task CloseAfterWorkerStopsAsync()
     {
         _isClosing = true;
+        _managedBaselineTimer.Stop();
+        _managedBaselineStart = null;
         _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
         try
         {
