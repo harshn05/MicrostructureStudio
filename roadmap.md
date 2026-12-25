@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 and P5.2 are complete and merged. P5.3 UI responsiveness instrumentation is complete and merged in PR #24. P5.4 reproducible workload baselines are implemented and locally verified in draft PR #25; awaiting review and merge.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C conservative tile-pruning design is in progress; no production solver changes have been made.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -178,7 +178,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P5.3 complete and merged. P5.4 implementation and local verification complete in draft PR #25; awaiting review and merge.
+**Status:** P1–P5.4 complete and merged. P5.4 was merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25).
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -262,7 +262,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.4 — Reproducible workload baseline
 
-**Status:** Implementation and local verification complete in draft [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25); awaiting review and merge. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
+**Status:** Complete and merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25). See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
 
 - [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
 - [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
@@ -285,6 +285,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 **Constraints retained:** No OpenMP, no spatial/tile acceleration, no change to nucleation/growth/ownership physics, and no speculative frame-buffer pooling before measurement.
 
 ## Phase 2C — Conservative spatial acceleration
+
+**Status:** Design in progress. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md). No production solver changes are authorized by the current design milestone.
 
 **Goal:** Reduce the number of grain/pixel candidate evaluations while preserving exact earliest-arrival ownership.
 
@@ -384,8 +386,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 8 | **2B-2 P5.1** | Repeated worker lifecycle stress coverage | Complete |
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
-| 11 | **2B-2 P5.4** | Reproducible workload baseline | Verified in PR #25, awaiting merge |
-| 12 | **2C** | Exact spatial acceleration | Planned |
+| 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
+| 12 | **2C** | Exact spatial acceleration | Design in progress |
 | 13 | **2D** | Deterministic parallel execution | Planned |
 | 14 | **3A** | Alternative selectable growth physics | Planned |
 | 15 | **3B** | 3D feasibility and prototype | Planned |
@@ -407,6 +409,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Review and merge Phase 2B-2 P5.4 in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25).**
+**Complete the Phase 2C conservative tile-pruning prototype design and validation.**
 
-P5.4 implementation, native benchmark validation, managed correctness tests, Release build, and a fresh production-worker/UI capture are complete. After P5.4 is merged, the next planned milestone is Phase 2C design: conservative spatial acceleration, beginning with a correctness-preserving proposal and baseline-driven scope. Do not begin optimization before the design and equivalence strategy are reviewed.
+P5.4 is merged. The current Phase 2C branch documents a sufficient tile-pruning condition, its proof, tile-summary invariants, floating-point and tie requirements, adversarial tests, and a staged experiment plan. Next: implement and test the pure tile-bound helper and independent tile-summary model first. Do not modify the production growth loop until those tests pass and the prototype's measured benefit is established.
