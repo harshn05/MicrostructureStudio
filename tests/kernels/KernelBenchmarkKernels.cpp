@@ -1,6 +1,7 @@
 #include "KernelBenchmarkKernels.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <numeric>
 #include <random>
