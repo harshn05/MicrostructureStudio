@@ -70,8 +70,7 @@ typedef struct MS_ProfileMetrics
     uint64_t arrival_evaluations;
     uint64_t ownership_comparisons;
     uint64_t grain_setup_nanoseconds;
-    uint64_t row_chord_nanoseconds;
-    uint64_t candidate_processing_nanoseconds;
+    uint64_t growth_traversal_nanoseconds;
     uint64_t render_edge_pixels;
     uint64_t render_pixels;
 } MS_ProfileMetrics;
