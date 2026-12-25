@@ -143,7 +143,7 @@ The implementation branch adds these profile-only fields:
 - Row/chord stage: rows visited, vertically rejected rows, non-empty candidate spans and row/chord nanoseconds.
 - Candidate loop: row-scan candidates, exact-distance hits, arrival evaluations, ownership comparisons, successful updates and accumulated candidate-loop nanoseconds.
 
-The row/chord timer is taken once per visited row. The candidate-loop timer is taken once per non-empty row span and accumulated across the grain. Neither timer is called per pixel. These stage timers are separate intervals within the outer growth timer.
+The growth-traversal timer is taken twice per eligible grain, once immediately before row traversal and once after it completes. It combines row/chord calculations and candidate processing. Per-row and per-span clock reads have been removed. Grain setup remains separately timed per eligible grain.
 
 The profile-enabled deterministic-reference executable runs the same reference comparisons as the ordinary native test executable. This directly checks that adding the instrumentation does not change owners, arrival values, coverage, event reproducibility or rendered output.
 
@@ -191,6 +191,11 @@ Selected Release external-step medians (ms per four-step sample):
 | Injected 1024², 256 grains | 1.9654 | 3.4529 | +75.7% |
 | Stochastic 1024², 64 nuclei | 1.2089 | 1.4963 | +23.8% |
 
-For injected 1024² / 256 grains, the instrumented medians were approximately 0.022 ms grain setup, 0.607 ms row/chord, and 2.117 ms candidate processing, against 3.453 ms external step time. Candidate processing is the largest measured instrumented stage, but these internal stage proportions must be treated as diagnostic only: the instrumentation increases external step time substantially. The per-row and per-nonempty-span clock reads are a likely contributor to this perturbation.
+For injected 1024² / 256 grains, the instrumented medians were approximately 0.022 ms grain setup and 2.724 ms combined row/chord plus candidate traversal, against 3.453 ms external step time. Candidate processing is the largest measured instrumented stage, but these internal stage proportions must be treated as diagnostic only: the instrumentation increases external step time substantially. The per-row and per-nonempty-span clock reads are a likely contributor to this perturbation.
 
 **Conclusion:** profiling and raw-data validation are operational, and counter observations provide a useful workload map. However, the current timer placement perturbs execution too heavily for confident attribution of absolute production-stage costs. Do not select or implement a production optimization from these timings. The next profiling task should reduce timer-call overhead (for example, coarser/batched timing while retaining the counters), then repeat the Release comparison. Production solver code remains unchanged.
+
+
+## 13. Lower-overhead timing revision
+
+The follow-up implementation removes clock reads from the row loop and candidate spans. `growth_traversal_nanoseconds` measures combined row/chord and candidate traversal with two clock reads per eligible grain. All existing row, candidate, arrival and ownership counters remain intact. The raw CSV schema is versioned as `2C1-raw-v2`; old v1 files are rejected because timing semantics differ. The combined interval does not separately measure row geometry versus candidate processing. Finer attribution, if needed, belongs in isolated kernel experiments.
