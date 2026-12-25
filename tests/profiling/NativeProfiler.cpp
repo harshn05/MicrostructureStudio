@@ -280,8 +280,9 @@ int main()
             for (const int expected_nuclei : {4, 16, 64})
                 run_case(size, expected_nuclei, true);
 
-        std::cerr << "Profiling complete. Instrumented stage times include timer overhead; "
-                     "external timings are the uninstrumented wall-clock reference.\n";
+        std::cerr << "Profiling complete. Stage timers include timer-call overhead. "
+                     "Compare external_step_ms from the instrumented and uninstrumented "
+                     "runs to estimate instrumentation perturbation.\n";
         return 0;
     }
     catch (const std::exception& error)
