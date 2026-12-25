@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 1D, 1E, 1F and Phase 2A-1 completed and merged. Phase 2A-1 and Phase 2A-2 are complete and merged. Phase 2A-3 histogram implementation is in progress on `phase-2a-3/grain-size-histograms`.  
+**Status:** Phases 0A–0E, 1A–1F, and Phase 2A-1 through 2A-4 are implemented and merged. Phase 2B-1 available-area nucleation is also implemented, locally verified, and merged in PR #17. The next planned work is Phase 2B-2: responsive background simulation.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -17,25 +17,33 @@ Completed foundations:
 - **Phase 1A:** Managed/native interop lifetime reliability using SafeHandle.
 - **Phase 1B:** Reproducible run records, seed control, timestep history and JSON export.
 - **Phase 1C:** Seeded global Poisson event stream, timestep-partition-independent nucleation, and deterministic growth/ownership comparisons.
+- **Phase 1D:** Profile-driven row-wise growth scan optimization, preserving exact pixel-centre ownership decisions.
+- **Phase 1E:** Native C ABI hardening, C11 header smoke test, defensive exception boundaries and render arithmetic guards.
+- **Phase 1F:** Run-record schema-v1 validation, isolated replay service, import/replay workflow and compatibility checks.
+- **Phase 2A-1:** Bulk per-grain pixel ownership areas from the native owner array, retaining zero-area phantom grains.
+- **Phase 2A-2:** Derived grain metrics, including domain area fraction, owned-area share, equivalent-circle radius and population summaries.
+- **Phase 2A-3:** Area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting.
+- **Phase 2A-4:** Scientific per-grain CSV and analysis JSON exports, separate from the replayable run-record JSON format.
+- **Phase 2B-1:** Nucleation intensity based on currently available area, implemented through Poisson thinning and verified with native statistical tests and a live post-completion check.
 
 Phase 1C establishes this reproducibility target within a compatible build/runtime: identical seed, configuration and final accumulated simulation time produce the same event stream and microstructure, independent of timestep partitioning. Cross-compiler and cross-standard-library bitwise identity is not promised.
 
 ## Guiding scientific and engineering rules
 
 1. **The current model remains the reference model.** It is homogeneous stochastic nucleation followed by isotropic constant-velocity radial growth and earliest-arrival pixel ownership.
-2. **Do not silently change the physics to improve a metric.** In particular, accept all generated nucleation events, including phantom nuclei that own no pixel centres. A phantom-free nucleation model, if ever needed, must be a separately specified and selectable physical model.
+2. **Do not silently change the physics to improve a metric.** Preserve zero-area phantom grains in the existing model. The available-area nucleation rule prevents new accepted events once no area remains available; it does not retroactively remove phantom grains accepted before completion.
 3. **Correctness before speed.** Every optimization must be compared against a trusted reference using complete owner/arrival state and rendered output, not screenshots alone.
 4. **Reproducibility is a contract.** Record seed, dimensions, parameters, timestep sequence, final time, build/runtime identity where available, and relevant algorithm/schema versions.
 5. **Measure before optimizing.** Keep simulation-step time and rendering time separate. Record machine, compiler, build mode and workload.
 6. **Keep the native engine independent.** The C++ core must remain usable without Avalonia or .NET.
 7. **Keep changes isolated.** One phase should have a clear scope, acceptance criteria and local verification commands.
+8. **Keep scientific exports distinct from replay records.** Analysis CSV/JSON reports statistics; run-record JSON captures the information required by the replay workflow.
 
 ---
 
 ## Phase 1D — Performance reassessment after event-based growth
 
-**Status:** Complete and merged in PR #10.  
-**Goal:** Quantify the performance cost of Phase 1C and recover performance without weakening deterministic results.
+**Status:** Complete and merged in PR #10.
 
 ### Completed work
 
@@ -71,12 +79,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-
 ## Phase 1E — Native C ABI hardening
 
 **Status:** Complete and merged in PR #11 (merge commit `1a1705065d72198d40eb353a5af7531028cef383`).
 
 ### Completed
+
 - [x] Audited production C ABI entry points and added defensive exception containment.
 - [x] Made the public header C11-compatible while preserving exported signatures and Cdecl.
 - [x] Extended the C11 smoke test to reference every production API declaration.
@@ -87,21 +95,24 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 1F — Run-record schema and replay workflow
 
-**Status:** Phase 1F-1, 1F-2, and 1F-3 implemented and locally verified on branch `phase-1f/run-record-schema-replay`; Phase 1F-4 documentation/compatibility closeout remains. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
+**Status:** Implemented and locally verified; merged in PR #12.
 
-**Goal:** Turn exported JSON records into useful, durable scientific experiment records.
-
-### Work
+### Completed work
 
 - [x] Review the current JSON schema and define explicit schema-version acceptance and future migration rules.
-- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata in a future schema revision.
 - [x] Add a record validation utility with clear error messages.
 - [x] Add managed validation tests for schema-v1 compatibility and invalid input categories.
 - [x] Enforce documented 64 MiB input and 2,000,000 timestep limits without truncation.
-- [x] Add isolated replay service using a temporary native simulation handle.\n- [x] Add managed fake-session tests for replay order, mismatch reporting, zero-step records, and disposal on failure.
+- [x] Add isolated replay service using a temporary native simulation handle.
+- [x] Add managed fake-session tests for replay order, mismatch reporting, zero-step records, and disposal on failure.
 - [x] Add import and replay of a run record using its recorded seed, configuration and timestep sequence.
 - [x] Verify replayed metrics against the source record using the actual native DLL.
 - [x] Distinguish exact replay within a compatible build from cross-build reproducibility.
+- [x] Preserve the existing Phase 1B schema-v1 PascalCase compatibility path.
+
+### Deferred / future considerations
+
+- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata in a future schema revision.
 - [ ] Consider optional periodic checkpoints only after a stable replay format exists.
 
 ### Acceptance criteria
@@ -116,31 +127,55 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2A — Grain statistics and scientific data export
 
-**Goal:** Expose useful quantitative outputs without confusing coverage with current grain area.
+**Status:** Phase 2A-1 through 2A-4 complete and merged. Phase 2A-4 was included in the Phase 2B-1 integration PR #17; the earlier standalone PR #16 was closed as superseded.
 
-### Work
+**Goal:** Expose quantitative outputs without confusing historical transformed coverage with current grain ownership.
 
-- [x] Phase 2A-1: expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
-- [x] Define Phase 2A-2 metric semantics and units; see [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
-- [x] Implement and verify the pure managed calculator for domain area fractions, owned-area shares, equivalent-circle radii and population summaries.
-- [ ] Report transformed coverage separately from current per-grain area.
+### Completed work
+
+- [x] **Phase 2A-1:** Expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
+- [x] **Phase 2A-2:** Define metric semantics and units; implement domain area fractions, owned-area shares, equivalent-circle radii and population summaries. See [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
+- [x] Report historical transformed coverage separately from current owned-domain fraction.
 - [x] Add mean, median and population standard deviation for area and equivalent radius.
+- [x] **Phase 2A-3:** Implement area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [Phase 2A-3 design](docs/phase-2a-3-grain-size-histograms-design.md).
+- [x] **Phase 2A-4:** Export per-grain CSV and self-describing analysis JSON with run metadata, aggregate statistics, distributions and metric definitions. See [Phase 2A-4 design](docs/phase-2a-4-scientific-data-export-design.md).
+- [x] Preserve the existing replayable run-record JSON path as a separate schema and workflow.
+- [x] User locally verified native CTest, managed tests and Release build.
+- [x] User inspected application CSV and JSON exports: grain records, total owned area, area fractions, owned-area shares, phantom counts and histogram normalization were internally consistent.
+
+### Deferred work
+
 - [ ] Add selected distribution quantiles with documented definitions.
-- [ ] Phase 2A-3: implement and verify area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [Phase 2A-3 design](docs/phase-2a-3-grain-size-histograms-design.md).
 - [ ] Define perimeter and neighbour-count estimators, including their pixel-grid limitations.
-- [ ] Export per-grain and aggregate statistics to CSV/JSON.
 - [ ] Add time-series sampling for selected global metrics.
 
 ### Acceptance criteria
 
-- [ ] Sum of per-grain pixel areas equals the number of currently owned pixels.
-- [ ] Area fractions and coverage are separately named and correctly defined.
-- [ ] Statistics are tested against small hand-constructed ownership maps.
-- [ ] Exported data includes units, definitions and run identity.
+- [x] Sum of per-grain pixel areas equals the number of currently owned pixels.
+- [x] Area fractions and coverage are separately named and correctly defined.
+- [x] Statistics are tested against small hand-constructed ownership maps.
+- [x] Exported data includes units, definitions and run identity.
 
 ## Phase 2B — Responsive managed application
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations.
+
+### Phase 2B-1 — Available-area nucleation
+
+**Status:** Complete and merged in PR #17.
+
+- [x] Define nucleation intensity per unit currently available area.
+- [x] Implement candidate events using a homogeneous upper-bound Poisson process and accept candidates only at pixels still available at the candidate birth time.
+- [x] Preserve chronological event processing and the existing pixel-centre availability convention.
+- [x] Stop accepting new nuclei when no pixels remain available.
+- [x] Add native statistical verification against integrated available-pixel-time.
+- [x] Verify locally with native CTest, managed tests and Release build.
+- [x] Verify in the live application that nucleus count remains unchanged after the domain reaches 100% coverage and simulation continues.
+- [x] Preserve and integrate the Phase 2A-4 scientific CSV/JSON export feature in the same `main` integration.
+
+### Phase 2B-2 — Background simulation and UI responsiveness
+
+**Status:** Planned; not yet implemented.
 
 ### Work
 
@@ -197,8 +232,6 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [ ] One-thread output matches the serial reference exactly.
 - [ ] Scaling, memory use and overhead are reported across thread counts.
 
----
-
 ## Phase 3A — Alternative growth physics
 
 **Goal:** Add scientifically distinct models as selectable alternatives without changing the current reference model.
@@ -207,7 +240,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [ ] Orientation-dependent anisotropic growth.
 - [ ] Shape-harmonic growth fronts.
-- [ ] Explicitly specified phantom-free or impingement-aware nucleation, if scientifically justified.
+- [ ] Any alternative impingement/nucleation model must be explicitly specified and scientifically justified.
 - [ ] Future curvature-driven or phase-field approaches only as separately designed models, not as modifications disguised as optimizations.
 
 ### Required design work
@@ -249,17 +282,18 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Suggested execution order
 
-| Order | Phase | Main outcome |
-|---:|---|---|
-| 1 | **1D** | Measure and optimize Phase 1C performance |
-| 2 | **1E** | Harden native API and C ABI |
-| 3 | **1F** | Import, validate and replay run records |
-| 4 | **2A** | Grain statistics and scientific exports |
-| 5 | **2B** | Responsive background simulation |
-| 6 | **2C** | Exact spatial acceleration |
-| 7 | **2D** | Deterministic parallel execution |
-| 8 | **3A** | Alternative selectable growth physics |
-| 9 | **3B** | 3D feasibility and prototype |
+| Order | Phase | Main outcome | Status |
+|---:|---|---|---|
+| 1 | **1D** | Measure and optimize Phase 1C performance | Complete |
+| 2 | **1E** | Harden native API and C ABI | Complete |
+| 3 | **1F** | Import, validate and replay run records | Complete |
+| 4 | **2A** | Grain statistics, histograms and scientific exports | Complete |
+| 5 | **2B-1** | Available-area nucleation | Complete |
+| 6 | **2B-2** | Responsive background simulation | Next |
+| 7 | **2C** | Exact spatial acceleration | Planned |
+| 8 | **2D** | Deterministic parallel execution | Planned |
+| 9 | **3A** | Alternative selectable growth physics | Planned |
+| 10 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
@@ -278,6 +312,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete local verification of Phase 2A-3 grain-size histograms.**
+**Phase 2B-2 design: background simulation and UI responsiveness.**
 
-Run the managed validation/test harness and Release build, then review the branch diff before preparing a draft PR.
+Before implementation, define native simulation-handle ownership, worker/UI communication, frame back-pressure, cancellation, and safe pause/reset/resize/shutdown behaviour. Keep this phase focused on responsiveness and lifecycle correctness; do not bundle spatial acceleration or parallel native ownership updates into it.
