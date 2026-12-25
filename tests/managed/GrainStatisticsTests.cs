@@ -141,7 +141,7 @@ internal static class GrainStatisticsTests
         Check("grain histograms: phantom grains excluded but reported",
             fixedWidth.Area.PositiveSizeGrainCount == 3 &&
             fixedWidth.Area.ZeroAreaPhantomCount == 1 &&
-            fixedWidth.Area.Bins.Sum(b => b.GrainCount) == 3);
+            fixedWidth.Area.Bins.Aggregate(0UL, (total, bin) => checked(total + bin.GrainCount)) == 3UL);
 
         var extended = GrainSizeHistogramCalculator.Calculate(
             new ulong[] { 1, 5 },
