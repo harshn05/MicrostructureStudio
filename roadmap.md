@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 lifecycle stress coverage is complete and merged; P5.2 responsiveness and throughput measurements remain.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 lifecycle stress coverage is complete and merged. P5.2 worker/mailbox instrumentation is implemented on a review branch and awaits local verification; P5.3 UI responsiveness instrumentation and P5.4 workload baselines remain.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -238,12 +238,28 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Verify command completion, exactly-once session disposal on the owner thread, and replacement only after prior-worker disposal.
 - [x] User-confirmed full managed test suite pass, including the native grain-area test after adding `build_msvc\\native_bin` to the current CMD session's `PATH`.
 
-##### Remaining P5 work
+##### P5.2 — Worker and mailbox instrumentation
 
-- [ ] Measure UI dispatcher heartbeat latency during large workloads.
-- [ ] Measure native step time, render/snapshot time, worker iteration time, frame publication/replacement counts, UI frame-consumption duration, displayed-frame age, and simulation steps per second independently.
-- [ ] Compare multiple domain sizes and report machine, compiler, build mode, seed, and workload.
-- [ ] Establish a reproducible baseline before considering buffer pooling or other frame-copy optimizations.
+**Status:** Implemented on `phase-2b-2/p5-measurement-foundation`; local managed-suite and Release-build verification pending. See [P5 measurement contract](docs/phase-2b-2-p5-measurement-design.md).
+
+- [x] Add monotonic cumulative and maximum timing for native step, metrics reads, RGBA rendering, and complete worker iterations.
+- [x] Add worker counts for steps, metrics reads, renders, iterations, and snapshot publications.
+- [x] Timestamp snapshots using the monotonic Stopwatch clock for later frame-age measurement.
+- [x] Count accepted mailbox publications, pending replacements, consumed snapshots, and stale-generation rejections.
+- [x] Add managed assertions for worker timing fields and mailbox counter semantics.
+- [ ] User verifies the full managed suite and Release application build on the development machine.
+
+##### P5.3 — UI responsiveness instrumentation
+
+- [ ] Measure dispatcher heartbeat scheduling delay.
+- [ ] Measure UI snapshot application duration and snapshot age at display.
+- [ ] Keep UI frame consumption and mailbox replacement separate from simulation-step throughput.
+
+##### P5.4 — Reproducible workload baseline
+
+- [ ] Compare representative domain sizes and report machine, compiler, build mode, seed, parameters, and workload.
+- [ ] Report steps per second independently of UI refresh rate and snapshot replacement.
+- [ ] Record repeated-run medians and spread before considering buffer pooling or other optimizations.
 
 #### Phase 2B-2 acceptance criteria
 
@@ -379,6 +395,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P5.2: UI responsiveness and throughput measurement design.**
+**Phase 2B-2 P5.2: verify worker/mailbox diagnostics.**
 
-With P5.1 lifecycle stress coverage complete, define and implement instrumentation for UI dispatcher heartbeat latency and independently measured native step, render/snapshot, worker iteration, frame publication/replacement, UI consumption, displayed-frame age, and simulation throughput. Compare representative domain sizes and record machine/compiler/build/seed/workload metadata. Preserve the scientific model and existing run-record/export formats. Do not introduce buffer pooling or other optimizations until the baseline is measured.
+Check out the P5 measurement-foundation branch, run the complete managed suite and Release application build, and review the timing/counter assertions. Once verified, continue with P5.3 UI dispatcher heartbeat, frame-consumption duration, and displayed-frame age instrumentation. Preserve the scientific model and existing run-record/export formats; do not optimize before collecting a reproducible baseline.
