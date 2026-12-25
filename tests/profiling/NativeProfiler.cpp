@@ -221,7 +221,7 @@ int main()
             for (const int expected_nuclei : {4, 16, 64})
                 run_case(size, expected_nuclei, true);
 
-        std::cout << "Profiling complete. Instrumented stage times include timer overhead; "
+        std::cerr << "Profiling complete. Instrumented stage times include timer overhead; "
                      "external timings are the uninstrumented wall-clock reference.\n";
         return 0;
     }
