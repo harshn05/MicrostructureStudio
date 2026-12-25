@@ -331,7 +331,7 @@ internal sealed class SimulationWorker : IDisposable
         {
             long metricsStarted = Stopwatch.GetTimestamp();
             metrics = _session.GetMetrics();
-            RecordDuration(ref _metricsReadCount, ref _metricsReadTicksTotal, ref UnsafeZero, metricsStarted);
+            RecordDuration(ref _metricsReadCount, ref _metricsReadTicksTotal, ref _metricsReadTicksMaximum, metricsStarted);
         }
 
         byte[] frame = [];
