@@ -241,6 +241,19 @@ int main()
 #endif
         std::cout << "\nmetadata,hardware_threads,"
                   << std::thread::hardware_concurrency() << "\n";
+#ifdef MICROSTRUCTURECORE_PROFILE
+        std::cout << "metadata,profile_instrumentation,enabled\n";
+#else
+        std::cout << "metadata,profile_instrumentation,disabled\n";
+#endif
+#ifdef MICROSTRUCTURECORE_BUILD_CONFIG
+        std::cout << "metadata,build_configuration,"
+                  << MICROSTRUCTURECORE_BUILD_CONFIG << "\n";
+#endif
+#ifdef MICROSTRUCTURECORE_SOURCE_REVISION
+        std::cout << "metadata,source_revision,"
+                  << MICROSTRUCTURECORE_SOURCE_REVISION << "\n";
+#endif
         std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
         std::cout << "metadata,measured_runs," << kMeasuredRuns << "\n";
         std::cout << "metadata,steps_per_sample," << kSteps << "\n";
