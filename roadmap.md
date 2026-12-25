@@ -286,7 +286,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C — Conservative spatial acceleration
 
-**Status:** Test-only bound/summary validation merged in [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). An isolated tile-pruning prototype and exact-reference equivalence matrix are in progress on `phase-2c/tile-pruning-prototype`. Production solver and runtime remain unchanged. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
+**Status:** Test-only bound/summary validation merged in [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). An isolated tile-pruning prototype and production-baseline comparison harness are in progress on `phase-2c/tile-pruning-prototype`. Production solver and runtime remain unchanged. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
 
 **Goal:** Reduce the number of grain/pixel candidate evaluations while preserving exact earliest-arrival ownership.
 
@@ -294,8 +294,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [x] Implement isolated tests for the discrete pixel-centre tile lower bound and lazy tile-summary invariants; production solver remains unchanged.
 - [ ] Review and accept the mathematical pruning condition.
-- [ ] Run the isolated prototype exact owner/arrival equivalence matrix against the exhaustive reference solver.
-- [ ] Run repeated, acceptance-grade benchmarks for tile sizes 8×8, 16×16 and 32×32 against the production row/chord baseline before any production integration.
+- [ ] Run the expanded production/reference/prototype exact owner/arrival equivalence matrix locally.
+- [ ] Run and review repeated production row/chord versus tile-prototype benchmarks for tile sizes 8×8, 16×16 and 32×32.
 - [ ] Consider tile or spatial-bin indexing only if profiling shows a measured benefit.
 
 ### Acceptance criteria
@@ -410,6 +410,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete the Phase 2C conservative tile-pruning prototype design and validation.**
+**Validate the Phase 2C prototype against the production row/chord solver.**
 
-P5.4 is merged. The current Phase 2C branch documents a sufficient tile-pruning condition, its proof, tile-summary invariants, floating-point and tie requirements, adversarial tests, and a staged experiment plan. Next: implement and test the pure tile-bound helper and independent tile-summary model first. Do not modify the production growth loop until those tests pass and the prototype's measured benefit is established.
+The pure tile-bound helper and summary invariants are merged. The current prototype branch now includes exact production/reference/prototype comparisons and a repeated benchmark harness matching the production four-step observation schedule. Next: run the expanded local test and benchmark matrix, then decide whether a persistent incremental summary prototype is justified. Do not modify the production growth loop until exact equivalence and stable wall-clock benefit are demonstrated.
