@@ -29,6 +29,19 @@ void validate_candidate_count(std::size_t area, std::size_t candidate_count)
         throw std::invalid_argument("Candidate count exceeds the domain area.");
 }
 
+std::uint64_t bounded_random(std::mt19937_64& generator, std::uint64_t bound) noexcept
+{
+    // Rejection sampling avoids modulo bias while keeping the permutation
+    // independent of standard-library shuffle/distribution implementations.
+    const std::uint64_t threshold = (std::uint64_t{0} - bound) % bound;
+    for (;;)
+    {
+        const std::uint64_t value = generator();
+        if (value >= threshold)
+            return value % bound;
+    }
+}
+
 } // namespace
 
 void compute_squared_distances(
@@ -185,7 +198,18 @@ std::vector<std::size_t> make_permuted_indices(
 {
     std::vector<std::size_t> result = indices;
     std::mt19937_64 generator(seed);
-    std::shuffle(result.begin(), result.end(), generator);
+
+    // Explicit Fisher-Yates with a specified bounded-integer mapping makes
+    // the generated order stable across standard-library implementations
+    // that provide the standardized mt19937_64 engine.
+    for (std::size_t remaining = result.size(); remaining > 1; --remaining)
+    {
+        const auto bound = static_cast<std::uint64_t>(remaining);
+        const std::size_t selected =
+            static_cast<std::size_t>(bounded_random(generator, bound));
+        std::swap(result[remaining - 1], result[selected]);
+    }
+
     return result;
 }
 
