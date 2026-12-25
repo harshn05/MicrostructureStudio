@@ -59,6 +59,17 @@ internal static class SimulationWorkerTests
         Check("faulted session is disposed by owner",
             failingFactory.Session!.Disposed && failingFactory.Session.DisposeThreadId == failingFactory.SessionThreadId, ref failures);
 
+        var renderFailureFactory = new FakeFactory { ThrowOnRender = true };
+        using (var worker = new SimulationWorker(renderFailureFactory, 64, 64, 20, 0.001, 1, 2, 4))
+        {
+            Check("render failure faults and terminates worker",
+                SpinWait.SpinUntil(() => worker.State == SimulationWorkerState.Faulted &&
+                    worker.Completion.IsCompleted, TimeSpan.FromSeconds(2)), ref failures);
+        }
+        Check("render-faulted session is disposed by owner",
+            renderFailureFactory.Session is { Disposed: true } &&
+            renderFailureFactory.Session.DisposeThreadId == renderFailureFactory.SessionThreadId, ref failures);
+
         Check("resize resumes only a previously running simulation",
             SimulationResizePolicy.ShouldResume(SimulationWorkerState.Running) &&
             !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Paused) &&
@@ -127,17 +138,18 @@ internal static class SimulationWorkerTests
         internal int CreatedThreadId { get; private set; }
         internal int SessionThreadId => Session?.OwnerThreadId ?? -1;
         internal bool ThrowOnStep { get; init; }
+        internal bool ThrowOnRender { get; init; }
 
         public ILiveSimulationSession Create(int width, int height, uint seed)
         {
             CreatedThreadId = Environment.CurrentManagedThreadId;
-            Session = new FakeSession(ThrowOnStep);
+            Session = new FakeSession(ThrowOnStep, ThrowOnRender);
             SessionCreated.Set();
             return Session;
         }
     }
 
-    private sealed class FakeSession(bool throwOnStep) : ILiveSimulationSession
+    private sealed class FakeSession(bool throwOnStep, bool throwOnRender) : ILiveSimulationSession
     {
         internal int OwnerThreadId { get; } = Environment.CurrentManagedThreadId;
         private int _stepCount;
@@ -171,6 +183,7 @@ internal static class SimulationWorkerTests
         public byte[] RenderRgba()
         {
             RenderThreadId = Environment.CurrentManagedThreadId;
+            if (throwOnRender) throw new InvalidOperationException("Injected render failure.");
             return new byte[64 * 64 * 4];
         }
         public ulong[] GetGrainAreas()
