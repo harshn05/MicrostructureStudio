@@ -52,6 +52,7 @@ public partial class MainWindow : Window
 
     private sealed record ManagedBaselineStart(
         DateTimeOffset StartedUtc,
+        long StartedTimestamp,
         long Generation,
         RunConfiguration Configuration,
         int Width,
@@ -332,6 +333,7 @@ public partial class MainWindow : Window
 
         _managedBaselineStart = new ManagedBaselineStart(
             DateTimeOffset.UtcNow,
+            System.Diagnostics.Stopwatch.GetTimestamp(),
             snapshot.Generation,
             snapshot.Configuration,
             _simulationWidth,
@@ -372,6 +374,8 @@ public partial class MainWindow : Window
         var observation = new ManagedWorkloadObservation(
             start.StartedUtc,
             DateTimeOffset.UtcNow,
+            start.StartedTimestamp,
+            System.Diagnostics.Stopwatch.GetTimestamp(),
             start.Width,
             start.Height,
             start.Seed,
