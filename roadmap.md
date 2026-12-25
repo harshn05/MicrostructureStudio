@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 and P5.2 are complete and merged. P5.3 UI responsiveness instrumentation and P5.4 reproducible workload baselines remain.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 and P5.2 are complete and merged. P5.3 UI responsiveness instrumentation is complete and merged in PR #24; P5.4 reproducible workload baselines remain.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -178,7 +178,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P5.2 complete and merged. P5.3 implemented in the current PR; local verification and P5.4 remain.
+**Status:** P1–P5.3 complete and merged. P5.4 remains.
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -230,7 +230,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 #### P5 — Responsiveness and throughput evidence
 
-**Status:** In progress. P5.1 and P5.2 complete and merged; P5.3 and P5.4 remain. P5.2 merged in [PR #23](https://github.com/harshn05/MicrostructureStudio/pull/23), merge commit `7eb0b75d731b8d0c7c566ceb73860ba114e6801a`; user-confirmed full managed test suite and Release application build pass.
+**Status:** P5.1–P5.3 complete and merged. P5.3 merged in [PR #24](https://github.com/harshn05/MicrostructureStudio/pull/24), merge commit `248c0db76ee9d3a33fe155582569f38c20b89011`; user-confirmed full managed test suite and Release application build pass.
 
 ##### P5.1 — Lifecycle stress coverage
 
@@ -252,13 +252,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.3 — UI responsiveness instrumentation
 
-**Status:** Implemented in PR #24; user local verification pending.
+**Status:** Complete and merged in [PR #24](https://github.com/harshn05/MicrostructureStudio/pull/24) (merge commit `248c0db76ee9d3a33fe155582569f38c20b89011`). User-confirmed managed suite and Release build pass.
 
 - [x] Add a 100 ms UI dispatcher heartbeat and measure scheduling delay against monotonic expected due times.
 - [x] Measure valid snapshot application duration and publication-to-application-start age.
 - [x] Count UI-applied snapshots independently from mailbox consumption and replacement.
 - [x] Add focused managed tests for heartbeat delay, snapshot age, application timing and separate counters.
-- [ ] User verifies the full managed suite and Release application build.
+- [x] User verifies the full managed suite and Release application build.
 
 ##### P5.4 — Reproducible workload baseline
 
@@ -378,11 +378,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 7 | **2B-2 P4** | Export consistency and fault recovery | Complete |
 | 8 | **2B-2 P5.1** | Repeated worker lifecycle stress coverage | Complete |
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
-| 10 | **2B-2 P5.3–P5.4** | UI responsiveness and throughput measurements/baseline | In progress |
-| 11 | **2C** | Exact spatial acceleration | Planned |
-| 12 | **2D** | Deterministic parallel execution | Planned |
-| 13 | **3A** | Alternative selectable growth physics | Planned |
-| 14 | **3B** | 3D feasibility and prototype | Planned |
+| 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
+| 11 | **2B-2 P5.4** | Reproducible workload baseline | Next |
+| 12 | **2C** | Exact spatial acceleration | Planned |
+| 13 | **2D** | Deterministic parallel execution | Planned |
+| 14 | **3A** | Alternative selectable growth physics | Planned |
+| 15 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
@@ -401,6 +402,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P5.3 verification, then P5.4: reproducible workload baseline.**
+**Phase 2B-2 P5.4: reproducible workload baseline.**
 
-P5.3 instrumentation is implemented in PR #24 and awaits local verification. Once verified and merged, collect reproducible workload measurements across representative domain sizes. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
+P5.3 instrumentation is complete and merged. Next, collect reproducible workload measurements across representative domain sizes. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
