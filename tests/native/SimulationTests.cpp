@@ -253,7 +253,9 @@ int main()
     check(ms_create(0, 4, 1) == nullptr, "zero width must be rejected");
     check(ms_create(4, 0, 1) == nullptr, "zero height must be rejected");
     check(ms_create(-1, 4, 1) == nullptr, "negative width must be rejected");
+    check(ms_create(4, -1, 1) == nullptr, "negative height must be rejected");
     check(ms_create(9000, 4, 1) == nullptr, "oversized width must be rejected");
+    check(ms_create(4, 9000, 1) == nullptr, "oversized height must be rejected");
     check(ms_get_nucleus_count(nullptr) == 0, "null nucleus count");
     check(ms_get_simulation_time(nullptr) == 0.0, "null simulation time");
     check(ms_get_coverage(nullptr) == 0.0, "null coverage");
