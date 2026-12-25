@@ -245,7 +245,10 @@ int main()
 #else
         std::cout << "metadata,architecture,unknown\n";
 #endif
-        std::cout << "metadata,cpu_model,unavailable\n";
+        const char* cpu_model = std::getenv("PROCESSOR_IDENTIFIER");
+        std::cout << "metadata,cpu_model," << csv_field(cpu_model) << "\\n";
+        const char* machine_name = std::getenv("COMPUTERNAME");
+        std::cout << "metadata,machine_name," << csv_field(machine_name) << "\\n";
         std::cout << "metadata,build_configuration,";
 #ifdef MICROSTRUCTURECORE_BUILD_CONFIG
         std::cout << MICROSTRUCTURECORE_BUILD_CONFIG;
@@ -265,7 +268,7 @@ int main()
         std::cout << "metadata,delta_time," << kDeltaTime << "\n";
         std::cout << "metadata,render_warmup_iterations," << kRenderWarmupIterations << "\n";
         std::cout << "metadata,render_measured_iterations," << kRenderMeasuredIterations << "\n";
-        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,minimum,maximum,mad\n";
+        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,nucleation_rate,minimum_velocity,maximum_velocity,metric,value,minimum,maximum,mad\\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
