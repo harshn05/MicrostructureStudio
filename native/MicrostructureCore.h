@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MICROSTRUCTURE_CORE_H
+#define MICROSTRUCTURE_CORE_H
 
 #include <stdint.h>
 
@@ -88,3 +89,5 @@ MS_API void MS_CALL ms_test_render_reference(MS_Simulation simulation,
 }
 #endif
 #endif
+
+#endif /* MICROSTRUCTURE_CORE_H */
