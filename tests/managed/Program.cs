@@ -41,6 +41,7 @@ failures += SimulationReplayTests.Run();
 failures += SimulationWorkerTests.Run();
 failures += SimulationSnapshotMailboxTests.Run();
 failures += UiResponsivenessMonitorTests.Run();
+failures += ManagedWorkloadObservationTests.Run();
 failures += GrainStatisticsTests.Run();
 failures += ScientificDataExporterTests.Run();
 
