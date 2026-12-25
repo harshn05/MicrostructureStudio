@@ -163,7 +163,7 @@ Run the matched uninstrumented/instrumented workload matrix:
 tests\\run-native-profiling.cmd
 ```
 
-The profiling runner builds both `MicrostructureCoreProfilerBaseline` and `MicrostructureCoreProfiler`, then prints the uninstrumented baseline followed by the instrumented results. It reports CPU and memory context; the profiler output reports compiler, build configuration, source revision, hardware thread count, seed/workload protocol and profiling schema.
+The profiling runner builds both `MicrostructureCoreProfilerBaseline` and `MicrostructureCoreProfiler`. By default it runs baseline first; pass `-InstrumentedFirst` to reverse the order while retaining the same output file names and validator. It reports CPU and memory context; the profiler output reports compiler, build configuration, source revision, hardware thread count, seed/workload protocol and profiling schema.
 
 The profiler now writes versioned per-run raw observations to separate baseline and instrumented CSV files. Each file contains 126 rows (18 workloads × 7 measured runs), with schema, instrumentation mode, build configuration, source revision, compiler, hardware thread count, seed and run protocol repeated on each row. The runner invokes `tests/profiling/ValidateNativeProfilingCsv.py` after both captures; it checks schema, metadata consistency, Release configuration, complete workload coverage, run indices, finite numeric values and paired baseline/instrumented metadata, then reports per-workload external-step medians and instrumentation overhead.
 
@@ -218,3 +218,16 @@ The follow-up implementation now accumulates these counters locally for each eli
 At the end of each grain traversal, the local totals are added to the corresponding profile fields once. The counter definitions and CSV schema remain unchanged (2C1-raw-v2). Grain-level counters and timing fields retain their existing boundaries. No solver expression, loop order, branch, ownership comparison or production-build code is intentionally changed.
 
 The next required check is a fresh Release build, deterministic-reference test and paired baseline/instrumented capture. The previous 26.1% result predates this batching change and must not be presented as the overhead of the current revision.
+
+
+## 15. Execution-order confound check
+
+The first batched-counter Release capture (source revision \`836d1e78d7da\`) validated 126 rows in each CSV, with matching metadata and deterministic workload outcomes. Its aggregate observation-median ratio delta was +9.3%.
+
+One workload, stochastic 1024² with an expected 64 nuclei, showed +105.7% median external-step overhead (0.9386 ms baseline, 1.9305 ms instrumented). Its operation counts and final outcomes matched exactly between builds: 55 nuclei, 126 grains visited, 4,839 rows visited, 214,692 row-scan pixels, 198,942 annulus pixels, 124,048 ownership updates and 0.117 coverage. However, instrumented external-step observations rose from 1.2589–1.5704 ms in measured runs 1–3 to 1.9305–2.0694 ms in runs 4–7. The instrumented run-index/time correlation is strongly positive (approximately 0.86).
+
+The runner currently executes the complete baseline workload matrix and then the complete instrumented matrix. Therefore run indices are not temporally paired, and the comparison is exposed to run-order, thermal/power-state and background-load effects. The CSV evidence does not establish which of those effects caused this particular rise. The +105.7% result must not be attributed to counter overhead without a reversed-order check.
+
+The runner now accepts \`-InstrumentedFirst\`. Repeat the Release capture with the reverse order and compare the same workload's seven raw observations, medians and run-index trend against the already retained baseline-first capture. If the high timings follow whichever executable runs second, host-state/order bias is implicated. If the instrumented workload remains substantially slower when it runs first as well, the remaining difference is more consistent with instrumentation cost or a build-specific effect. This whole-suite reversal is a diagnostic check, not a replacement for fully interleaved paired sampling.
+
+No production solver changes are indicated by this investigation.
