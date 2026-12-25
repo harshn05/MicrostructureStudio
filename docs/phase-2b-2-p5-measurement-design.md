@@ -1,7 +1,7 @@
 # Phase 2B-2 P5 — Measurement contract
 
-**Status:** P5.2 complete and merged; P5.3 in progress  
-**Branch:** `phase-2b-2/p5-ui-responsiveness-instrumentation`  
+**Status:** P5.1–P5.3 complete and merged; P5.4 in progress  
+**Branch:** `phase-2b-2/p5-reproducible-workload-baseline`  
 **Scope:** Add low-overhead, monotonic-clock diagnostics across worker, mailbox, and UI presentation. This work does not change simulation scheduling, numerical behaviour, rendering policy, or frame-buffer allocation.
 
 ## 1. Purpose
@@ -87,10 +87,7 @@ Complete in PR #22. Repeated worker lifecycle and safe replacement are covered b
 
 ### P5.4 — Reproducible workload baseline
 
-- Run representative domain sizes with fixed seeds and recorded machine/build metadata.
-- Report simulation steps per second independently from display refresh and mailbox replacement.
-- Record medians and spread across repeated runs.
-- Only then evaluate whether any optimization is justified.
+Defined in [P5.4 workload baseline design](phase-2b-2-p5.4-workload-baseline-design.md). Extend the existing opt-in native benchmark rather than introducing a competing harness. Add a production-worker/Avalonia observation path so worker step throughput, UI presentation rate, mailbox hand-off, heartbeat delay, snapshot age and application duration remain separately reportable. Record raw observations and machine/build metadata; report medians and spread across repeated runs. Only then evaluate whether any optimization is justified.
 
 ## 6. Explicit non-goals
 
@@ -109,3 +106,12 @@ Implemented on `phase-2b-2/p5-measurement-foundation`:
 - Managed tests assert the worker diagnostic fields and exact mailbox counter semantics.
 
 User-confirmed local verification: the complete managed test suite and Release application build pass. Merged in PR #23 (merge commit `7eb0b75d731b8d0c7c566ceb73860ba114e6801a`).
+
+
+### P5.3 — UI responsiveness instrumentation
+
+Complete and merged in PR #24 (merge commit `248c0db76ee9d3a33fe155582569f38c20b89011`). The user confirmed the full managed test suite and Release application build pass.
+
+### P5.4 — Reproducible workload baseline
+
+Design documented in [P5.4 workload baseline design](phase-2b-2-p5.4-workload-baseline-design.md). Implementation is in progress on `phase-2b-2/p5-reproducible-workload-baseline`.
