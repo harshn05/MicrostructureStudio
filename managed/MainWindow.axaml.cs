@@ -52,6 +52,8 @@ public partial class MainWindow : Window
 
     private sealed record ManagedBaselineStart(
         DateTimeOffset StartedUtc,
+        long Generation,
+        RunConfiguration Configuration,
         int Width,
         int Height,
         uint Seed,
@@ -329,6 +331,8 @@ public partial class MainWindow : Window
 
         _managedBaselineStart = new ManagedBaselineStart(
             DateTimeOffset.UtcNow,
+            snapshot.Generation,
+            snapshot.Configuration,
             _simulationWidth,
             _simulationHeight,
             snapshot.Configuration.Seed,
@@ -354,9 +358,13 @@ public partial class MainWindow : Window
             return;
 
         SimulationWorkerSnapshot? snapshot = Volatile.Read(ref _latestWorkerSnapshot);
-        if (snapshot?.Diagnostics is null || snapshot.Generation != Volatile.Read(ref _sessionGeneration))
+        if (snapshot?.Diagnostics is null ||
+            snapshot.Generation != start.Generation ||
+            snapshot.Generation != Volatile.Read(ref _sessionGeneration) ||
+            snapshot.Configuration != start.Configuration ||
+            snapshot.State != SimulationWorkerState.Running)
         {
-            StatusText.Text = "Baseline capture cancelled: the simulation session changed or no final worker snapshot was available.";
+            StatusText.Text = "Baseline capture cancelled: keep the same simulation session and configuration running for the full window.";
             return;
         }
 
