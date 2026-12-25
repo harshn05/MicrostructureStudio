@@ -109,7 +109,7 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 
 ## 8. Native benchmark implementation notes
 
-The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model is explicitly `unavailable` rather than guessed.
+The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). The data header has 14 columns: `record_type,workload,size,grains_or_expected_nuclei,seed,run_index,nucleation_rate,minimum_velocity,maximum_velocity,metric,value,minimum,maximum,mad`. Metadata records use the separate three-column form `metadata,key,value`. CPU model and machine name are read from Windows environment variables when available and otherwise reported as `unavailable`. Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model is explicitly `unavailable` rather than guessed.
 
 The benchmark remains excluded from normal builds. Example MSVC build/run commands (from the repository root, using the existing configured build directory):
 
@@ -118,7 +118,13 @@ cmake --build build_msvc --config Release --target MicrostructureCoreBenchmarks
 build_msvc\\native\\Release\\MicrostructureCoreBenchmarks.exe > p5-native-baseline.csv
 ```
 
-If the executable is emitted elsewhere by the active generator, use the target path reported by CMake. Keep the resulting machine-specific CSV out of source control unless intentionally attached as verification evidence.
+If the executable is emitted elsewhere by the active generator, use the target path reported by CMake. Validate the generated file before treating it as evidence:
+
+```cmd
+python tests\\benchmarks\\ValidateNativeBenchmarkCsv.py p5-native-baseline.csv
+```
+
+The validator checks the 14-column data schema, all 18 workloads, seven raw samples per metric, and independently recomputes median/minimum/maximum/MAD. Keep the resulting machine-specific CSV out of source control unless intentionally attached as verification evidence.
 
 ## 9. Explicit non-goals
 
