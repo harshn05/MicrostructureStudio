@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$BuildDirectory = "build-native-profiling",
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    [switch]$InstrumentedFirst
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,6 +14,21 @@ function Invoke-Checked {
     & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "$Executable failed with exit code $LASTEXITCODE"
+    }
+}
+
+function Invoke-Profiler {
+    param(
+        [string]$Label,
+        [string]$Executable,
+        [string]$RawCsv
+    )
+
+    Write-Host "=== $Label ==="
+    Write-Host "Raw observations: $RawCsv"
+    & $Executable $RawCsv
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Label failed with exit code $LASTEXITCODE"
     }
 }
 
@@ -55,22 +71,19 @@ New-Item -ItemType Directory -Force -Path $rawOutputDirectory | Out-Null
 $baselineRawCsv = Join-Path $rawOutputDirectory "baseline-raw.csv"
 $instrumentedRawCsv = Join-Path $rawOutputDirectory "instrumented-raw.csv"
 
-Write-Host "=== UNINSTRUMENTED BASELINE (same workloads, no profile counters/timers) ==="
-Write-Host "Raw observations: $baselineRawCsv"
-& $baselineExecutable $baselineRawCsv
-if ($LASTEXITCODE -ne 0) {
-    throw "Uninstrumented baseline failed with exit code $LASTEXITCODE"
+if ($InstrumentedFirst) {
+    Write-Host "Execution order: instrumented, then uninstrumented baseline."
+    Invoke-Profiler "INSTRUMENTED PROFILER" $executable $instrumentedRawCsv
+    Invoke-Profiler "UNINSTRUMENTED BASELINE (same workloads, no profile counters/timers)" $baselineExecutable $baselineRawCsv
 }
-
-Write-Host "=== INSTRUMENTED PROFILER ==="
-Write-Host "Raw observations: $instrumentedRawCsv"
-& $executable $instrumentedRawCsv
-if ($LASTEXITCODE -ne 0) {
-    throw "Profiler failed with exit code $LASTEXITCODE"
+else {
+    Write-Host "Execution order: uninstrumented baseline, then instrumented."
+    Invoke-Profiler "UNINSTRUMENTED BASELINE (same workloads, no profile counters/timers)" $baselineExecutable $baselineRawCsv
+    Invoke-Profiler "INSTRUMENTED PROFILER" $executable $instrumentedRawCsv
 }
 
 $python = Get-Command python -ErrorAction Stop
-Write-Host "=== VALIDATING PAIRED RAW OBSERVATIONS ==="
+Write-Host "=== VALIDATING RAW OBSERVATIONS ==="
 Invoke-Checked $python.Source @(
     (Join-Path $PSScriptRoot "profiling\ValidateNativeProfilingCsv.py"),
     $baselineRawCsv,
