@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking is now in design.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 design was merged in PR #31; the standalone correctness foundation is in implementation PR #32.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -311,7 +311,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-**Status:** Design proposed in [Phase 2C.2 design](docs/phase-2c-2-isolated-kernel-benchmark-design.md). Implementation has not started.
+**Status:** Design merged in PR #31. Standalone arithmetic/ownership kernels, deterministic index-pattern helpers, and an opt-in CTest contract target are implemented in [PR #32](https://github.com/harshn05/MicrostructureStudio/pull/32); local correctness verification is pending.
 
 **Goal:** Separate the relative costs of growth arithmetic, strict ownership updates and memory locality without profiling or modifying the production simulation core.
 
@@ -324,11 +324,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Measurement and implementation plan
 
-- [ ] Implement pure benchmark kernels and deterministic input generators under `tests/kernels/`, independent of `native/MicrostructureCore.cpp`.
-- [ ] Add scalar-reference tests for arithmetic results, exact owner/arrival updates, index validity and update fractions.
+- [x] Implement standalone squared-distance, square-root, arrival, combined eligibility, compare-only and strict ownership-update kernels under `tests/kernels/`, independent of `native/MicrostructureCore.cpp`.
+- [x] Add deterministic contiguous, row-span and seeded-permutation index helpers, plus scalar-reference tests for arithmetic results, exact owner/arrival updates, strict ties, index validity and permutation reproducibility.
+- [ ] Add deterministic ownership workload generation for exact 0%, 25%, 50% and 100% update fractions.
 - [ ] Add interleaved, deterministically randomized measurement blocks with raw order metadata; no per-element timers or timed input preparation.
 - [ ] Export a versioned raw CSV with compiler, build, machine and workload metadata; add an independent validator for raw observations and summaries.
-- [ ] Add opt-in CMake benchmark/test targets and CMD entry point invoking the PowerShell runner.
+- [x] Add an opt-in, `EXCLUDE_FROM_ALL` CMake contract-test target that compiles independently of the production core.
+- [ ] Add the isolated benchmark executable and CMD entry point invoking the PowerShell runner.
 - [ ] Run correctness tests and the Release benchmark; document relative kernel findings and limitations.
 
 ### Constraints and acceptance criteria
