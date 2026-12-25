@@ -94,6 +94,33 @@ if(BUILD_TESTING)
     add_test(NAME MicrostructureCore.DeterministicReference
              COMMAND MicrostructureCoreTests)
 
+    # Run the same exhaustive deterministic reference suite with profiling
+    # instrumentation enabled. This verifies instrumentation does not alter
+    # simulation results or the production arithmetic path.
+    add_executable(MicrostructureCoreProfileTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+    target_compile_definitions(MicrostructureCoreProfileTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_PROFILE
+    )
+    target_include_directories(MicrostructureCoreProfileTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_SOURCE_DIR}/tests/reference
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreProfileTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreProfileTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.ProfileDeterministicReference
+             COMMAND MicrostructureCoreProfileTests)
+
     # Compile the public header as C11, not C++, to enforce C ABI header
     # compatibility at build time.
     add_library(MicrostructureCoreCAbiHeaderCheck OBJECT
