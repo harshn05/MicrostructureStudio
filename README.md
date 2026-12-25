@@ -187,7 +187,7 @@ Build directories, `bin/`, `obj/`, PDB files, publish output and archives are ex
 
 - [ ] OpenMP acceleration and reproducible performance benchmarks.
 - [ ] Shape-harmonic / anisotropic growth models.
-- [ ] Grain statistics and data export.
+- [x] Grain statistics and data export.
 - [ ] Spatial acceleration for larger domains.
 - [ ] Move simulation work off the UI thread.
 - [ ] Optional VTK-based visualization and 3D extensions.
