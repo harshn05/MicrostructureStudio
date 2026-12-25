@@ -82,6 +82,8 @@ internal static class SimulationWorkerTests
             StepCount++;
         }
         public SimulationMetrics GetMetrics() => new(StepCount * 0.001, StepCount, 0);
+        public byte[] RenderRgba() => new byte[64 * 64 * 4];
+        public ulong[] GetGrainAreas() => [];
         public void Dispose()
         {
             DisposeThreadId = Environment.CurrentManagedThreadId;
