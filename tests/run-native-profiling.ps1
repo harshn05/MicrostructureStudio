@@ -68,3 +68,11 @@ Write-Host "Raw observations: $instrumentedRawCsv"
 if ($LASTEXITCODE -ne 0) {
     throw "Profiler failed with exit code $LASTEXITCODE"
 }
+
+$python = Get-Command python -ErrorAction Stop
+Write-Host "=== VALIDATING PAIRED RAW OBSERVATIONS ==="
+Invoke-Checked $python.Source @(
+    (Join-Path $PSScriptRoot "profiling\\ValidateNativeProfilingCsv.py"),
+    $baselineRawCsv,
+    $instrumentedRawCsv
+)
