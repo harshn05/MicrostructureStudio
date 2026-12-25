@@ -234,3 +234,28 @@ if(BUILD_TESTING)
     add_test(NAME MicrostructureCore.TilePruningSupport
              COMMAND MicrostructureCoreTilePruningSupportTests)
 endif()
+
+
+# Phase 2C: isolated tile-pruning prototype and exact-equivalence tests.
+# This executable links only the exhaustive reference solver and test support.
+# It is never linked into MicrostructureCore or the managed application.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreTilePruningPrototypeTests EXCLUDE_FROM_ALL
+        \${CMAKE_SOURCE_DIR}/tests/spatial/TilePruningPrototypeTests.cpp
+        \${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+    target_include_directories(MicrostructureCoreTilePruningPrototypeTests
+        PRIVATE
+            \${CMAKE_SOURCE_DIR}/tests/spatial
+            \${CMAKE_SOURCE_DIR}/tests/reference
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreTilePruningPrototypeTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreTilePruningPrototypeTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.TilePruningPrototype
+             COMMAND MicrostructureCoreTilePruningPrototypeTests)
+endif()
