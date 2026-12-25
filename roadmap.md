@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C conservative tile-pruning design is in progress; no production solver changes have been made.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use; the production solver remains unchanged. A new profile-driven assessment of the production row/chord growth path is planned.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -286,25 +286,40 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C — Conservative spatial acceleration
 
-**Status:** Design documented and test-only bound/summary validation implemented in draft [PR #27](https://github.com/harshn05/MicrostructureStudio/pull/27). No production solver changes have been made. See [conservative tile-pruning design](docs/phase-2c-conservative-tile-pruning-design.md).
+**Status:** Tile-pruning experiment completed and rejected for production use. The isolated prototype passed exact owner/arrival equivalence across 27 workload configurations, but every tested tile size was slower than the existing production row/chord solver. No tile-pruning code was integrated into the production solver. The design and benchmark evidence are retained in [the Phase 2C experiment record](docs/phase-2c-conservative-tile-pruning-design.md); see closed [PR #28](https://github.com/harshn05/MicrostructureStudio/pull/28).
 
-**Goal:** Reduce the number of grain/pixel candidate evaluations while preserving exact earliest-arrival ownership.
+**Decision:** Do not integrate the tested tile-summary/pruning approach. Revisit spatial acceleration only if new profiling identifies a concrete opportunity and a new design demonstrates benefit against the production row/chord implementation.
 
-### Candidate approaches
+## Phase 2C.1 — Production row/chord growth profiling
 
-- [x] Implement isolated tests for the discrete pixel-centre tile lower bound and lazy tile-summary invariants; production solver remains unchanged.
-- [ ] Review and accept the mathematical pruning condition.
-- [ ] Validate prototype owner/arrival equivalence against the exhaustive reference solver.
-- [ ] Benchmark tile sizes 8×8, 16×16 and 32×32 before any production integration.
-- [ ] Consider tile or spatial-bin indexing only if profiling shows a measured benefit.
+**Status:** Design in progress on branch `phase-2c/production-growth-profiling-design`. No production solver changes.
+
+**Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
+
+### Scope
+
+- [ ] Preserve the production solver algorithm, floating-point operation order, ownership comparisons and output.
+- [ ] Extend only the opt-in profiling executable and test-only instrumentation.
+- [ ] Separate coarse growth stages and candidate counts without placing a high-overhead timer around every pixel.
+- [ ] Use controlled kernel measurements where finer separation of arithmetic and memory costs is required.
+- [ ] Compare instrumented stage totals against uninstrumented wall-clock timings to quantify instrumentation overhead.
+- [ ] Retain the existing fixed-seed workloads, warmups, repetitions and machine/compiler metadata.
+
+### Non-goals
+
+- [ ] No tile pruning or spatial index.
+- [ ] No SIMD, OpenMP, multithreading or parallel ownership updates.
+- [ ] No changes to nucleation, growth physics, pixel-centre geometry, arrival-time calculations or tie semantics.
+- [ ] No production optimization in this milestone.
 
 ### Acceptance criteria
 
-- [ ] No grain capable of producing an earlier arrival is pruned.
-- [ ] Exact owner and arrival comparisons pass against the reference path.
-- [ ] Partition-independence tests continue to pass.
-- [ ] Memory overhead and update costs are benchmarked.
-- [ ] Approximate acceleration, if ever introduced, is explicitly separate and labelled.
+- [ ] Profiling results distinguish bounding-box setup, row/chord traversal and candidate processing costs at a defensible granularity.
+- [ ] Candidate counters reconcile with existing bounding-box, row-scan, annulus and ownership-update counts.
+- [ ] Instrumented and uninstrumented runs produce identical owner/arrival results for the same workloads.
+- [ ] Instrumentation overhead is reported and does not invalidate the conclusions.
+- [ ] Results identify a measured next target, or conclude that no further optimization is justified.
+- [ ] Production solver behaviour and normal shipped-library build remain unchanged.
 
 ## Phase 2D — Deterministic parallel execution
 
@@ -388,10 +403,10 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Exact spatial acceleration | Test-only validation in progress |
-| 13 | **2D** | Deterministic parallel execution | Planned |
-| 14 | **3A** | Alternative selectable growth physics | Planned |
-| 15 | **3B** | 3D feasibility and prototype | Planned |
+| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Design in progress |
+| 14 | **2D** | Deterministic parallel execution | Planned |
+| 15 | **3A** | Alternative selectable growth physics | Planned |
+| 16 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
@@ -410,6 +425,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete the Phase 2C conservative tile-pruning prototype design and validation.**
+**Complete Phase 2C.1 production row/chord growth profiling design and implementation.**
 
-P5.4 is merged. The current Phase 2C branch documents a sufficient tile-pruning condition, its proof, tile-summary invariants, floating-point and tie requirements, adversarial tests, and a staged experiment plan. Next: implement and test the pure tile-bound helper and independent tile-summary model first. Do not modify the production growth loop until those tests pass and the prototype's measured benefit is established.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The next step is to profile the existing row/chord path at a defensible granularity, quantify instrumentation overhead, and select any future optimization from measured evidence. Do not change the production solver during profiling.
