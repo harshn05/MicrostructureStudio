@@ -161,7 +161,7 @@ void run_case(int size, int grain_count, bool stochastic)
             std::cout << "run," << workload << "," << size << ","
                       << grain_count << "," << kSeed << "," << run << ","
                       << metric << "," << std::fixed << std::setprecision(6)
-                      << value << ",,,\\n";
+                      << value << ",,,\n";
         };
         emit_raw("step_total_ms", result.step_total_ms);
         emit_raw("steps_per_second", result.steps_per_second);
@@ -176,7 +176,7 @@ void run_case(int size, int grain_count, bool stochastic)
                   << grain_count << "," << kSeed << ",," << metric << ","
                   << std::fixed << std::setprecision(6)
                   << summary.median << "," << summary.minimum << ","
-                  << summary.maximum << "," << summary.mad << "\\n";
+                  << summary.maximum << "," << summary.mad << "\n";
     };
     emit_summary("step_total_ms", summarize(step_samples));
     emit_summary("steps_per_second", summarize(throughput_samples));
@@ -245,7 +245,7 @@ int main()
         std::cout << "metadata,delta_time," << kDeltaTime << "\n";
         std::cout << "metadata,render_warmup_iterations," << kRenderWarmupIterations << "\n";
         std::cout << "metadata,render_measured_iterations," << kRenderMeasuredIterations << "\n";
-        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,minimum,maximum,mad\\n";
+        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,minimum,maximum,mad\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
