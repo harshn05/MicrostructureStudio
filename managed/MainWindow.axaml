@@ -215,6 +215,32 @@
                             x:Name="ApplyButton"
                             Content="Apply parameters"/>
 
+                        <!-- Scientific Data Export -->
+                        <TextBlock
+                            Text="SCIENTIFIC DATA EXPORT"
+                            Classes="section"/>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Area histogram bins" FontSize="11"/>
+                                <TextBox x:Name="AreaHistogramBinsBox" Text="20"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="Radius histogram bins" FontSize="11"/>
+                                <TextBox x:Name="RadiusHistogramBinsBox" Text="20"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button
+                                x:Name="ExportGrainCsvButton"
+                                Content="Export grain CSV"/>
+                            <Button
+                                x:Name="ExportAnalysisJsonButton"
+                                Grid.Column="1"
+                                Content="Export analysis JSON"/>
+                        </Grid>
+
                         <!-- Playback -->
                         <TextBlock
                             Text="PLAYBACK"
