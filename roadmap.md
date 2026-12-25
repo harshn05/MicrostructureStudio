@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1C completed and merged.  
+**Status:** Phase 1D completed and merged.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -34,7 +34,7 @@ Phase 1C establishes this reproducibility target within a compatible build/runti
 
 ## Phase 1D — Performance reassessment after event-based growth
 
-**Status:** Implementation and local correctness verification complete; performance evidence recorded. PR #10 remains under review.  
+**Status:** Complete and merged in PR #10.  
 **Goal:** Quantify the performance cost of Phase 1C and recover performance without weakening deterministic results.
 
 ### Completed work
@@ -71,20 +71,22 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-**Next:** Review PR #10 and merge only after explicit approval. Phase 1E (native C ABI hardening) follows after Phase 1D is merged.
+**Next:** Continue Phase 1E exception-safety review, render/API contract tests and final verification on branch `phase-1e/native-c-abi-hardening`. See [Phase 1E design](docs/phase-1e-native-c-abi-design.md).
 ## Phase 1E — Native C ABI hardening
+
+**Status:** Audit/design complete; header, render-stride validation, initial API regression tests and production C ABI exception containment implemented on the feature branch. Initial local MSVC build and both registered CTest tests pass; final verification pending.
 
 **Goal:** Make the native library safer to call from C, C#, and other future front ends.
 
 ### Work
 
 - [ ] Review every exported function for null handles, invalid dimensions, invalid buffers and numeric edge cases.
-- [ ] Ensure no C++ exception can cross an `extern "C"` boundary.
-- [ ] Make the public header valid C11 as well as C++17, if this can be done without breaking the existing ABI.
+- [x] Add defensive exception containment to production `extern "C"` entry points.
+- [x] Make the public header valid C11 as well as C++17, if this can be done without breaking the existing ABI.
 - [ ] Document ownership and lifetime rules for simulation handles and output buffers.
-- [ ] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
-- [ ] Add C compilation smoke tests for the public header.
-- [ ] Add API tests for NaN, infinity, zero/negative timestep, null pointers, invalid dimensions and reset behaviour.
+- [x] Review integer widths and overflow behaviour for dimensions, pixel counts and nucleus counts.
+- [x] Strengthen the existing C compilation smoke test to reference every production declaration.
+- [x] Add initial API tests for NaN/infinity, zero/negative/oversized timestep, null pointers, invalid dimensions, render stride and reset behaviour.
 
 ### Acceptance criteria
 
@@ -279,6 +281,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Start Phase 1D: performance reassessment after event-based reproducibility.**
+**Complete Phase 1E: Native C ABI hardening.**
 
-Do not begin with an optimization guess. First run the existing benchmark suite on the current `main` baseline, preserve the CSV output and environment metadata, and compare it with the earlier Phase 0C baseline. Use the profile to choose the first optimization.
+Start with the API audit and compatibility contract in [the Phase 1E design](docs/phase-1e-native-c-abi-design.md). Preserve all existing exported signatures and scientific behaviour. Implement the header, exception-safety and input-validation changes in small, independently testable steps.

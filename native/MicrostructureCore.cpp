@@ -285,7 +285,9 @@ struct Sim
     // for regression tests only.
     void render_optimized(std::uint8_t* dst, int stride) const
     {
-        if (!dst || stride < w * 4)
+        if (!dst || stride < w * 4 ||
+            static_cast<std::size_t>(stride) >
+                std::numeric_limits<std::size_t>::max() / static_cast<std::size_t>(h))
             return;
 #ifdef MICROSTRUCTURECORE_PROFILE
         const auto renderStart = std::chrono::steady_clock::now();
@@ -460,16 +462,23 @@ void MS_CALL ms_set_parameters(MS_Simulation p, double rate, double minVelocity,
     if (!p)
         return;
 
-    auto& sim = *static_cast<Sim*>(p);
+    try
+    {
+        auto& sim = *static_cast<Sim*>(p);
 
-    if (std::isfinite(rate))
-        sim.rate = std::clamp(rate, 0.0, 0.001);
+        if (std::isfinite(rate))
+            sim.rate = std::clamp(rate, 0.0, 0.001);
 
-    if (std::isfinite(minVelocity))
-        sim.vmin = std::clamp(minVelocity, 0.1, 10000.0);
+        if (std::isfinite(minVelocity))
+            sim.vmin = std::clamp(minVelocity, 0.1, 10000.0);
 
-    if (std::isfinite(maxVelocity))
-        sim.vmax = std::clamp(maxVelocity, sim.vmin, 10000.0);
+        if (std::isfinite(maxVelocity))
+            sim.vmax = std::clamp(maxVelocity, sim.vmin, 10000.0);
+    }
+    catch (...)
+    {
+        // Keep the legacy void API failure-neutral and contain C++ exceptions.
+    }
 }
 
 void MS_CALL ms_step(MS_Simulation p, double dt)
@@ -490,8 +499,17 @@ void MS_CALL ms_step(MS_Simulation p, double dt)
 
 void MS_CALL ms_render_rgba(MS_Simulation p, std::uint8_t* dst, int stride)
 {
-    if (p)
+    if (!p)
+        return;
+
+    try
+    {
         static_cast<Sim*>(p)->render(dst, stride);
+    }
+    catch (...)
+    {
+        // Preserve the legacy no-op failure behaviour at the C ABI boundary.
+    }
 }
 
 int MS_CALL ms_get_nucleus_count(MS_Simulation p)
@@ -499,20 +517,47 @@ int MS_CALL ms_get_nucleus_count(MS_Simulation p)
     if (!p)
         return 0;
 
-    const auto count = static_cast<Sim*>(p)->grains.size();
-    if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
-        return std::numeric_limits<int>::max();
-    return static_cast<int>(count);
+    try
+    {
+        const auto count = static_cast<Sim*>(p)->grains.size();
+        if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+            return std::numeric_limits<int>::max();
+        return static_cast<int>(count);
+    }
+    catch (...)
+    {
+        return 0;
+    }
 }
 
 double MS_CALL ms_get_simulation_time(MS_Simulation p)
 {
-    return p ? static_cast<Sim*>(p)->t : 0.0;
+    if (!p)
+        return 0.0;
+
+    try
+    {
+        return static_cast<Sim*>(p)->t;
+    }
+    catch (...)
+    {
+        return 0.0;
+    }
 }
 
 double MS_CALL ms_get_coverage(MS_Simulation p)
 {
-    return p ? static_cast<Sim*>(p)->coverage() : 0.0;
+    if (!p)
+        return 0.0;
+
+    try
+    {
+        return static_cast<Sim*>(p)->coverage();
+    }
+    catch (...)
+    {
+        return 0.0;
+    }
 }
 
 
@@ -531,8 +576,15 @@ MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
     if (sim.grains.size() >= static_cast<std::size_t>(std::numeric_limits<int>::max()))
         return -1;
 
-    sim.grains.push_back({x, y, birth, velocity, 220, 220, 220});
-    return static_cast<int>(sim.grains.size() - 1);
+    try
+    {
+        sim.grains.push_back({x, y, birth, velocity, 220, 220, 220});
+        return static_cast<int>(sim.grains.size() - 1);
+    }
+    catch (...)
+    {
+        return -1;
+    }
 }
 
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation p, int x, int y)
