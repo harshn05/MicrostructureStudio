@@ -355,7 +355,7 @@ public partial class MainWindow : Window
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export per-grain scientific data",
-                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Configuration.Seed}-grains.csv",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-grains.csv",
                 DefaultExtension = "csv",
                 FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
             });
@@ -386,7 +386,7 @@ public partial class MainWindow : Window
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export scientific analysis",
-                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Configuration.Seed}-analysis.json",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-analysis.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [new FilePickerFileType("JSON analysis") { Patterns = ["*.json"] }]
             });
