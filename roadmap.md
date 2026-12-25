@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, and Phase 2A-1 through 2A-4 are implemented and merged. Phase 2B-1 available-area nucleation is also implemented, locally verified, and merged in PR #17. The next planned work is Phase 2B-2: responsive background simulation.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P3 are implemented and merged. The next planned milestone is Phase 2B-2 P4: export consistency and fault recovery.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -27,6 +27,8 @@ Completed foundations:
 - **Phase 2B-1:** Nucleation intensity based on currently available area, implemented through Poisson thinning and verified with native statistical tests and a live post-completion check.
 
 Phase 1C establishes this reproducibility target within a compatible build/runtime: identical seed, configuration and final accumulated simulation time produce the same event stream and microstructure, independent of timestep partitioning. Cross-compiler and cross-standard-library bitwise identity is not promised.
+
+The Phase 2B-2 background-simulation design and implementation status are tracked in [the dedicated design document](docs/phase-2b-2-background-simulation-design.md). P1, P2 and P3 have been merged through PRs #18, #19 and #20 respectively.
 
 ## Guiding scientific and engineering rules
 
@@ -175,24 +177,77 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** Planned; not yet implemented.
+**Status:** P1–P3 complete and merged. P4 is next; P5 follows after export/fault handling.
 
-### Work
+**Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
-- [ ] Define a single-owner threading contract for each native simulation handle.
-- [ ] Move stepping to a background worker without concurrent access to the same simulation state.
-- [ ] Define safe pause, resume, reset, resize, parameter-change and shutdown semantics.
-- [ ] Transfer completed frames to the UI through a bounded, explicit hand-off mechanism.
-- [ ] Avoid unbounded frame queues and stale-frame accumulation.
-- [ ] Add cancellation and exception propagation.
-- [ ] Measure UI responsiveness and simulation throughput separately.
+#### P1 — Worker ownership foundation
 
-### Acceptance criteria
+**Status:** Complete and merged in [PR #18](https://github.com/harshn05/MicrostructureStudio/pull/18).
 
-- [ ] No concurrent unsynchronized access to one native simulation.
-- [ ] UI remains responsive during large workloads.
-- [ ] Pause, reset, resize and close are safe during active computation.
-- [ ] Managed/native lifecycle tests pass under repeated start/stop operations.
+- [x] Introduce a dedicated simulation worker and injectable live-session abstraction.
+- [x] Move active native handle creation, stepping, parameter changes, reset, rendering, metrics/statistics reads, and destruction onto the worker owner thread.
+- [x] Serialize commands and acknowledge state-changing operations.
+- [x] Migrate MainWindow to worker-produced snapshots; retain replay in an isolated temporary session.
+- [x] Add managed worker tests for owner-thread access, pause behaviour, snapshot capture, fault propagation, and owner-thread disposal.
+
+#### P2 — Bounded frame publication
+
+**Status:** Complete and merged in [PR #19](https://github.com/harshn05/MicrostructureStudio/pull/19).
+
+- [x] Add a thread-safe capacity-one latest-snapshot mailbox.
+- [x] Replace an unconsumed UI snapshot with the newest snapshot without dropping simulation steps.
+- [x] Tag snapshots with session generation, dimensions, and RGBA stride.
+- [x] Reject stale-generation frames and validate dimensions, stride, and exact byte length before bitmap copy.
+- [x] Add managed tests for latest-frame replacement, mailbox reset, generation rejection, and malformed frame layouts.
+- [x] Verify UI responsiveness and repeated resolution changes locally.
+
+#### P3 — Worker lifecycle and resize transitions
+
+**Status:** Complete and merged in [PR #20](https://github.com/harshn05/MicrostructureStudio/pull/20).
+
+- [x] Add awaitable worker shutdown while retaining synchronous disposal for non-UI callers.
+- [x] Close command admission atomically during stopping/faulted transitions so commands cannot be stranded without a consumer.
+- [x] Await owner-thread native cleanup before window closure and before creating a replacement resized session.
+- [x] Test reset and parameter barriers queued behind an in-progress native step.
+- [x] Test stop during an in-progress native step and verify disposal on the owner thread.
+- [x] Stress repeated start/pause/resume/reset/stop/dispose cycles and verify exactly-once session disposal.
+- [x] Preserve pre-resize run state: a running simulation resumes automatically on the new resolution; a paused simulation remains paused. A completed or faulted prior session is replaced with a fresh paused run.
+- [x] Verify managed tests, Release application build, resize behaviour, viewport rendering, responsiveness, and shutdown locally.
+
+#### P4 — Export consistency and fault recovery
+
+**Status:** Next.
+
+- [ ] Audit run-record and scientific export capture as atomic worker-owned snapshots, including configuration, metrics, timestep history, and grain-area data.
+- [ ] Ensure asynchronous file pickers and disk writes do not hold up the worker command loop.
+- [ ] Define and test behaviour when export capture races with reset, parameter changes, resize, or shutdown.
+- [ ] Harden fault propagation from worker initialization, stepping, rendering, metrics/statistics capture, and disposal.
+- [ ] Define UI recovery semantics after a worker fault: visible error, disabled invalid operations, and a clear route to creating a fresh session.
+- [ ] Test native-session creation failure, render/metrics/export-capture failures, disposal failure, and commands submitted after worker termination.
+- [ ] Preserve replay and scientific export schemas and semantics unless an explicitly versioned change is designed.
+
+#### P5 — Responsiveness and throughput evidence
+
+**Status:** Planned after P4.
+
+- [ ] Add automated lifecycle stress tests with repeated start/pause/resume/reset/resize/stop sequences.
+- [ ] Measure UI dispatcher heartbeat latency during large workloads.
+- [ ] Measure native step time, render/snapshot time, worker iteration time, frame publication/replacement counts, UI frame-consumption duration, displayed-frame age, and simulation steps per second independently.
+- [ ] Compare multiple domain sizes and report machine, compiler, build mode, seed, and workload.
+- [ ] Establish a reproducible baseline before considering buffer pooling or other frame-copy optimizations.
+
+#### Phase 2B-2 acceptance criteria
+
+- [x] One worker owns each live native simulation handle; all calls and destruction occur on its owner thread.
+- [x] UI frame delivery is capacity-one and stale frames from retired generations are rejected.
+- [x] Pause, reset, parameter changes, resize replacement, and shutdown use serialized/awaited lifecycle operations.
+- [x] A running session resumes after resize; a paused session stays paused.
+- [ ] Export capture is demonstrably consistent across concurrent lifecycle transitions.
+- [ ] Fault recovery is fully tested across all worker failure points.
+- [ ] UI heartbeat and simulation throughput evidence are recorded for representative large workloads.
+
+**Constraints retained:** No OpenMP, no spatial/tile acceleration, no change to nucleation/growth/ownership physics, and no speculative frame-buffer pooling before measurement.
 
 ## Phase 2C — Conservative spatial acceleration
 
@@ -289,11 +344,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 3 | **1F** | Import, validate and replay run records | Complete |
 | 4 | **2A** | Grain statistics, histograms and scientific exports | Complete |
 | 5 | **2B-1** | Available-area nucleation | Complete |
-| 6 | **2B-2** | Responsive background simulation | Next |
-| 7 | **2C** | Exact spatial acceleration | Planned |
-| 8 | **2D** | Deterministic parallel execution | Planned |
-| 9 | **3A** | Alternative selectable growth physics | Planned |
-| 10 | **3B** | 3D feasibility and prototype | Planned |
+| 6 | **2B-2 P1–P3** | Worker ownership, bounded frames, lifecycle and resize transitions | Complete |
+| 7 | **2B-2 P4** | Export consistency and fault recovery | Next |
+| 8 | **2B-2 P5** | Responsiveness and throughput evidence | Planned |
+| 9 | **2C** | Exact spatial acceleration | Planned |
+| 10 | **2D** | Deterministic parallel execution | Planned |
+| 11 | **3A** | Alternative selectable growth physics | Planned |
+| 12 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
@@ -312,6 +369,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 design: background simulation and UI responsiveness.**
+**Phase 2B-2 P4: export consistency and fault recovery.**
 
-Before implementation, define native simulation-handle ownership, worker/UI communication, frame back-pressure, cancellation, and safe pause/reset/resize/shutdown behaviour. Keep this phase focused on responsiveness and lifecycle correctness; do not bundle spatial acceleration or parallel native ownership updates into it.
+Audit worker-owned export snapshots and failure handling across initialization, stepping, frame rendering, statistics capture, command submission, disposal, resize, and shutdown. Preserve the scientific model and existing run-record/export formats. P5 will then establish quantitative UI responsiveness and throughput baselines before any further optimization.
