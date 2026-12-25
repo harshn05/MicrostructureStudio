@@ -34,32 +34,44 @@ Phase 1C establishes this reproducibility target within a compatible build/runti
 
 ## Phase 1D — Performance reassessment after event-based growth
 
-**Priority:** Next  
+**Status:** Implementation and local correctness verification complete; performance evidence recorded. PR #10 remains under review.  
 **Goal:** Quantify the performance cost of Phase 1C and recover performance without weakening deterministic results.
 
-### Work
+### Completed work
 
-- [ ] Run the existing Phase 0C benchmark suite against the current Phase 1C implementation.
-- [ ] Capture a new post-Phase-1C baseline on the same machine, compiler and build configuration.
-- [ ] Compare simulation-step and rendering timings separately.
-- [ ] Profile the full-disk growth recalculation to identify dominant costs.
-- [ ] Add representative stochastic workloads, not only injected-grain workloads.
-- [ ] Optimize row scanning using conservative circle/row bounds to avoid testing square bounding-box corners.
-- [ ] Avoid unnecessary square roots and repeated calculations where mathematically safe.
-- [ ] Investigate spatial/tile candidate indexing only after profiling establishes that grain traversal is a dominant cost.
-- [ ] Retain a reference implementation or test oracle for numerical equivalence.
+- [x] Added representative seeded stochastic workloads alongside the injected-grain benchmark workloads (three resolutions and three expected nucleus counts).
+- [x] Captured benchmark and profiler CSV output with machine/compiler/build metadata and repeated-run statistics.
+- [x] Added conservative row-wise circle/chord bounds to avoid scanning square bounding-box corners.
+- [x] Preserved the exact pixel-centre distance test and earliest-arrival ownership comparison.
+- [x] Added a row-scan candidate counter to the profiler.
+- [x] Added deterministic reference-equivalence coverage for subpixel centres, domain edges, narrow radii, row tangencies and overlapping events.
+- [x] User-reported local MSVC build and CTest suites pass.
+
+### Observed performance evidence
+
+On the user's local MSVC 1952 / C++17 environment (16 hardware threads; 2 warmups; 7 measured runs), the row-wise scan reduced candidate pixels compared with the original rectangular bounding-box scan by approximately:
+
+| Workload | Bounding-box candidates | Row-scan candidates | Reduction |
+|---|---:|---:|---:|
+| 256², 64 injected grains | 122,274 | 100,490 | 17.8% |
+| 512², 256 injected grains | 491,884 | 403,548 | 18.0% |
+| 1024², 256 injected grains | 493,176 | 404,032 | 18.1% |
+| 1024², stochastic, expected 64 nuclei | 266,149 | 212,660 | 20.1% |
+
+For the 1024² stochastic expected-64 workload, the recorded growth-stage median changed from 1.019 ms in the earlier profile to 0.919 ms in the optimized profile (about 9.8%). Treat this timing as a local observation, not a universal speedup; the candidate-count reduction is the more direct algorithmic measure. Stochastic counts are Poisson outcomes, not forced counts (the fixed-seed expected-64 workload produced 54 nuclei).
 
 ### Acceptance criteria
 
-- [ ] Benchmark protocol and machine/compiler metadata are recorded.
-- [ ] Performance results include median and spread across repeated runs.
-- [ ] Optimized and reference paths produce identical nucleus counts, pixel owners, arrival values and RGBA output for deterministic test cases.
-- [ ] Coarse/fine timestep partition tests continue to pass.
-- [ ] No phantom nuclei are rejected or silently discarded.
-- [ ] Any performance regression or trade-off is documented rather than hidden.
+- [x] Benchmark protocol and machine/compiler metadata are recorded.
+- [x] Performance results include medians and spread across repeated runs.
+- [x] Reference-equivalence tests cover the row-scan bounds and preserve exact ownership decisions.
+- [x] Existing timestep-partition reproducibility tests continue to pass (per local CTest run).
+- [x] No phantom nuclei are rejected or silently discarded.
+- [x] Performance trade-offs and the limits of the timing comparison are documented.
 
-**Important:** Do not introduce OpenMP in this phase. First establish a correct, measured serial implementation.
+**Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
+**Next:** Review PR #10 and merge only after explicit approval. Phase 1E (native C ABI hardening) follows after Phase 1D is merged.
 ## Phase 1E — Native C ABI hardening
 
 **Goal:** Make the native library safer to call from C, C#, and other future front ends.

@@ -209,17 +209,44 @@ struct Sim
             const int y1 = std::min(h - 1, static_cast<int>(std::ceil(
                 std::min(2.0 * h, grain.y + outerRadius))));
 
+            const double radiusSquared = outerRadius * outerRadius;
+#ifdef MICROSTRUCTURECORE_PROFILE
+            if (x0 <= x1 && y0 <= y1)
+            {
+                profile.bounding_box_pixels +=
+                    static_cast<std::uint64_t>(x1 - x0 + 1) *
+                    static_cast<std::uint64_t>(y1 - y0 + 1);
+            }
+#endif
             for (int y = y0; y <= y1; ++y)
             {
-                for (int x = x0; x <= x1; ++x)
+                const double dy = static_cast<double>(y) + 0.5 - grain.y;
+                const double dySquared = dy * dy;
+                if (dySquared > radiusSquared)
+                    continue;
+
+                // Restrict this row to a conservative chord of the reached
+                // circle. Keep a one-pixel safety margin on both sides; the
+                // exact distance test below remains authoritative, so the
+                // bounds can only add candidates, never remove valid pixels.
+                const double halfWidth = std::sqrt(radiusSquared - dySquared);
+                const double left = grain.x - halfWidth - 0.5;
+                const double right = grain.x + halfWidth - 0.5;
+                const double boundedLeft = std::clamp(left, -1.0, static_cast<double>(w));
+                const double boundedRight = std::clamp(right, -1.0, static_cast<double>(w));
+                const int rowX0 = std::max(x0,
+                    std::max(0, static_cast<int>(std::floor(boundedLeft)) - 1));
+                const int rowX1 = std::min(x1,
+                    std::min(w - 1, static_cast<int>(std::ceil(boundedRight)) + 1));
+
+                for (int x = rowX0; x <= rowX1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
-                    ++profile.bounding_box_pixels;
+                    ++profile.row_scan_pixels;
 #endif
-                    const double dx = x + 0.5 - grain.x;
-                    const double dy = y + 0.5 - grain.y;
-                    const double distanceSquared = dx * dx + dy * dy;
-                    if (distanceSquared > outerRadius * outerRadius)
+                    const double dx = static_cast<double>(x) + 0.5 - grain.x;
+                    const double distanceSquared = dx * dx + dySquared;
+                    if (distanceSquared > radiusSquared)
                         continue;
 
 #ifdef MICROSTRUCTURECORE_PROFILE

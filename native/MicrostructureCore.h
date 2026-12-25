@@ -52,6 +52,7 @@ typedef struct MS_ProfileMetrics
     uint64_t growth_nanoseconds;
     uint64_t render_nanoseconds;
     uint64_t bounding_box_pixels;
+    uint64_t row_scan_pixels;
     uint64_t annulus_pixels;
     uint64_t ownership_updates;
     uint64_t render_edge_pixels;

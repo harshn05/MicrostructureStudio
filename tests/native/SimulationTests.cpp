@@ -191,6 +191,30 @@ void check_zero_rate_and_post_completion_clock()
     ms_destroy(sim);
 }
 
+void check_row_scan_bounds_match_reference()
+{
+    std::vector<reference::GrainEvent> events;
+    // Exercise sub-pixel centres, domain edges, narrow radii and scanline
+    // tangencies. The independent exhaustive oracle checks every pixel.
+    events.push_back({0.5, 0.5, 0.0, 0.2});
+    events.push_back({3.499999999, 2.5, 0.0, 1.0});
+    events.push_back({5.5, 2.500000001, 0.25, 1.5});
+    events.push_back({7.999, 5.999, 0.1, 2.0});
+    events.push_back({-0.25, 3.125, 0.0, 1.25});
+    events.push_back({9.25, 1.75, 0.35, 0.9});
+
+    for (int i = 0; i < 24; ++i)
+    {
+        const double x = std::fmod(0.375 + i * 1.731, 10.0);
+        const double y = std::fmod(0.625 + i * 2.117, 8.0);
+        const double birth = (i % 5) * 0.11;
+        const double velocity = 0.35 + (i % 7) * 0.29;
+        events.push_back({x, y, birth, velocity});
+    }
+
+    compare_case("conservative row-scan bounds", 10, 8, events, 2.25);
+}
+
 void check_late_arrival_does_not_replace_earlier_arrival()
 {
     MS_Simulation sim = ms_create(9, 5, 7);
@@ -291,6 +315,9 @@ int main()
     compare_case("domain edges and corners", 8, 7,
                  {{0.0, 0.0, 0.0, 1.0},
                   {7.999, 6.999, 0.1, 1.2}}, 4.0);
+
+    std::cerr << "[RUN] conservative row-scan bounds" << std::endl;
+    check_row_scan_bounds_match_reference();
 
     std::cerr << "[RUN] later fast grain replaces ownership" << std::endl;
     compare_case("later fast grain replaces ownership", 9, 5,
