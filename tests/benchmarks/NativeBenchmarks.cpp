@@ -138,12 +138,6 @@ RunResult run_once(int size, int grain_count, bool stochastic)
     }
 }
 
-void print_summary(const Summary& summary)
-{
-    std::cout << summary.median << "," << summary.minimum << ","
-              << summary.maximum << "," << summary.mad;
-}
-
 void run_case(int size, int grain_count, bool stochastic)
 {
     for (int i = 0; i < kWarmupRuns; ++i)
@@ -167,7 +161,7 @@ void run_case(int size, int grain_count, bool stochastic)
             std::cout << "run," << workload << "," << size << ","
                       << grain_count << "," << kSeed << "," << run << ","
                       << metric << "," << std::fixed << std::setprecision(6)
-                      << value << "\\n";
+                      << value << ",,,\\n";
         };
         emit_raw("step_total_ms", result.step_total_ms);
         emit_raw("steps_per_second", result.steps_per_second);
@@ -179,7 +173,7 @@ void run_case(int size, int grain_count, bool stochastic)
     const auto emit_summary = [&](const char* metric, const Summary& summary)
     {
         std::cout << "summary," << workload << "," << size << ","
-                  << grain_count << "," << kSeed << "," << metric << ","
+                  << grain_count << "," << kSeed << ",," << metric << ","
                   << std::fixed << std::setprecision(6)
                   << summary.median << "," << summary.minimum << ","
                   << summary.maximum << "," << summary.mad << "\\n";
@@ -251,7 +245,7 @@ int main()
         std::cout << "metadata,delta_time," << kDeltaTime << "\n";
         std::cout << "metadata,render_warmup_iterations," << kRenderWarmupIterations << "\n";
         std::cout << "metadata,render_measured_iterations," << kRenderMeasuredIterations << "\n";
-        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,median,minimum,maximum,mad\\n"
+        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,minimum,maximum,mad\\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
