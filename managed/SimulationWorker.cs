@@ -122,6 +122,17 @@ internal sealed class SimulationWorker : IDisposable
         worker.PublishSnapshot();
     });
 
+    internal Task ConfigureAndResetAsync(uint seed, double rate, double minimumVelocity, double maximumVelocity, RunConfiguration configuration) => Enqueue(worker =>
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        worker._session!.SetParameters(rate, minimumVelocity, maximumVelocity);
+        worker._session.Reset(seed);
+        worker._configuration = configuration;
+        worker._timeSteps.Clear();
+        worker._state = SimulationWorkerState.Paused;
+        worker.PublishSnapshot();
+    });
+
     internal Task SetParametersAsync(double rate, double minimumVelocity, double maximumVelocity) =>
         Enqueue(worker =>
         {
