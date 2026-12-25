@@ -36,7 +36,15 @@ internal sealed class UiResponsivenessMonitor
 
         _heartbeatIntervalTicks = checked((long)Math.Ceiling(
             heartbeatInterval.TotalSeconds * Stopwatch.Frequency));
-        _nextHeartbeatDue = Stopwatch.GetTimestamp() + _heartbeatIntervalTicks;
+        _nextHeartbeatDue = 0;
+    }
+
+    internal void StartHeartbeatSchedule(long timestamp)
+    {
+        if (timestamp <= 0)
+            throw new ArgumentOutOfRangeException(nameof(timestamp));
+
+        _nextHeartbeatDue = checked(timestamp + _heartbeatIntervalTicks);
     }
 
     internal UiResponsivenessDiagnostics Diagnostics => new(
@@ -59,10 +67,10 @@ internal sealed class UiResponsivenessMonitor
         _heartbeatDelayTotalMilliseconds += delay;
         _heartbeatDelayMaximumMilliseconds = Math.Max(_heartbeatDelayMaximumMilliseconds, delay);
 
-        // Advance from the scheduled due time, not callback completion, so timer drift
-        // does not conceal sustained dispatcher delay.
-        long intervalsLate = Math.Max(1, (timestamp - _nextHeartbeatDue) / _heartbeatIntervalTicks + 1);
-        _nextHeartbeatDue += intervalsLate * _heartbeatIntervalTicks;
+        // DispatcherTimer schedules its next interval from the current callback.
+        // Measure lateness against that cadence rather than a fixed wall-clock grid,
+        // which would report a permanent phase offset as delay on every tick.
+        _nextHeartbeatDue = checked(timestamp + _heartbeatIntervalTicks);
     }
 
     internal void RecordSnapshotApplied(long publicationTimestamp, double applicationMilliseconds, long applicationStarted)

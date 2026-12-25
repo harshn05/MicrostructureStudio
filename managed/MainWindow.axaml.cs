@@ -35,6 +35,12 @@ public partial class MainWindow : Window
     private bool _shutdownStarted;
     private bool _shutdownComplete;
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
+    private SimulationWorkerSnapshot? _latestWorkerSnapshot;
+    private ManagedBaselineStart? _managedBaselineStart;
+    private readonly DispatcherTimer _managedBaselineTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromSeconds(5)
+    };
     private static readonly TimeSpan UiHeartbeatInterval = TimeSpan.FromMilliseconds(100);
     private readonly UiResponsivenessMonitor _uiResponsiveness = new(UiHeartbeatInterval);
     private readonly DispatcherTimer _uiHeartbeatTimer = new(DispatcherPriority.Background)
@@ -44,10 +50,27 @@ public partial class MainWindow : Window
 
     internal UiResponsivenessDiagnostics UiDiagnostics => _uiResponsiveness.Diagnostics;
 
+    private sealed record ManagedBaselineStart(
+        DateTimeOffset StartedUtc,
+        long StartedTimestamp,
+        long Generation,
+        RunConfiguration Configuration,
+        int Width,
+        int Height,
+        uint Seed,
+        double Rate,
+        double MinimumVelocity,
+        double MaximumVelocity,
+        string SourceRevision,
+        SimulationWorkerDiagnostics Worker,
+        SnapshotMailboxDiagnostics Mailbox,
+        UiResponsivenessDiagnostics Ui);
+
     public MainWindow()
     {
         InitializeComponent();
         _uiHeartbeatTimer.Tick += (_, _) => _uiResponsiveness.RecordHeartbeat(System.Diagnostics.Stopwatch.GetTimestamp());
+        _managedBaselineTimer.Tick += async (_, _) => await FinishManagedBaselineCaptureAsync();
         Closing += (_, e) =>
         {
             if (_shutdownComplete)
@@ -75,6 +98,7 @@ public partial class MainWindow : Window
         _currentMaximumVelocity = 65;
 
         ApplyButton.Click += async (_, _) => await ApplyParametersAsync();
+        CaptureBaselineButton.Click += (_, _) => StartManagedBaselineCapture();
         ApplyDimensionsButton.Click += async (_, _) => await ApplyDimensionsAsync();
         StartButton.Click += async (_, _) => await ToggleRunningAsync();
         ResetButton.Click += async (_, _) => await ResetSimulationAsync();
@@ -88,6 +112,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Could not create the native simulation.");
 
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+        _uiResponsiveness.StartHeartbeatSchedule(System.Diagnostics.Stopwatch.GetTimestamp());
         _uiHeartbeatTimer.Start();
     }
 
@@ -201,6 +226,7 @@ public partial class MainWindow : Window
 
     private void QueueSnapshot(SimulationWorkerSnapshot snapshot)
     {
+        Volatile.Write(ref _latestWorkerSnapshot, snapshot);
         if (_isClosing)
             return;
 
@@ -288,6 +314,120 @@ public partial class MainWindow : Window
 
         double applicationMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(applicationStarted).TotalMilliseconds;
         _uiResponsiveness.RecordSnapshotApplied(snapshot.PublishedTimestamp, applicationMilliseconds, applicationStarted);
+    }
+
+    private void StartManagedBaselineCapture()
+    {
+        if (_managedBaselineStart is not null)
+        {
+            StatusText.Text = "A managed baseline capture is already running.";
+            return;
+        }
+
+        SimulationWorkerSnapshot? snapshot = Volatile.Read(ref _latestWorkerSnapshot);
+        if (_worker is null || _worker.State != SimulationWorkerState.Running ||
+            snapshot?.Diagnostics is null || snapshot.Generation != Volatile.Read(ref _sessionGeneration))
+        {
+            StatusText.Text = "Start the simulation and wait for its first worker snapshot before capturing a baseline.";
+            return;
+        }
+
+        _managedBaselineStart = new ManagedBaselineStart(
+            DateTimeOffset.UtcNow,
+            System.Diagnostics.Stopwatch.GetTimestamp(),
+            snapshot.Generation,
+            snapshot.Configuration,
+            _simulationWidth,
+            _simulationHeight,
+            snapshot.Configuration.Seed,
+            snapshot.Configuration.NucleationRate,
+            snapshot.Configuration.MinimumVelocity,
+            snapshot.Configuration.MaximumVelocity,
+            GetSourceRevision(),
+            snapshot.Diagnostics,
+            _snapshotMailbox.Diagnostics,
+            _uiResponsiveness.Diagnostics);
+        CaptureBaselineButton.IsEnabled = false;
+        _managedBaselineTimer.Start();
+        StatusText.Text = "Capturing managed worker and UI baseline for 5 seconds. Keep the simulation running.";
+    }
+
+    private async Task FinishManagedBaselineCaptureAsync()
+    {
+        _managedBaselineTimer.Stop();
+        ManagedBaselineStart? start = _managedBaselineStart;
+        _managedBaselineStart = null;
+        CaptureBaselineButton.IsEnabled = true;
+        if (start is null)
+            return;
+
+        SimulationWorkerSnapshot? snapshot = Volatile.Read(ref _latestWorkerSnapshot);
+        if (snapshot?.Diagnostics is null ||
+            snapshot.Generation != start.Generation ||
+            snapshot.Generation != Volatile.Read(ref _sessionGeneration) ||
+            snapshot.Configuration != start.Configuration ||
+            snapshot.State is not (SimulationWorkerState.Running or SimulationWorkerState.Completed))
+        {
+            StatusText.Text = "Baseline capture cancelled: the session/configuration changed or the worker was paused/stopped before the observation window ended.";
+            return;
+        }
+
+        var observation = new ManagedWorkloadObservation(
+            start.StartedUtc,
+            DateTimeOffset.UtcNow,
+            start.StartedTimestamp,
+            System.Diagnostics.Stopwatch.GetTimestamp(),
+            start.Width,
+            start.Height,
+            start.Seed,
+            start.Rate,
+            start.MinimumVelocity,
+            start.MaximumVelocity,
+            start.SourceRevision,
+            start.Worker,
+            snapshot.Diagnostics,
+            start.Mailbox,
+            _snapshotMailbox.Diagnostics,
+            start.Ui,
+            _uiResponsiveness.Diagnostics);
+
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Save managed workload baseline",
+                SuggestedFileName = $"MicrostructureStudio-managed-baseline-{start.Width}x{start.Height}.csv",
+                DefaultExtension = "csv",
+                FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
+            });
+            if (file is null)
+            {
+                StatusText.Text = "Managed baseline captured but not saved.";
+                return;
+            }
+
+            await using Stream stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            await writer.WriteAsync(observation.ToCsv());
+            StatusText.Text = "Managed worker/UI baseline exported. Worker throughput and UI presentation rate are separate.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Managed baseline export failed: {ex.Message}";
+        }
+    }
+
+    private static string GetSourceRevision()
+    {
+        string? version = typeof(MainWindow).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .Cast<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion;
+        if (string.IsNullOrWhiteSpace(version))
+            return "unavailable";
+
+        int separator = version.IndexOf('+');
+        return separator >= 0 ? version[(separator + 1)..] : version;
     }
 
     private async Task ApplyDimensionsAsync()
@@ -681,6 +821,8 @@ public partial class MainWindow : Window
     private async Task CloseAfterWorkerStopsAsync()
     {
         _isClosing = true;
+        _managedBaselineTimer.Stop();
+        _managedBaselineStart = null;
         _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
         try
         {

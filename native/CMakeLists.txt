@@ -112,10 +112,23 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/tests/benchmarks/NativeBenchmarks.cpp
     )
 
+    execute_process(
+        COMMAND git rev-parse --short=12 HEAD
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE MICROSTRUCTURECORE_SOURCE_REVISION
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if(NOT MICROSTRUCTURECORE_SOURCE_REVISION)
+        set(MICROSTRUCTURECORE_SOURCE_REVISION "unavailable")
+    endif()
+
     target_compile_definitions(MicrostructureCoreBenchmarks
         PRIVATE
             MICROSTRUCTURECORE_EXPORTS
             MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_BUILD_CONFIG="$<CONFIG>"
+            MICROSTRUCTURECORE_SOURCE_REVISION="${MICROSTRUCTURECORE_SOURCE_REVISION}"
     )
 
     target_include_directories(MicrostructureCoreBenchmarks

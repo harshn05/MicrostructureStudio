@@ -262,6 +262,15 @@
 
                         </Grid>
 
+                        <!-- Opt-in P5.4 workload measurement -->
+                        <TextBlock
+                            Text="PERFORMANCE BASELINE"
+                            Classes="section"/>
+
+                        <Button
+                            x:Name="CaptureBaselineButton"
+                            Content="Capture 5-second baseline"/>
+
                         <!-- Model Description -->
                         <TextBlock
                             Text="MODEL"
