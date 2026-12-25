@@ -162,28 +162,33 @@ void run_case(int size, int grain_count, bool stochastic)
         coverage_samples.push_back(result.coverage);
         nucleus_samples.push_back(static_cast<double>(result.nucleus_count));
 
-        std::cout << "run," << workload << "," << size << ","
-                  << grain_count << "," << kSeed << "," << run << ","
-                  << kStepsPerRun << "," << std::fixed << std::setprecision(6)
-                  << kDeltaTime << "," << result.step_total_ms << ","
-                  << result.steps_per_second << "," << result.render_ms << ","
-                  << result.coverage << "," << result.nucleus_count << "\n";
+        const auto emit_raw = [&](const char* metric, double value)
+        {
+            std::cout << "run," << workload << "," << size << ","
+                      << grain_count << "," << kSeed << "," << run << ","
+                      << metric << "," << std::fixed << std::setprecision(6)
+                      << value << "\\n";
+        };
+        emit_raw("step_total_ms", result.step_total_ms);
+        emit_raw("steps_per_second", result.steps_per_second);
+        emit_raw("render_ms", result.render_ms);
+        emit_raw("coverage", result.coverage);
+        emit_raw("nucleus_count", static_cast<double>(result.nucleus_count));
     }
 
-    std::cout << "summary," << workload << "," << size << ","
-              << grain_count << "," << kSeed << "," << kMeasuredRuns << ","
-              << kStepsPerRun << "," << std::fixed << std::setprecision(6)
-              << kDeltaTime << ",";
-    print_summary(summarize(step_samples));
-    std::cout << ",";
-    print_summary(summarize(throughput_samples));
-    std::cout << ",";
-    print_summary(summarize(render_samples));
-    std::cout << ",";
-    print_summary(summarize(coverage_samples));
-    std::cout << ",";
-    print_summary(summarize(nucleus_samples));
-    std::cout << "\n";
+    const auto emit_summary = [&](const char* metric, const Summary& summary)
+    {
+        std::cout << "summary," << workload << "," << size << ","
+                  << grain_count << "," << kSeed << "," << metric << ","
+                  << std::fixed << std::setprecision(6)
+                  << summary.median << "," << summary.minimum << ","
+                  << summary.maximum << "," << summary.mad << "\\n";
+    };
+    emit_summary("step_total_ms", summarize(step_samples));
+    emit_summary("steps_per_second", summarize(throughput_samples));
+    emit_summary("render_ms", summarize(render_samples));
+    emit_summary("coverage", summarize(coverage_samples));
+    emit_summary("nucleus_count", summarize(nucleus_samples));
 }
 }
 
@@ -246,12 +251,7 @@ int main()
         std::cout << "metadata,delta_time," << kDeltaTime << "\n";
         std::cout << "metadata,render_warmup_iterations," << kRenderWarmupIterations << "\n";
         std::cout << "metadata,render_measured_iterations," << kRenderMeasuredIterations << "\n";
-        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,steps,delta_time,"
-                     "step_total_median_ms,step_total_min_ms,step_total_max_ms,step_total_mad_ms,"
-                     "steps_per_second_median,steps_per_second_min,steps_per_second_max,steps_per_second_mad,"
-                     "render_ms_median,render_ms_min,render_ms_max,render_ms_mad,"
-                     "coverage_median,coverage_min,coverage_max,coverage_mad,"
-                     "nucleus_count_median,nucleus_count_min,nucleus_count_max,nucleus_count_mad\n";
+        std::cout << "record_type,workload,size,grains_or_expected_nuclei,seed,run_index,metric,value,median,minimum,maximum,mad\\n"
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
