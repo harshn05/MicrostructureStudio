@@ -112,6 +112,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Could not create the native simulation.");
 
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+        _uiResponsiveness.StartHeartbeatSchedule(System.Diagnostics.Stopwatch.GetTimestamp());
         _uiHeartbeatTimer.Start();
     }
 
