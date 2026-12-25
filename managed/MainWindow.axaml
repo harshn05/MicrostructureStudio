@@ -191,7 +191,7 @@
                             Classes="section"/>
 
                         <TextBlock
-                            Text="Nucleation rate (nuclei/pixel/s)"/>
+                            Text="Nucleation rate (nuclei/pixel²/s)"/>
 
                         <TextBox
                             x:Name="RateBox"
