@@ -7,6 +7,10 @@ namespace MicrostructureStudio;
 internal readonly record struct SimulationMetrics(double SimulationTime, int NucleusCount, double Coverage);
 
 internal sealed record SimulationWorkerSnapshot(
+    long Generation,
+    int Width,
+    int Height,
+    int Stride,
     long Sequence,
     SimulationWorkerState State,
     SimulationMetrics Metrics,
@@ -54,6 +58,7 @@ internal sealed class SimulationWorker : IDisposable
     private readonly ILiveSimulationSessionFactory _factory;
     private readonly int _width;
     private readonly int _height;
+    private readonly long _generation;
     private readonly List<double> _timeSteps = [];
     private ILiveSimulationSession? _session;
     private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
@@ -69,7 +74,8 @@ internal sealed class SimulationWorker : IDisposable
         uint seed,
         double nucleationRate,
         double minimumVelocity,
-        double maximumVelocity)
+        double maximumVelocity,
+        long generation)
     {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         if (width <= 0 || height <= 0)
@@ -77,6 +83,7 @@ internal sealed class SimulationWorker : IDisposable
 
         _width = width;
         _height = height;
+        _generation = generation;
         _thread = new Thread(() => Run(seed, nucleationRate, minimumVelocity, maximumVelocity))
         {
             IsBackground = true,
@@ -209,6 +216,7 @@ internal sealed class SimulationWorker : IDisposable
         catch (Exception ex)
         {
             snapshot = new SimulationWorkerSnapshot(
+                _generation, _width, _height, checked(_width * 4),
                 Interlocked.Increment(ref _sequence), _state,
                 metrics ?? default, Array.AsReadOnly(_timeSteps.ToArray()),
                 [], null, error ?? ex);
@@ -232,6 +240,10 @@ internal sealed class SimulationWorker : IDisposable
         byte[] frame = _session?.RenderRgba() ?? [];
         ulong[]? areas = includeGrainAreas ? _session?.GetGrainAreas() ?? [] : null;
         return new SimulationWorkerSnapshot(
+            _generation,
+            _width,
+            _height,
+            checked(_width * 4),
             Interlocked.Increment(ref _sequence),
             _state,
             metrics.Value,
