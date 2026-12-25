@@ -635,7 +635,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _isClosing = true;
-        Interlocked.Exchange(ref _pendingSnapshot, null);
+        _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
 
         if (_worker is not null)
         {
