@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 and P5.2 are complete and merged. P5.3 UI responsiveness instrumentation is complete and merged in PR #24; P5.4 reproducible workload baselines remain.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 and P5.2 are complete and merged. P5.3 UI responsiveness instrumentation is complete and merged in PR #24. P5.4 reproducible workload baselines are implemented and locally verified in draft PR #25; awaiting review and merge.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -178,7 +178,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P5.3 complete and merged. P5.4 remains.
+**Status:** P1–P5.3 complete and merged. P5.4 implementation and local verification complete in draft PR #25; awaiting review and merge.
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -262,13 +262,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.4 — Reproducible workload baseline
 
-**Status:** Native and managed baseline capture implemented; first managed capture collected. Heartbeat epoch correction awaits local test/build verification. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
+**Status:** Implementation and local verification complete in draft [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25); awaiting review and merge. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
 
 - [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
 - [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
 - [x] Add an opt-in 5-second production-worker/Avalonia observation capture; report worker throughput separately from UI presentation rate and mailbox replacement.
 - [x] Capture P5.3 snapshot age and application duration for actual Avalonia UI runs.
-- [x] Anchor heartbeat delay measurement to the actual dispatcher timer start; deterministic due-time tests added (local verification pending).
+- [x] Anchor heartbeat delay measurement to the actual dispatcher timer start; deterministic tests cover on-time, late, and callback-relative scheduling. User-confirmed managed suite passes.
 - [x] Record native machine/compiler/build metadata and managed OS/architecture/runtime/build/source-revision metadata where available.
 
 #### Phase 2B-2 acceptance criteria
@@ -280,7 +280,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Export capture is demonstrably consistent across queued reset and parameter transitions; resize/shutdown command rejection is governed by worker lifecycle admission.
 - [x] Fault recovery is tested for initialization, stepping, rendering/snapshot capture, and disposal.
 - [x] Repeated lifecycle stress coverage completes 25 cycles with command completion, exactly-once owner-thread disposal, and safe worker replacement; all managed tests pass locally.
-- [ ] UI heartbeat and simulation throughput evidence are recorded for representative large workloads.
+- [x] Fresh 800×600 production capture after the heartbeat correction: 5.016 s, 101 worker steps (20.13 steps/s), 101 UI snapshots (20.13 snapshots/s), zero mailbox replacements, zero stale rejections, 4.81 ms average heartbeat delay, 0.481 ms average snapshot application, and 0.149 ms average snapshot age. These are machine-specific observations, not performance guarantees.
 
 **Constraints retained:** No OpenMP, no spatial/tile acceleration, no change to nucleation/growth/ownership physics, and no speculative frame-buffer pooling before measurement.
 
@@ -384,7 +384,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 8 | **2B-2 P5.1** | Repeated worker lifecycle stress coverage | Complete |
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
-| 11 | **2B-2 P5.4** | Reproducible workload baseline | In progress |
+| 11 | **2B-2 P5.4** | Reproducible workload baseline | Verified in PR #25, awaiting merge |
 | 12 | **2C** | Exact spatial acceleration | Planned |
 | 13 | **2D** | Deterministic parallel execution | Planned |
 | 14 | **3A** | Alternative selectable growth physics | Planned |
@@ -407,6 +407,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P5.4: reproducible workload baseline.**
+**Review and merge Phase 2B-2 P5.4 in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25).**
 
-P5.3 instrumentation is complete and merged. P5.4 protocol is documented; implementation extends the existing native benchmark and adds a controlled production-worker/UI observation path. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
+P5.4 implementation, native benchmark validation, managed correctness tests, Release build, and a fresh production-worker/UI capture are complete. After P5.4 is merged, the next planned milestone is Phase 2C design: conservative spatial acceleration, beginning with a correctness-preserving proposal and baseline-driven scope. Do not begin optimization before the design and equivalence strategy are reviewed.
