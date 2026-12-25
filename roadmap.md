@@ -262,9 +262,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.4 — Reproducible workload baseline
 
-- [ ] Compare representative domain sizes and report machine, compiler, build mode, seed, parameters, and workload.
-- [ ] Report steps per second independently of UI refresh rate and snapshot replacement.
-- [ ] Record repeated-run medians and spread before considering buffer pooling or other optimizations.
+**Status:** Design documented; implementation in progress. See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
+
+- [ ] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
+- [ ] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
+- [ ] Measure production worker throughput separately from UI presentation rate and mailbox replacement.
+- [ ] Capture P5.3 heartbeat delay, snapshot age and application duration for actual Avalonia UI runs.
+- [ ] Record machine, compiler, native/managed build, runtime and source revision metadata.
 
 #### Phase 2B-2 acceptance criteria
 
@@ -404,4 +408,4 @@ A phase is complete only when:
 
 **Phase 2B-2 P5.4: reproducible workload baseline.**
 
-P5.3 instrumentation is complete and merged. Next, collect reproducible workload measurements across representative domain sizes. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
+P5.3 instrumentation is complete and merged. P5.4 protocol is documented; implementation extends the existing native benchmark and adds a controlled production-worker/UI observation path. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
