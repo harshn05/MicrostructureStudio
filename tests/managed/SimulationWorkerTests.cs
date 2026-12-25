@@ -22,6 +22,15 @@ internal static class SimulationWorkerTests
                 worker.State == SimulationWorkerState.Paused && factory.Session.StepCount == countAtPause, ref failures);
             Check("snapshot preserves accepted timestep history",
                 paused.TimeSteps.Count == countAtPause, ref failures);
+            SimulationWorkerSnapshot rendered = worker.CaptureSnapshotAsync(includeGrainAreas: true).GetAwaiter().GetResult();
+            Check("render snapshot has expected RGBA dimensions",
+                rendered.RgbaFrame.Length == 64 * 64 * 4, ref failures);
+            Check("render snapshot is captured on owner thread",
+                factory.Session.RenderThreadId == factory.SessionThreadId, ref failures);
+            Check("grain statistics snapshot is captured on owner thread",
+                factory.Session.GrainAreasThreadId == factory.SessionThreadId &&
+                rendered.GrainAreas is { Length: 0 }, ref failures);
+
             worker.ResetAsync(18).GetAwaiter().GetResult();
             Check("reset is serialized on owner thread",
                 factory.Session.LastResetThreadId == factory.SessionThreadId, ref failures);
@@ -69,8 +78,11 @@ internal static class SimulationWorkerTests
     private sealed class FakeSession(bool throwOnStep) : ILiveSimulationSession
     {
         internal int OwnerThreadId { get; } = Environment.CurrentManagedThreadId;
-        internal int StepCount { get; private set; }
+        private int _stepCount;
+        internal int StepCount => Volatile.Read(ref _stepCount);
         internal int LastResetThreadId { get; private set; }
+        internal int RenderThreadId { get; private set; }
+        internal int GrainAreasThreadId { get; private set; }
         internal int DisposeThreadId { get; private set; }
         internal bool Disposed { get; private set; }
 
