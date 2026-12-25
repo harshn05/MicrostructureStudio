@@ -37,7 +37,7 @@ UTF-8 CSV, invariant-culture numeric formatting, RFC 4180 field escaping, CRLF r
 11. `DomainWidthPixels`
 12. `DomainHeightPixels`
 13. `Seed`
-14. `NucleationRateNucleiPerPixelSecond`
+14. `NucleationRateNucleiPerPixelSquaredSecond`
 15. `MinimumVelocityPixelsPerSecond`
 16. `MaximumVelocityPixelsPerSecond`
 
