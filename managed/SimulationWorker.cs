@@ -117,9 +117,13 @@ internal sealed class SimulationWorker : IDisposable
         worker.PublishSnapshot();
     });
 
-    internal Task ResetAsync(uint seed) => Enqueue(worker =>
+    internal Task ResetAsync(uint seed) => ResetAsync(seed, _configuration with { Seed = seed, CreatedUtc = DateTimeOffset.UtcNow });
+
+    internal Task ResetAsync(uint seed, RunConfiguration configuration) => Enqueue(worker =>
     {
+        ArgumentNullException.ThrowIfNull(configuration);
         worker._session!.Reset(seed);
+        worker._configuration = configuration;
         worker._timeSteps.Clear();
         worker._state = SimulationWorkerState.Paused;
         worker.PublishSnapshot();
