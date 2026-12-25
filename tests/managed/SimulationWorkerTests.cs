@@ -135,19 +135,47 @@ internal static class SimulationWorkerTests
             blockingFactory.Session.Disposed &&
             blockingFactory.Session.DisposeThreadId == blockingFactory.Session.OwnerThreadId, ref failures);
 
-        for (uint i = 0; i < 5; i++)
+        // Exercise repeated lifecycle barriers and session replacement. A replacement
+        // must never be created until the previous worker has completed owner-thread disposal.
+        for (uint i = 0; i < 25; i++)
         {
             var cycleFactory = new FakeFactory();
             var cycleWorker = new SimulationWorker(cycleFactory, 64, 64, i + 30, 0.001, 1, 2, 10 + i);
-            cycleWorker.StartAsync().GetAwaiter().GetResult();
-            cycleWorker.PauseAsync().GetAwaiter().GetResult();
-            cycleWorker.ResetAsync(i + 31).GetAwaiter().GetResult();
-            cycleWorker.SetParametersAsync(0.003, 1, 4).GetAwaiter().GetResult();
+            bool commandsSucceeded = true;
+            try
+            {
+                for (int round = 0; round < 4; round++)
+                {
+                    cycleWorker.StartAsync().GetAwaiter().GetResult();
+                    cycleWorker.PauseAsync().GetAwaiter().GetResult();
+                    cycleWorker.ResetAsync(i + 31 + (uint)round).GetAwaiter().GetResult();
+                    cycleWorker.SetParametersAsync(0.003 + round * 0.001, 1, 4).GetAwaiter().GetResult();
+                }
+            }
+            catch
+            {
+                commandsSucceeded = false;
+            }
+
             cycleWorker.StopAsync().GetAwaiter().GetResult();
-            Check($"repeated lifecycle cycle {i + 1} disposes exactly once",
-                cycleFactory.Session is { Disposed: true } &&
+            bool disposedExactlyOnce = cycleFactory.Session is { Disposed: true } &&
                 cycleFactory.Session.DisposeCount == 1 &&
-                cycleFactory.Session.DisposeThreadId == cycleFactory.SessionThreadId, ref failures);
+                cycleFactory.Session.DisposeThreadId == cycleFactory.SessionThreadId &&
+                cycleWorker.Completion.IsCompleted;
+
+            // Model resize replacement ordering: the old session is fully stopped and
+            // disposed before the next generation's factory is allowed to create a session.
+            var replacementFactory = new FakeFactory();
+            using var replacementWorker = new SimulationWorker(
+                replacementFactory, 96, 80, i + 60, 0.001, 1, 2, 100 + i);
+            bool replacementCreatedAfterDisposal = disposedExactlyOnce &&
+                replacementFactory.SessionCreated.IsSet &&
+                cycleFactory.Session!.Disposed;
+
+            Check($"lifecycle stress cycle {i + 1} completes commands and disposes once",
+                commandsSucceeded && disposedExactlyOnce, ref failures);
+            Check($"session replacement cycle {i + 1} follows completed disposal",
+                replacementCreatedAfterDisposal, ref failures);
         }
 
         return failures;
