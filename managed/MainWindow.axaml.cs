@@ -415,6 +415,14 @@ public partial class MainWindow : Window
         {
             _currentSeed = seed;
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+            if (_worker.State is SimulationWorkerState.Faulted or SimulationWorkerState.Stopped)
+            {
+                await StopCurrentWorkerAsync();
+                if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
+                    throw new InvalidOperationException("Could not create a replacement simulation session.");
+                StatusText.Text = $"Recovered with a fresh paused session | Seed: {_currentSeed}";
+                return;
+            }
             await _worker.ResetAsync(_currentSeed, CreateRunConfiguration());
             StatusText.Text = $"Reset | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
         }
