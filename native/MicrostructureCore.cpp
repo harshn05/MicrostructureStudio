@@ -462,16 +462,23 @@ void MS_CALL ms_set_parameters(MS_Simulation p, double rate, double minVelocity,
     if (!p)
         return;
 
-    auto& sim = *static_cast<Sim*>(p);
+    try
+    {
+        auto& sim = *static_cast<Sim*>(p);
 
-    if (std::isfinite(rate))
-        sim.rate = std::clamp(rate, 0.0, 0.001);
+        if (std::isfinite(rate))
+            sim.rate = std::clamp(rate, 0.0, 0.001);
 
-    if (std::isfinite(minVelocity))
-        sim.vmin = std::clamp(minVelocity, 0.1, 10000.0);
+        if (std::isfinite(minVelocity))
+            sim.vmin = std::clamp(minVelocity, 0.1, 10000.0);
 
-    if (std::isfinite(maxVelocity))
-        sim.vmax = std::clamp(maxVelocity, sim.vmin, 10000.0);
+        if (std::isfinite(maxVelocity))
+            sim.vmax = std::clamp(maxVelocity, sim.vmin, 10000.0);
+    }
+    catch (...)
+    {
+        // Keep the legacy void API failure-neutral and contain C++ exceptions.
+    }
 }
 
 void MS_CALL ms_step(MS_Simulation p, double dt)
@@ -492,8 +499,17 @@ void MS_CALL ms_step(MS_Simulation p, double dt)
 
 void MS_CALL ms_render_rgba(MS_Simulation p, std::uint8_t* dst, int stride)
 {
-    if (p)
+    if (!p)
+        return;
+
+    try
+    {
         static_cast<Sim*>(p)->render(dst, stride);
+    }
+    catch (...)
+    {
+        // Preserve the legacy no-op failure behaviour at the C ABI boundary.
+    }
 }
 
 int MS_CALL ms_get_nucleus_count(MS_Simulation p)
@@ -501,20 +517,47 @@ int MS_CALL ms_get_nucleus_count(MS_Simulation p)
     if (!p)
         return 0;
 
-    const auto count = static_cast<Sim*>(p)->grains.size();
-    if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
-        return std::numeric_limits<int>::max();
-    return static_cast<int>(count);
+    try
+    {
+        const auto count = static_cast<Sim*>(p)->grains.size();
+        if (count > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+            return std::numeric_limits<int>::max();
+        return static_cast<int>(count);
+    }
+    catch (...)
+    {
+        return 0;
+    }
 }
 
 double MS_CALL ms_get_simulation_time(MS_Simulation p)
 {
-    return p ? static_cast<Sim*>(p)->t : 0.0;
+    if (!p)
+        return 0.0;
+
+    try
+    {
+        return static_cast<Sim*>(p)->t;
+    }
+    catch (...)
+    {
+        return 0.0;
+    }
 }
 
 double MS_CALL ms_get_coverage(MS_Simulation p)
 {
-    return p ? static_cast<Sim*>(p)->coverage() : 0.0;
+    if (!p)
+        return 0.0;
+
+    try
+    {
+        return static_cast<Sim*>(p)->coverage();
+    }
+    catch (...)
+    {
+        return 0.0;
+    }
 }
 
 
