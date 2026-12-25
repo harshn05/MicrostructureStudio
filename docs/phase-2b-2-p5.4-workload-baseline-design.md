@@ -1,6 +1,6 @@
 # Phase 2B-2 P5.4 — Reproducible workload baseline
 
-**Status:** Design baseline; implementation follows review  
+**Status:** Implementation in PR #25; native and first managed capture evidence collected, heartbeat timing correction pending local verification  
 **Branch:** `phase-2b-2/p5-reproducible-workload-baseline`  
 **Parent:** P5.1–P5.3 merged on `main`  
 **Scope:** Extend the existing opt-in native benchmark and add a controlled managed-worker/UI measurement path. No changes to simulation physics, production worker scheduling, UI frame cadence, or native algorithms.
@@ -67,7 +67,7 @@ Keep two rates distinct:
 
 A capacity-one mailbox replacement changes presentation counts only. It must not be described as a dropped simulation step.
 
-The managed/UI measurement runs through the actual production worker and Avalonia dispatcher. A standalone managed fake session is suitable for deterministic tests, but not for the performance claim. The benchmark mode is opt-in and does not run automatically on application startup. The exported CSV reports interval deltas and averages; lifetime maximum counters are intentionally not presented as interval maxima.
+The managed/UI measurement runs through the actual production worker and Avalonia dispatcher. A standalone managed fake session is suitable for deterministic tests, but not for the performance claim. The benchmark mode is opt-in and does not run automatically on application startup. The exported CSV reports interval deltas and averages; lifetime maximum counters are intentionally not presented as interval maxima. Heartbeat scheduling must be anchored immediately before starting the Avalonia dispatcher timer, not in the monitor constructor, so initial application setup is excluded from measured delay. The monitor exposes an explicit schedule-start method and deterministic tests verify zero delay at the due timestamp and the expected delay after a late callback.
 
 ## 5. Environment metadata
 
@@ -99,13 +99,13 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 - [x] Each measured run records seed/configuration and outcome metrics.
 - [x] Warmup and repetition counts are explicit and identical across comparable cases.
 - [x] Median, min, max and MAD can be independently recomputed from raw samples.
-- [ ] Native benchmark is compiled and executed locally; output CSV schema and runtime are verified.
-- [ ] Managed worker throughput is measured independently from UI presentation rate.
+- [x] Native benchmark is compiled and executed locally; output CSV schema and runtime are verified.
+- [x] Managed worker throughput is measured independently from UI presentation rate.
 - [x] Mailbox replacement is reported as presentation hand-off, never as dropped simulation steps.
 - [x] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
-- [ ] Metadata identifies machine, compiler, build/runtime and source revision where available.
-- [ ] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
-- [ ] Existing correctness tests and Release build remain passing.
+- [x] Metadata identifies machine, compiler, build/runtime and source revision where available.
+- [x] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
+- [ ] Existing correctness tests and Release build remain passing after the heartbeat epoch correction.
 
 ## 8. Native benchmark implementation notes
 
