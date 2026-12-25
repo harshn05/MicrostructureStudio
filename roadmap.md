@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 1D, 1E, 1F and Phase 2A-1 completed and merged. Phase 2A-2 design is in progress on `phase-2a-2/derived-grain-metrics`.  
+**Status:** Phases 1D, 1E, 1F and Phase 2A-1 completed and merged. Phase 2A-2 derived metrics implementation is in progress on `phase-2a-2/derived-grain-metrics`.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -121,7 +121,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 ### Work
 
 - [x] Phase 2A-1: expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
-- [ ] Phase 2A-2: derive per-grain domain area fractions, owned-area shares, equivalent-circle radii and population summaries from current ownership. See [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
+- [x] Define Phase 2A-2 metric semantics and units; see [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
+- [ ] Implement and verify the pure managed calculator for domain area fractions, owned-area shares, equivalent-circle radii and population summaries.
 - [ ] Report transformed coverage separately from current per-grain area.
 - [ ] Add summary statistics such as mean, median, standard deviation and selected quantiles.
 - [ ] Define perimeter and neighbour-count estimators, including their pixel-grid limitations.
@@ -275,6 +276,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Review and implement Phase 2A-2 derived grain metrics.**
+**Complete local verification of Phase 2A-2 derived grain metrics.**
 
-Lock definitions and units, then add a pure managed calculator and deterministic tests. Preserve the distinction between historical transformed coverage and current owned area.
+Build the managed application and run the managed test harness, then review the branch diff before preparing a draft PR.
