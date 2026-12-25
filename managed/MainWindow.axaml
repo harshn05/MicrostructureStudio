@@ -274,7 +274,7 @@
 
             <!-- Simulation Viewport -->
             <Grid
-                Grid.Column="1"
+                Grid.Column="2"
                 RowDefinitions="Auto,*">
 
                 <TextBlock
