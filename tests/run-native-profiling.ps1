@@ -72,7 +72,7 @@ if ($LASTEXITCODE -ne 0) {
 $python = Get-Command python -ErrorAction Stop
 Write-Host "=== VALIDATING PAIRED RAW OBSERVATIONS ==="
 Invoke-Checked $python.Source @(
-    (Join-Path $PSScriptRoot "profiling\\ValidateNativeProfilingCsv.py"),
+    (Join-Path $PSScriptRoot "profiling\ValidateNativeProfilingCsv.py"),
     $baselineRawCsv,
     $instrumentedRawCsv
 )
