@@ -244,12 +244,14 @@ internal sealed class SimulationWorker : IDisposable
     private void PublishSnapshot(SimulationMetrics? metrics = null, Exception? error = null)
     {
         SimulationWorkerSnapshot snapshot;
+        Exception? snapshotFailure = null;
         try
         {
             snapshot = CreateSnapshot(false, metrics, error);
         }
         catch (Exception ex)
         {
+            snapshotFailure = ex;
             snapshot = new SimulationWorkerSnapshot(
                 _generation, _width, _height, checked(_width * 4),
                 Interlocked.Increment(ref _sequence), _configuration, _state,
@@ -258,12 +260,19 @@ internal sealed class SimulationWorker : IDisposable
         }
 
         Action<SimulationWorkerSnapshot>? handlers = SnapshotPublished;
-        if (handlers is null) return;
-        foreach (Action<SimulationWorkerSnapshot> handler in handlers.GetInvocationList())
+        if (handlers is not null)
         {
-            try { handler(snapshot); }
-            catch { /* A UI subscriber must not fault the native simulation owner. */ }
+            foreach (Action<SimulationWorkerSnapshot> handler in handlers.GetInvocationList())
+            {
+                try { handler(snapshot); }
+                catch { /* A UI subscriber must not fault the native simulation owner. */ }
+            }
         }
+
+        // A failed frame/statistics capture is a worker failure, not a recoverable
+        // empty frame. Publish the diagnostic snapshot, then let Run() fault and stop.
+        if (snapshotFailure is not null && error is null)
+            throw snapshotFailure;
     }
 
     private SimulationWorkerSnapshot CreateSnapshot(
