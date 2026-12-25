@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private SimulationWorkerSnapshot? _pendingSnapshot;
     private int _snapshotDispatchPending;
     private bool _isClosing;
+    private Action<SimulationWorkerSnapshot>? _snapshotHandler;
 
     public MainWindow()
     {
@@ -45,6 +46,9 @@ public partial class MainWindow : Window
         }
 
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
+        _currentRate = 0.000012;
+        _currentMinimumVelocity = 35;
+        _currentMaximumVelocity = 65;
 
         ApplyButton.Click += async (_, _) => await ApplyParametersAsync();
         ApplyDimensionsButton.Click += async (_, _) => await ApplyDimensionsAsync();
@@ -59,9 +63,6 @@ public partial class MainWindow : Window
         if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
             throw new InvalidOperationException("Could not create the native simulation.");
 
-        _currentRate = 0.000012;
-        _currentMinimumVelocity = 35;
-        _currentMaximumVelocity = 65;
         BeginRunRecord();
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
     }
@@ -100,6 +101,19 @@ public partial class MainWindow : Window
             PixelFormat.Rgba8888,
             AlphaFormat.Unpremul);
 
+        // Stop and join the previous owner before creating a replacement session.
+        if (_worker is not null)
+        {
+            if (_snapshotHandler is not null)
+                _worker.SnapshotPublished -= _snapshotHandler;
+            _worker.Dispose();
+            _worker = null;
+            _snapshotHandler = null;
+        }
+
+        _bitmap?.Dispose();
+        _bitmap = null;
+
         SimulationWorker? newWorker = null;
         try
         {
@@ -111,16 +125,18 @@ public partial class MainWindow : Window
                 _currentRate,
                 _currentMinimumVelocity,
                 _currentMaximumVelocity);
-            newWorker.SnapshotPublished += OnWorkerSnapshotPublished;
-
-            _worker?.SnapshotPublished -= OnWorkerSnapshotPublished;
-            _worker?.Dispose();
-            _bitmap?.Dispose();
 
             _worker = newWorker;
             _bitmap = newBitmap;
             _simulationWidth = width;
             _simulationHeight = height;
+            _snapshotHandler = snapshot =>
+            {
+                if (ReferenceEquals(newWorker, _worker))
+                    QueueSnapshot(snapshot);
+            };
+            newWorker.SnapshotPublished += _snapshotHandler;
+
             Viewport.Source = _bitmap;
             Viewport.InvalidateVisual();
             UpdateDimensionLabel();
@@ -132,11 +148,11 @@ public partial class MainWindow : Window
         catch
         {
             if (newWorker is not null)
-            {
-                newWorker.SnapshotPublished -= OnWorkerSnapshotPublished;
                 newWorker.Dispose();
-            }
+            if (ReferenceEquals(newWorker, _worker))
+                _worker = null;
             newBitmap.Dispose();
+            _bitmap = null;
             throw;
         }
     }
@@ -155,8 +171,6 @@ public partial class MainWindow : Window
                 StatusText.Text = $"Simulation initialization failed: {ex.Message}";
         }
     }
-
-    private void OnWorkerSnapshotPublished(SimulationWorkerSnapshot snapshot) => QueueSnapshot(snapshot);
 
     private void QueueSnapshot(SimulationWorkerSnapshot snapshot)
     {
@@ -607,9 +621,11 @@ public partial class MainWindow : Window
 
         if (_worker is not null)
         {
-            _worker.SnapshotPublished -= OnWorkerSnapshotPublished;
+            if (_snapshotHandler is not null)
+                _worker.SnapshotPublished -= _snapshotHandler;
             _worker.Dispose(); // Joins the owner thread before the bitmap is released.
             _worker = null;
+            _snapshotHandler = null;
         }
 
         Viewport.Source = null;
