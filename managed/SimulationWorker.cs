@@ -204,7 +204,7 @@ internal sealed class SimulationWorker : IDisposable
         SimulationWorkerSnapshot snapshot;
         try
         {
-            snapshot = CreateSnapshot(includeGrainAreas: false, metrics, error);
+            snapshot = CreateSnapshot(false, metrics, error);
         }
         catch (Exception ex)
         {
