@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 1D, 1E, 1F and Phase 2A-1 completed and merged. Phase 2A-1 and Phase 2A-2 are complete and merged. Phase 2A-3 histogram implementation is in progress on `phase-2a-3/grain-size-histograms`.  
+**Status:** Phases 1D, 1E, 1F, and Phase 2A-1 through 2A-3 are complete and merged. Phase 2A-4 scientific data export is being designed on `phase-2a-4/scientific-data-export`.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -123,12 +123,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Phase 2A-1: expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
 - [x] Define Phase 2A-2 metric semantics and units; see [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
 - [x] Implement and verify the pure managed calculator for domain area fractions, owned-area shares, equivalent-circle radii and population summaries.
-- [ ] Report transformed coverage separately from current per-grain area.
+- [x] Report transformed coverage separately from current per-grain area.
 - [x] Add mean, median and population standard deviation for area and equivalent radius.
 - [ ] Add selected distribution quantiles with documented definitions.
-- [ ] Phase 2A-3: implement and verify area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [Phase 2A-3 design](docs/phase-2a-3-grain-size-histograms-design.md).
+- [x] Phase 2A-3: implement and verify area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [Phase 2A-3 design](docs/phase-2a-3-grain-size-histograms-design.md).
 - [ ] Define perimeter and neighbour-count estimators, including their pixel-grid limitations.
-- [ ] Export per-grain and aggregate statistics to CSV/JSON.
+- [ ] Phase 2A-4: export per-grain CSV and self-describing aggregate analysis JSON, including explicit histogram configuration and run identity. See [Phase 2A-4 design](docs/phase-2a-4-scientific-data-export-design.md).
 - [ ] Add time-series sampling for selected global metrics.
 
 ### Acceptance criteria
@@ -278,6 +278,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete local verification of Phase 2A-3 grain-size histograms.**
+**Implement and verify Phase 2A-4 scientific data export.**
 
-Run the managed validation/test harness and Release build, then review the branch diff before preparing a draft PR.
+Implement the documented CSV and analysis JSON contracts, add deterministic managed tests, and verify exports in the application.
