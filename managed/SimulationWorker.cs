@@ -395,3 +395,9 @@ internal sealed class NativeLiveSimulationSession : ILiveSimulationSession
 
     public void Dispose() => _handle.Dispose();
 }
+
+internal static class SimulationResizePolicy
+{
+    internal static bool ShouldResume(SimulationWorkerState previousState) =>
+        previousState == SimulationWorkerState.Running;
+}
