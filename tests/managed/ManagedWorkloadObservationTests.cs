@@ -1,4 +1,3 @@
-            "UI presentation count is independent of worker steps", ref failures);
 using MicrostructureStudio;
 
 internal static class ManagedWorkloadObservationTests
@@ -21,6 +20,8 @@ internal static class ManagedWorkloadObservationTests
 
         Check(csv.Contains("\"worker_steps_per_second\",\"2\",\"steps/s\"", StringComparison.Ordinal),
             "worker throughput is calculated independently", ref failures);
+        Check(csv.Contains("\"ui_snapshots_applied\",\"200\",\"snapshots\"", StringComparison.Ordinal),
+            "UI presentation count is independent of worker steps", ref failures);
         Check(csv.Contains("\"mailbox_replaced_pending\",\"38\",\"snapshots\"", StringComparison.Ordinal),
             "mailbox replacements are separately counted", ref failures);
         Check(csv.Contains("\"source_revision\",\"abc123\"", StringComparison.Ordinal),
@@ -41,4 +42,3 @@ internal static class ManagedWorkloadObservationTests
         }
     }
 }
-        Check(csv.Contains("\"ui_snapshots_applied\",\"200\",\"snapshots\"", StringComparison.Ordinal),
