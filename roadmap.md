@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1E completed and merged; Phase 1F design in progress.  
+**Status:** Phase 1E completed and merged; Phase 1F-1 schema validation implemented, awaiting local verification.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -71,7 +71,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-**Next:** Implement Phase 1F schema validation and replay in independently testable slices. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
+**Next:** Verify Phase 1F-1 locally, then proceed to the isolated replay service (1F-2). See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 ## Phase 1E — Native C ABI hardening
 
 **Status:** Complete and merged in PR #11 (merge commit `1a1705065d72198d40eb353a5af7531028cef383`).
@@ -87,7 +87,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 1F — Run-record schema and replay workflow
 
-**Status:** Design baseline committed on branch `phase-1f/run-record-schema-replay`; implementation not started. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
+**Status:** Phase 1F-1 implemented on branch `phase-1f/run-record-schema-replay`; awaiting local verification. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 
 **Goal:** Turn exported JSON records into useful, durable scientific experiment records.
 
@@ -95,7 +95,9 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [ ] Review the current JSON schema and define explicit schema-version migration rules.
 - [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata.
-- [ ] Add a record validation utility with clear error messages.
+- [x] Add a record validation utility with clear error messages.
+- [x] Add managed validation tests for schema-v1 compatibility and invalid input categories.
+- [x] Enforce documented 64 MiB input and 2,000,000 timestep limits without truncation.
 - [ ] Add import and replay of a run record using its recorded seed, configuration and timestep sequence.
 - [ ] Verify replayed metrics and state against the source record.
 - [ ] Distinguish exact replay within a compatible build from cross-build reproducibility.
