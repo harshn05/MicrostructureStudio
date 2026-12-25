@@ -37,14 +37,14 @@ public partial class MainWindow : Window
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
     private static readonly TimeSpan UiHeartbeatInterval = TimeSpan.FromMilliseconds(100);
     private readonly UiResponsivenessMonitor _uiResponsiveness = new(UiHeartbeatInterval);
-    private readonly DispatcherTimer _uiHeartbeatTimer = new(UiHeartbeatInterval, DispatcherPriority.Background,
-        (_, _) => _uiResponsiveness.RecordHeartbeat(System.Diagnostics.Stopwatch.GetTimestamp()));
+    private readonly DispatcherTimer _uiHeartbeatTimer = new(UiHeartbeatInterval, DispatcherPriority.Background);
 
     internal UiResponsivenessDiagnostics UiDiagnostics => _uiResponsiveness.Diagnostics;
 
     public MainWindow()
     {
         InitializeComponent();
+        _uiHeartbeatTimer.Tick += (_, _) => _uiResponsiveness.RecordHeartbeat(System.Diagnostics.Stopwatch.GetTimestamp());
         Closing += (_, e) =>
         {
             if (_shutdownComplete)
