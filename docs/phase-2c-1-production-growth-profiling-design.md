@@ -1,6 +1,6 @@
 # Phase 2C.1 — Production row/chord growth profiling design
 
-**Status:** Design proposal  
+**Status:** Implementation in progress  
 **Branch:** `phase-2c/production-growth-profiling-design`  
 **Scope:** Opt-in native profiling only. The production growth algorithm and shipped library remain unchanged.
 
@@ -43,7 +43,7 @@ Add opt-in profile fields, compiled only for `MicrostructureCoreProfiler`, for t
 
 Timing boundaries should be coarse enough to avoid timer calls per pixel. Candidate counters may be incremented inside the loop because they are simple integer operations, but their perturbation must be evaluated.
 
-The grain-setup, row/chord and candidate-loop timers are disjoint intervals within the existing growth timer. The row/chord timer is taken once per visited row; the candidate-loop timer is taken once per non-empty row span and accumulated across the grain. There are no per-pixel timer calls. Do not sum the stage totals with nucleation or render timings.
+The grain-setup timer and combined growth-traversal timer are disjoint intervals within the existing growth timer. The combined traversal timer is taken once per eligible grain. There are no per-row, per-span or per-pixel timer calls. Do not sum the stage totals with nucleation or render timings.
 
 ### Layer B — Controlled kernel experiments if Layer A leaves ambiguity
 
@@ -140,10 +140,9 @@ This design does not authorize tile pruning, spatial indexing, SIMD, OpenMP, par
 The implementation branch adds these profile-only fields:
 
 - Grain setup: grains visited, grains skipped before birth, non-empty bounding boxes, bounding-box pixels and setup nanoseconds.
-- Row/chord stage: rows visited, vertically rejected rows, non-empty candidate spans and row/chord nanoseconds.
-- Candidate loop: row-scan candidates, exact-distance hits, arrival evaluations, ownership comparisons, successful updates and accumulated candidate-loop nanoseconds.
+- Combined growth traversal: rows visited, vertically rejected rows, non-empty candidate spans, row-scan candidates, exact-distance hits, arrival evaluations, ownership comparisons, successful updates and combined traversal nanoseconds.
 
-The growth-traversal timer is taken twice per eligible grain, once immediately before row traversal and once after it completes. It combines row/chord calculations and candidate processing. Per-row and per-span clock reads have been removed. Grain setup remains separately timed per eligible grain.
+The growth-traversal timer is taken twice per eligible grain, once immediately before row traversal and once after it completes. It combines row/chord calculations and candidate processing. Per-row, per-span and per-pixel clock reads have been removed. Grain setup remains separately timed per eligible grain. Detailed counters are accumulated in grain-local uint64_t variables and added to MS_ProfileMetrics after the grain's traversal. This preserves the counters' definitions while avoiding repeated writes to the profile structure inside row and candidate loops.
 
 The profile-enabled deterministic-reference executable runs the same reference comparisons as the ordinary native test executable. This directly checks that adding the instrumentation does not change owners, arrival values, coverage, event reproducibility or rendered output.
 
@@ -199,3 +198,23 @@ For injected 1024² / 256 grains, the instrumented medians were approximately 0.
 ## 13. Lower-overhead timing revision
 
 The follow-up implementation removes clock reads from the row loop and candidate spans. `growth_traversal_nanoseconds` measures combined row/chord and candidate traversal with two clock reads per eligible grain. All existing row, candidate, arrival and ownership counters remain intact. The raw CSV schema is versioned as `2C1-raw-v2`; old v1 files are rejected because timing semantics differ. The combined interval does not separately measure row geometry versus candidate processing. Finer attribution, if needed, belongs in isolated kernel experiments.
+
+
+## 14. Batched counter accumulation
+
+After the first per-grain timing revision, paired Release measurements still showed a 26.1% aggregate ratio delta between instrumented and uninstrumented external-step medians. The detailed counters were still incrementing fields in MS_ProfileMetrics from inside the row and candidate loops.
+
+The follow-up implementation now accumulates these counters locally for each eligible grain:
+
+- rows visited;
+- rows rejected by the vertical-distance test;
+- rows with candidate spans;
+- row-scan pixels;
+- exact-distance hits (annulus_pixels);
+- arrival evaluations;
+- ownership comparisons;
+- successful ownership updates.
+
+At the end of each grain traversal, the local totals are added to the corresponding profile fields once. The counter definitions and CSV schema remain unchanged (2C1-raw-v2). Grain-level counters and timing fields retain their existing boundaries. No solver expression, loop order, branch, ownership comparison or production-build code is intentionally changed.
+
+The next required check is a fresh Release build, deterministic-reference test and paired baseline/instrumented capture. The previous 26.1% result predates this batching change and must not be presented as the overhead of the current revision.
