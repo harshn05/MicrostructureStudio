@@ -27,9 +27,31 @@ internal static class ManagedWorkloadObservationTests
             "mailbox replacements are separately counted", ref failures);
         Check(csv.Contains("\"source_revision\",\"abc123\"", StringComparison.Ordinal),
             "source revision is included", ref failures);
-        Check(csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).All(line => line.Count(ch => ch == ',') == 3),
+        Check(csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).All(line => CountCsvFields(line) == 4),
             "CSV rows have a stable four-column schema", ref failures);
         return failures;
+    }
+
+
+    private static int CountCsvFields(string line)
+    {
+        bool quoted = false;
+        int fields = 1;
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i] == '"')
+            {
+                if (quoted && i + 1 < line.Length && line[i + 1] == '"')
+                    i++;
+                else
+                    quoted = !quoted;
+            }
+            else if (line[i] == ',' && !quoted)
+            {
+                fields++;
+            }
+        }
+        return quoted ? -1 : fields;
     }
 
     private static void Check(bool condition, string name, ref int failures)
