@@ -84,6 +84,9 @@ extern "C" {
 MS_API int MS_CALL ms_test_add_grain(MS_Simulation simulation,
                                      double x, double y,
                                      double birth, double velocity);
+MS_API int MS_CALL ms_test_get_grain(MS_Simulation simulation, int grain_id,
+                                     double* x, double* y,
+                                     double* birth, double* velocity);
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation simulation, int x, int y);
 MS_API double MS_CALL ms_test_get_arrival(MS_Simulation simulation, int x, int y);
 MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation simulation);
