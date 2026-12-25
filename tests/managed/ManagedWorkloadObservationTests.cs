@@ -14,6 +14,7 @@ internal static class ManagedWorkloadObservationTests
         var report = new ManagedWorkloadObservation(
             DateTimeOffset.Parse("2026-12-25T10:00:00Z"),
             DateTimeOffset.Parse("2026-12-25T10:00:30Z"),
+            1000, 1000 + 30 * System.Diagnostics.Stopwatch.Frequency,
             800, 600, 12345, 0.000012, 35, 65, "abc123",
             workerStart, workerEnd, mailboxStart, mailboxEnd, uiStart, uiEnd);
         string csv = report.ToCsv();
