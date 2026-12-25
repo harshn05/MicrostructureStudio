@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -25,6 +26,20 @@ constexpr double kDeltaTime = 1.0 / kStepsPerRun;
 constexpr std::uint32_t kSeed = 12345;
 constexpr int kRenderWarmupIterations = 5;
 constexpr int kRenderMeasuredIterations = 30;
+
+std::string csv_field(const char* value)
+{
+    if (!value || !*value)
+        return "unavailable";
+    std::string result = "\"";
+    for (const char ch : std::string(value))
+    {
+        if (ch == '"') result += '"';
+        result += ch;
+    }
+    result += "\"";
+    return result;
+}
 
 double milliseconds(Clock::duration duration)
 {
