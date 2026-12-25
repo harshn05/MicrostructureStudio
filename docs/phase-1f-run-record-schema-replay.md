@@ -80,17 +80,20 @@ The implementation is committed on the feature branch. Local managed validation 
 
 ### 1F-2 — Replay service
 
-- Implement replay using a temporary `SimulationSafeHandle`.
-- Keep the active UI simulation isolated.
-- Return structured replay results and mismatch diagnostics.
-- Test deterministic replay, zero-step records, and cleanup/error paths.
+- [x] Implement replay using a temporary `SimulationSafeHandle`.
+- [x] Keep the active UI simulation isolated behind a replay-only session factory.
+- [x] Return structured replay results and mismatch diagnostics.
+- [x] Test timestep order, metric mismatch, zero-step records, and cleanup/error paths with a fake session.
+
+The service and fake-session tests are committed. The user's managed validation and replay harness passed; native DLL integration will be exercised through the UI workflow.
 
 ### 1F-3 — Import workflow
 
-- Add an import/replay UI action.
-- Use a file picker and surface parse/validation/replay failures.
-- Display a concise replay result without replacing the active run.
-- Add manual verification instructions.
+- [x] Add an import/replay UI action and JSON file picker.
+- [x] Enforce the documented byte limit while reading, then validate before native allocation.
+- [x] Run replay on a separate temporary simulation in a background task.
+- [x] Display validation, mismatch, and replay failure diagnostics without replacing the active run.
+- [ ] Build and manually verify import/replay against an exported Phase 1B record while an active run is paused or running.
 
 ### 1F-4 — Documentation and compatibility
 
