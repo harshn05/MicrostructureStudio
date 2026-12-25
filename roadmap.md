@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phase 1E completed and merged; Phase 1F-1 and 1F-2 locally verified; 1F-3 import workflow implemented, awaiting local build and manual verification.  
+**Status:** Phase 1E completed and merged; Phase 1F-1 through 1F-3 implemented and manually verified; Phase 1F-4 documentation and fixture added, final regression run pending.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -71,7 +71,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 **Constraints retained:** No OpenMP, no physics changes, and no spatial/tile indexing in this phase. Further acceleration should be considered only after a separate profile-driven design.
 
-**Next:** Build and manually verify the Phase 1F import/replay UI against an exported schema-v1 record. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
+
 ## Phase 1E — Native C ABI hardening
 
 **Status:** Complete and merged in PR #11 (merge commit `1a1705065d72198d40eb353a5af7531028cef383`).
@@ -93,8 +93,8 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Work
 
-- [ ] Review the current JSON schema and define explicit schema-version migration rules.
-- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata.
+- [x] Review the current JSON schema and define explicit schema-version acceptance and future migration rules.
+- [ ] Include application version, native engine version/commit, compiler/runtime identity where available, and configuration metadata in a future schema revision.
 - [x] Add a record validation utility with clear error messages.
 - [x] Add managed validation tests for schema-v1 compatibility and invalid input categories.
 - [x] Enforce documented 64 MiB input and 2,000,000 timestep limits without truncation.
@@ -108,7 +108,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 - [x] Valid records can be imported and replayed.
 - [x] Invalid or unsupported schema versions are rejected clearly.
-- [ ] Replay checks nucleus count, final time, coverage and deterministic state where available.
+- [x] Replay checks nucleus count, final time and coverage; full deterministic pixel-state verification is unavailable through the current public ABI.
 - [x] Export/import does not mutate an active simulation unexpectedly.
 - [x] Existing Phase 1B schema-v1 records retain their PascalCase compatibility path.
 
@@ -275,6 +275,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Verify Phase 1F import/replay locally.**
+**Run final Phase 1F regression verification.**
 
-Build the managed application, export a schema-v1 run record, then import and replay it while another run is active or paused. Confirm the replay result and that the active simulation remains unchanged.
+Run the managed compatibility/replay harness and native CTest suite from a clean local update. If green, review the complete branch diff and prepare the Phase 1F pull request for user review.
