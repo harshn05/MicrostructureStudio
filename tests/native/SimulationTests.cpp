@@ -202,10 +202,9 @@ void check_zero_rate_and_post_completion_clock()
 
 void check_available_area_nucleation_intensity()
 {
-    // Validate Poisson thinning statistically across independent seeds.
-    // A single deterministic grain grows into the domain. The expected
-    // accepted event count is J * integral(A_available(t), dt), computed
-    // directly from pixel-centre arrival times for that grain.
+    // Validate the counting-process intensity across independent seeds.
+    // The compensator is computed from the complete accepted grain history,
+    // so secondary nuclei are included in A_available(t), not ignored.
     constexpr int width = 40;
     constexpr int height = 40;
     constexpr int runs = 512;
@@ -215,20 +214,15 @@ void check_available_area_nucleation_intensity()
     constexpr double seedY = 20.0;
     constexpr double seedVelocity = 10.0;
 
-    double availableAreaTime = 0.0;
-    for (int y = 0; y < height; ++y)
+    struct GrainRecord
     {
-        for (int x = 0; x < width; ++x)
-        {
-            const double dx = static_cast<double>(x) + 0.5 - seedX;
-            const double dy = static_cast<double>(y) + 0.5 - seedY;
-            const double arrival = std::sqrt(dx * dx + dy * dy) / seedVelocity;
-            availableAreaTime += std::clamp(arrival, 0.0, duration);
-        }
-    }
+        double x;
+        double y;
+        double birth;
+        double velocity;
+    };
 
-    const double expectedPerRun = rate * availableAreaTime;
-    const double expectedTotal = expectedPerRun * runs;
+    double integratedAvailableAreaTotal = 0.0;
     std::uint64_t acceptedTotal = 0;
 
     for (int seed = 0; seed < runs; ++seed)
@@ -245,22 +239,56 @@ void check_available_area_nucleation_intensity()
 
         ms_set_parameters(sim, rate, seedVelocity, seedVelocity);
         advance_partition(sim, 0.25, 8);
+
         const int nuclei = ms_get_nucleus_count(sim);
         check(nuclei >= 1,
               "available-area intensity: original grain must remain present");
         if (nuclei > 1)
             acceptedTotal += static_cast<std::uint64_t>(nuclei - 1);
 
+        std::vector<GrainRecord> grains;
+        grains.reserve(static_cast<std::size_t>(nuclei));
+        for (int grainId = 0; grainId < nuclei; ++grainId)
+        {
+            GrainRecord grain{};
+            check(ms_test_get_grain(sim, grainId, &grain.x, &grain.y,
+                                    &grain.birth, &grain.velocity) == 1,
+                  "available-area intensity: read accepted grain history");
+            grains.push_back(grain);
+        }
+
+        // For each pixel, its first-arrival time is the minimum over every
+        // accepted grain. Integrating min(first arrival, duration) over pixels
+        // gives the exact available-pixel-time for this realised run.
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const double px = static_cast<double>(x) + 0.5;
+                const double py = static_cast<double>(y) + 0.5;
+                double firstArrival = duration;
+                for (const auto& grain : grains)
+                {
+                    const double dx = px - grain.x;
+                    const double dy = py - grain.y;
+                    const double arrival = grain.birth +
+                        std::sqrt(dx * dx + dy * dy) / grain.velocity;
+                    firstArrival = std::min(firstArrival, arrival);
+                }
+                integratedAvailableAreaTotal +=
+                    std::clamp(firstArrival, 0.0, duration);
+            }
+        }
+
         ms_destroy(sim);
     }
 
+    const double expectedTotal = rate * integratedAvailableAreaTotal;
     const double tolerance = 6.0 * std::sqrt(expectedTotal) + 2.0;
     check(std::abs(static_cast<double>(acceptedTotal) - expectedTotal) <= tolerance,
           "available-area intensity: multi-seed accepted count must match "
-          "J times integrated available area");
+          "J times integrated available area from complete grain history");
 
-    // The growing seed must make the expected count strictly smaller than
-    // the unthinned full-domain candidate count.
     const double unthinnedTotal = rate * width * height * duration * runs;
     check(expectedTotal < unthinnedTotal * 0.8,
           "available-area intensity: test must exercise meaningful thinning");
