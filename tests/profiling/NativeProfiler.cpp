@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
+#include <fstream>
+#include <string>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -19,6 +21,34 @@ constexpr int kMeasuredRuns = 7;
 constexpr int kSteps = 4;
 constexpr int kRenderWarmups = 5;
 constexpr int kRenderIterations = 30;
+std::ofstream rawOutput;
+
+const char* profile_mode()
+{
+#ifdef MICROSTRUCTURECORE_PROFILE
+    return "enabled";
+#else
+    return "disabled";
+#endif
+}
+
+const char* build_configuration()
+{
+#ifdef MICROSTRUCTURECORE_BUILD_CONFIG
+    return MICROSTRUCTURECORE_BUILD_CONFIG;
+#else
+    return "unknown";
+#endif
+}
+
+const char* source_revision()
+{
+#ifdef MICROSTRUCTURECORE_SOURCE_REVISION
+    return MICROSTRUCTURECORE_SOURCE_REVISION;
+#else
+    return "unknown";
+#endif
+}
 
 double milliseconds(Clock::duration value)
 {
@@ -177,6 +207,61 @@ Sample run_once(int size, int grains, bool stochastic)
     }
 }
 
+void write_raw_header()
+{
+    if (!rawOutput)
+        return;
+    rawOutput << "schema_version,profile_instrumentation,build_configuration,source_revision,compiler,hardware_threads,seed,warmup_runs,measured_runs,steps_per_sample,render_iterations_per_sample,workload,size,grains_or_target_nuclei,run_index,nucleation_ms,growth_ms,external_step_ms,render_ms,external_render_ms,bounding_box_pixels,row_scan_pixels,annulus_pixels,ownership_updates,grains_visited,grains_skipped_before_birth,nonempty_bounding_boxes,rows_visited,rows_rejected_vertical,rows_with_candidate_spans,arrival_evaluations,ownership_comparisons,grain_setup_ms,row_chord_ms,candidate_processing_ms,render_edge_pixels_per_frame,coverage,nucleus_count\\n";
+}
+
+void write_raw_samples(const std::vector<Sample>& samples, int size, int grains, bool stochastic)
+{
+    if (!rawOutput)
+        return;
+    for (std::size_t i = 0; i < samples.size(); ++i)
+    {
+        const auto& s = samples[i];
+        rawOutput << "2C1-raw-v1," << profile_mode() << "," << build_configuration()
+                  << "," << source_revision() << ",";
+#if defined(_MSC_VER)
+        rawOutput << "MSVC-" << _MSC_VER;
+#else
+        rawOutput << "non-MSVC";
+#endif
+        rawOutput << "," << std::thread::hardware_concurrency() << ",12345,"
+                  << kWarmupRuns << "," << kMeasuredRuns << "," << kSteps << ","
+                  << kRenderIterations << "," << (stochastic ? "stochastic" : "injected")
+                  << "," << size << "," << grains << "," << (i + 1);
+#define WRITE_RAW(name) rawOutput << "," << std::setprecision(17) << s.name
+        WRITE_RAW(nucleation_ms);
+        WRITE_RAW(growth_ms);
+        WRITE_RAW(external_step_ms);
+        WRITE_RAW(render_ms);
+        WRITE_RAW(external_render_ms);
+        WRITE_RAW(bounding_box_pixels);
+        WRITE_RAW(row_scan_pixels);
+        WRITE_RAW(annulus_pixels);
+        WRITE_RAW(ownership_updates);
+        WRITE_RAW(grains_visited);
+        WRITE_RAW(grains_skipped_before_birth);
+        WRITE_RAW(nonempty_bounding_boxes);
+        WRITE_RAW(rows_visited);
+        WRITE_RAW(rows_rejected_vertical);
+        WRITE_RAW(rows_with_candidate_spans);
+        WRITE_RAW(arrival_evaluations);
+        WRITE_RAW(ownership_comparisons);
+        WRITE_RAW(grain_setup_ms);
+        WRITE_RAW(row_chord_ms);
+        WRITE_RAW(candidate_processing_ms);
+        WRITE_RAW(render_edge_pixels_per_frame);
+        WRITE_RAW(coverage);
+        WRITE_RAW(nucleus_count);
+#undef WRITE_RAW
+        rawOutput << "\\n";
+    }
+    rawOutput.flush();
+}
+
 template <typename Getter>
 Summary summarize_samples(const std::vector<Sample>& samples, Getter getter)
 {
@@ -196,6 +281,8 @@ void run_case(int size, int grains, bool stochastic)
     samples.reserve(kMeasuredRuns);
     for (int i = 0; i < kMeasuredRuns; ++i)
         samples.push_back(run_once(size, grains, stochastic));
+
+    write_raw_samples(samples, size, grains, stochastic);
 
     std::cout << (stochastic ? "stochastic" : "injected") << ","
               << size << "x" << size << "," << grains << ","
@@ -229,10 +316,16 @@ void run_case(int size, int grains, bool stochastic)
 }
 }
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
+        if (argc != 2)
+            throw std::runtime_error("Usage: MicrostructureCoreProfiler[Baseline].exe <raw-output.csv>");
+        rawOutput.open(argv[1], std::ios::out | std::ios::trunc);
+        if (!rawOutput)
+            throw std::runtime_error(std::string("Could not open raw CSV output: ") + argv[1]);
+        write_raw_header();
         std::cout << "metadata,compiler,";
 #if defined(_MSC_VER)
         std::cout << "MSVC " << _MSC_VER;
@@ -254,6 +347,8 @@ int main()
         std::cout << "metadata,source_revision,"
                   << MICROSTRUCTURECORE_SOURCE_REVISION << "\n";
 #endif
+        std::cout << "metadata,profiling_schema,2C1-raw-v1\n";
+        std::cout << "metadata,seed,12345\n";
         std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
         std::cout << "metadata,measured_runs," << kMeasuredRuns << "\n";
         std::cout << "metadata,steps_per_sample," << kSteps << "\n";
