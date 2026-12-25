@@ -269,11 +269,14 @@ struct Sim
                     static_cast<std::uint64_t>(y1 - y0 + 1);
             }
 #endif
+            
+#ifdef MICROSTRUCTURECORE_PROFILE
+            const auto growthTraversalStart = std::chrono::steady_clock::now();
+#endif
             for (int y = y0; y <= y1; ++y)
             {
 #ifdef MICROSTRUCTURECORE_PROFILE
                 ++profile.rows_visited;
-                const auto rowChordStart = std::chrono::steady_clock::now();
 #endif
                 const double dy = static_cast<double>(y) + 0.5 - grain.y;
                 const double dySquared = dy * dy;
@@ -281,9 +284,6 @@ struct Sim
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
                     ++profile.rows_rejected_vertical;
-                    profile.row_chord_nanoseconds += static_cast<std::uint64_t>(
-                        std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::steady_clock::now() - rowChordStart).count());
 #endif
                     continue;
                 }
@@ -304,15 +304,11 @@ struct Sim
 #ifdef MICROSTRUCTURECORE_PROFILE
                 if (rowX0 <= rowX1)
                     ++profile.rows_with_candidate_spans;
-                profile.row_chord_nanoseconds += static_cast<std::uint64_t>(
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        std::chrono::steady_clock::now() - rowChordStart).count());
+
 #endif
 
 #ifdef MICROSTRUCTURECORE_PROFILE
-                const auto candidateProcessingStart = rowX0 <= rowX1
-                    ? std::chrono::steady_clock::now()
-                    : std::chrono::steady_clock::time_point{};
+
 #endif
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
@@ -351,14 +347,13 @@ struct Sim
                     }
                 }
 #ifdef MICROSTRUCTURECORE_PROFILE
-                if (rowX0 <= rowX1)
-                {
-                    profile.candidate_processing_nanoseconds += static_cast<std::uint64_t>(
-                        std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::steady_clock::now() - candidateProcessingStart).count());
-                }
 #endif
             }
+#ifdef MICROSTRUCTURECORE_PROFILE
+            profile.growth_traversal_nanoseconds += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - growthTraversalStart).count());
+#endif
         }
 
 #ifdef MICROSTRUCTURECORE_PROFILE
