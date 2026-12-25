@@ -243,8 +243,3 @@ internal static class SimulationWorkerTests
         }
     }
 }
-internal static class SimulationResizePolicy
-{
-    internal static bool ShouldResume(SimulationWorkerState previousState) =>
-        previousState == SimulationWorkerState.Running;
-}
