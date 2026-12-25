@@ -70,6 +70,25 @@ internal static class SimulationWorkerTests
             renderFailureFactory.Session is { Disposed: true } &&
             renderFailureFactory.Session.DisposeThreadId == renderFailureFactory.SessionThreadId, ref failures);
 
+        var createFailureFactory = new FakeFactory { ThrowOnCreate = true };
+        bool createFailed = false;
+        try
+        {
+            _ = new SimulationWorker(createFailureFactory, 64, 64, 21, 0.001, 1, 2, 5);
+        }
+        catch (InvalidOperationException)
+        {
+            createFailed = true;
+        }
+        Check("worker initialization failure is reported to constructor", createFailed, ref failures);
+
+        var disposeFailureFactory = new FakeFactory { ThrowOnDispose = true };
+        var disposeFailureWorker = new SimulationWorker(disposeFailureFactory, 64, 64, 22, 0.001, 1, 2, 6);
+        disposeFailureWorker.StopAsync().GetAwaiter().GetResult();
+        Check("disposal failure leaves worker faulted and terminated",
+            disposeFailureWorker.State == SimulationWorkerState.Faulted &&
+            disposeFailureWorker.Completion.IsCompleted, ref failures);
+
         Check("resize resumes only a previously running simulation",
             SimulationResizePolicy.ShouldResume(SimulationWorkerState.Running) &&
             !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Paused) &&
@@ -139,17 +158,20 @@ internal static class SimulationWorkerTests
         internal int SessionThreadId => Session?.OwnerThreadId ?? -1;
         internal bool ThrowOnStep { get; init; }
         internal bool ThrowOnRender { get; init; }
+        internal bool ThrowOnCreate { get; init; }
+        internal bool ThrowOnDispose { get; init; }
 
         public ILiveSimulationSession Create(int width, int height, uint seed)
         {
+            if (ThrowOnCreate) throw new InvalidOperationException("Injected initialization failure.");
             CreatedThreadId = Environment.CurrentManagedThreadId;
-            Session = new FakeSession(ThrowOnStep, ThrowOnRender);
+            Session = new FakeSession(ThrowOnStep, ThrowOnRender, ThrowOnDispose);
             SessionCreated.Set();
             return Session;
         }
     }
 
-    private sealed class FakeSession(bool throwOnStep, bool throwOnRender) : ILiveSimulationSession
+    private sealed class FakeSession(bool throwOnStep, bool throwOnRender, bool throwOnDispose) : ILiveSimulationSession
     {
         internal int OwnerThreadId { get; } = Environment.CurrentManagedThreadId;
         private int _stepCount;
@@ -196,6 +218,7 @@ internal static class SimulationWorkerTests
             DisposeThreadId = Environment.CurrentManagedThreadId;
             DisposeCount++;
             Disposed = true;
+            if (throwOnDispose) throw new InvalidOperationException("Injected disposal failure.");
         }
     }
 
