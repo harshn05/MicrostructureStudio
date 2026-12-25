@@ -9,6 +9,7 @@
 #include <iostream>
 #include <limits>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,21 @@ struct ProductionResult
     std::vector<double> arrival;
     double elapsed_ms = 0.0;
 };
+
+tile_pruning_prototype::Result run_prototype_steps(
+    int width, int height,
+    const std::vector<reference::GrainEvent>& events, int tile)
+{
+    tile_pruning_prototype::Result result;
+    // Match the production benchmark's four 0.25-second simulation steps.
+    // This intentionally rebuilds the prototype summary per observation;
+    // it is conservative about prototype cost until a persistent-state
+    // incremental implementation is separately designed and validated.
+    for (int step = 1; step <= 4; ++step)
+        result = tile_pruning_prototype::solve(
+            width, height, events, step * step_interval, tile, tile);
+    return result;
+}
 
 ProductionResult run_production(int width, int height,
                                 const std::vector<reference::GrainEvent>& events)
@@ -215,8 +231,7 @@ void benchmark_matrix()
 
             for (int tile : {8, 16, 32})
             {
-                const auto prototype_check = tile_pruning_prototype::solve(
-                    size, size, events, observation_time, tile, tile);
+                const auto prototype_check = run_prototype_steps(size, size, events, tile);
                 ProductionResult production_reference = production_check;
                 check(equivalent(production_reference, prototype_check),
                       "prototype/production mismatch at " + std::to_string(size) +
@@ -226,8 +241,7 @@ void benchmark_matrix()
                 for (int i = 0; i < warmup_runs; ++i)
                 {
                     (void)run_production(size, size, events);
-                    (void)tile_pruning_prototype::solve(
-                        size, size, events, observation_time, tile, tile);
+                    (void)run_prototype_steps(size, size, events, tile);
                 }
 
                 std::vector<double> production_samples;
@@ -240,8 +254,7 @@ void benchmark_matrix()
                         production_samples.push_back(
                             run_production(size, size, events).elapsed_ms);
                         const auto start = std::chrono::steady_clock::now();
-                        (void)tile_pruning_prototype::solve(
-                            size, size, events, observation_time, tile, tile);
+                        (void)run_prototype_steps(size, size, events, tile);
                         const auto end = std::chrono::steady_clock::now();
                         prototype_samples.push_back(
                             std::chrono::duration<double, std::milli>(end - start).count());
@@ -249,8 +262,7 @@ void benchmark_matrix()
                     else
                     {
                         const auto start = std::chrono::steady_clock::now();
-                        (void)tile_pruning_prototype::solve(
-                            size, size, events, observation_time, tile, tile);
+                        (void)run_prototype_steps(size, size, events, tile);
                         const auto end = std::chrono::steady_clock::now();
                         prototype_samples.push_back(
                             std::chrono::duration<double, std::milli>(end - start).count());
