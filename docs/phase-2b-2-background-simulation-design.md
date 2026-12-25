@@ -279,3 +279,21 @@ Do not include in Phase 2B-2:
 | Export capture | Immutable worker-produced snapshots |
 
 These are implementation defaults, not claims that the feature is already present. Adjustments require evidence and must preserve the ownership and lifecycle invariants above.
+
+## 15. Implementation tracking
+
+### P1 — Worker ownership foundation
+
+Merged into `main` through PR #18. The live simulation handle is owned by the dedicated worker, and MainWindow uses worker snapshots for presentation and export capture.
+
+### P2 — Bounded frame publication
+
+Implementation is in progress on `phase-2b-2/p2-bounded-frame-delivery`:
+
+- A thread-safe capacity-one mailbox replaces an unconsumed snapshot with the newest snapshot.
+- Every snapshot carries its session generation, dimensions, and RGBA stride.
+- The UI rejects snapshots from retired generations.
+- Frame validation checks generation, dimensions, stride, and exact buffer length before copying.
+- Automated tests cover latest-frame replacement, mailbox reset, stale-generation rejection, and invalid frame layouts.
+
+P2 remains unverified until the managed test suite and application checks pass on the development machine.
