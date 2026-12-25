@@ -134,3 +134,36 @@ This design does not authorize tile pruning, spatial indexing, SIMD, OpenMP, par
 5. Run the fixed workload matrix and quantify instrumentation overhead.
 6. If necessary, add isolated kernel benchmarks to distinguish arithmetic from memory costs.
 7. Document results and propose the next optimization only after reviewing the evidence.
+
+## 11. Initial implementation notes
+
+The implementation branch adds these profile-only fields:
+
+- Grain setup: grains visited, grains skipped before birth, non-empty bounding boxes, bounding-box pixels and setup nanoseconds.
+- Row/chord stage: rows visited, vertically rejected rows, non-empty candidate spans and row/chord nanoseconds.
+- Candidate loop: row-scan candidates, exact-distance hits, arrival evaluations, ownership comparisons, successful updates and accumulated candidate-loop nanoseconds.
+
+The row/chord timer is taken once per visited row. The candidate-loop timer is taken once per non-empty row span and accumulated across the grain. Neither timer is called per pixel. These stage timers are separate intervals within the outer growth timer.
+
+The profile-enabled deterministic-reference executable runs the same reference comparisons as the ordinary native test executable. This directly checks that adding the instrumentation does not change owners, arrival values, coverage, event reproducibility or rendered output.
+
+A second profiler executable compiles the same workload harness without `MICROSTRUCTURECORE_PROFILE`. The profiling runner executes both binaries over the same seeded workload matrix. Compare their external step and render timings to estimate instrumentation perturbation. The instrumented run also reports the internal stage timings and candidate counters.
+
+### Local verification
+
+Build and run the profile-enabled deterministic reference suite:
+
+```cmd
+cmake --build build_msvc --config Release --target MicrostructureCoreProfileTests
+ctest --test-dir build_msvc -C Release -R "MicrostructureCore.ProfileDeterministicReference" -V
+```
+
+Run the matched uninstrumented/instrumented workload matrix:
+
+```cmd
+tests\\run-native-profiling.cmd
+```
+
+The profiling runner builds both `MicrostructureCoreProfilerBaseline` and `MicrostructureCoreProfiler`, then prints the uninstrumented baseline followed by the instrumented results. It reports CPU and memory context; the profiler output reports compiler, build configuration, source revision, hardware thread count, seed/workload protocol and profiling schema.
+
+This is an initial implementation. Raw per-run observations and a dedicated CSV validator remain follow-up work before the profiling evidence is considered final.
