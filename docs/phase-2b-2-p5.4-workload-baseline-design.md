@@ -94,11 +94,12 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 
 ## 7. Acceptance criteria
 
-- [ ] Existing 18 native workload cases remain represented.
-- [ ] Native step throughput and render cost are reported separately.
-- [ ] Each measured run records seed/configuration and outcome metrics.
-- [ ] Warmup and repetition counts are explicit and identical across comparable cases.
-- [ ] Median, min, max and MAD can be independently recomputed from raw samples.
+- [x] Existing 18 native workload cases remain represented.
+- [x] Native step throughput and render cost are reported separately.
+- [x] Each measured run records seed/configuration and outcome metrics.
+- [x] Warmup and repetition counts are explicit and identical across comparable cases.
+- [x] Median, min, max and MAD can be independently recomputed from raw samples.
+- [ ] Native benchmark is compiled and executed locally; output CSV schema and runtime are verified.
 - [ ] Managed worker throughput is measured independently from UI presentation rate.
 - [ ] Mailbox replacement is reported as presentation hand-off, never as dropped simulation steps.
 - [ ] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
@@ -106,6 +107,19 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 - [ ] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
 - [ ] Existing correctness tests and Release build remain passing.
 
-## 8. Explicit non-goals
+## 8. Native benchmark implementation notes
+
+The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model is explicitly `unavailable` rather than guessed.
+
+The benchmark remains excluded from normal builds. Example MSVC build/run commands (from the repository root, using the existing configured build directory):
+
+```cmd
+cmake --build build_msvc --config Release --target MicrostructureCoreBenchmarks
+build_msvc\\native\\Release\\MicrostructureCoreBenchmarks.exe > p5-native-baseline.csv
+```
+
+If the executable is emitted elsewhere by the active generator, use the target path reported by CMake. Keep the resulting machine-specific CSV out of source control unless intentionally attached as verification evidence.
+
+## 9. Explicit non-goals
 
 No physics/model changes, algorithm optimization, OpenMP, spatial acceleration, frame cadence changes, buffer pooling, rendering-policy changes, or production worker scheduling changes. P5.4 collects evidence only.
