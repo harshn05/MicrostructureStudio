@@ -247,6 +247,78 @@ void check_late_arrival_does_not_replace_earlier_arrival()
     ms_destroy(sim);
 }
 
+
+void check_grain_area_statistics()
+{
+    check(ms_get_grain_area_pixels(nullptr, nullptr, 0) == 0,
+          "grain areas: null simulation");
+
+    MS_Simulation empty = ms_create(8, 6, 19);
+    check(empty != nullptr, "grain areas: empty simulation allocation");
+    if (!empty)
+        return;
+    check(ms_get_grain_area_pixels(empty, nullptr, 0) == 0,
+          "grain areas: empty size query");
+    ms_destroy(empty);
+
+    MS_Simulation sim = ms_create(12, 8, 91);
+    check(sim != nullptr, "grain areas: simulation allocation");
+    if (!sim)
+        return;
+
+    ms_set_parameters(sim, 0.0, 1.0, 1.0);
+    check(ms_test_add_grain(sim, 3.0, 4.0, 0.0, 1.0) == 0,
+          "grain areas: first grain insertion");
+    check(ms_test_add_grain(sim, 8.0, 4.0, 0.0, 2.0) == 1,
+          "grain areas: second grain insertion");
+    check(ms_test_add_grain(sim, 6.0, 2.0, 5.0, 1.0) == 2,
+          "grain areas: future phantom grain insertion");
+    ms_step(sim, 2.0);
+
+    constexpr std::uint64_t sentinel = 0xA5A5A5A5A5A5A5A5ULL;
+    std::uint64_t guarded[3] = {sentinel, sentinel, sentinel};
+    check(ms_get_grain_area_pixels(sim, guarded, -1) == 3,
+          "grain areas: negative capacity returns required count");
+    check(guarded[0] == sentinel && guarded[1] == sentinel && guarded[2] == sentinel,
+          "grain areas: negative capacity leaves destination untouched");
+    check(ms_get_grain_area_pixels(sim, guarded, 2) == 3,
+          "grain areas: insufficient capacity returns required count");
+    check(guarded[0] == sentinel && guarded[1] == sentinel && guarded[2] == sentinel,
+          "grain areas: insufficient capacity leaves destination untouched");
+    check(ms_get_grain_area_pixels(sim, nullptr, 3) == 3,
+          "grain areas: null destination is a size query");
+
+    std::uint64_t areas[3] = {sentinel, sentinel, sentinel};
+    check(ms_get_grain_area_pixels(sim, areas, 3) == 3,
+          "grain areas: successful bulk query");
+    check(areas[2] == 0, "grain areas: phantom grain has zero area");
+
+    std::uint64_t expected[3] = {0, 0, 0};
+    std::uint64_t ownedPixels = 0;
+    for (int y = 0; y < 8; ++y)
+    {
+        for (int x = 0; x < 12; ++x)
+        {
+            const int ownerId = ms_test_get_owner(sim, x, y);
+            if (ownerId >= 0 && ownerId < 3)
+            {
+                ++expected[ownerId];
+                ++ownedPixels;
+            }
+        }
+    }
+    check(areas[0] == expected[0] && areas[1] == expected[1] &&
+          areas[2] == expected[2],
+          "grain areas: counts match authoritative owner map");
+    check(areas[0] + areas[1] + areas[2] == ownedPixels,
+          "grain areas: sum equals current owned-pixel count");
+
+    ms_reset(sim, 91);
+    check(ms_get_grain_area_pixels(sim, nullptr, 0) == 0,
+          "grain areas: reset clears grain count");
+    ms_destroy(sim);
+}
+
 int main()
 {
     std::cerr << "[RUN] C ABI null and invalid-input contract" << std::endl;
@@ -332,6 +404,9 @@ int main()
     }
     ms_destroy(oversizedStep);
     ms_destroy(cappedStep);
+
+    std::cerr << "[RUN] grain pixel-area statistics" << std::endl;
+    check_grain_area_statistics();
 
     std::cerr << "[RUN] event stream partition independence" << std::endl;
     check_event_stream_is_partition_independent();
