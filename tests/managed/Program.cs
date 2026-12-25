@@ -25,6 +25,8 @@ const string validRecord = """
 
 int failures = 0;
 Check("valid schema-v1 record", validRecord, true);
+string legacyFixture = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "phase-1b-schema-v1.json"));
+Check("legacy Phase 1B schema-v1 fixture", legacyFixture, true);
 Check("unsupported version", validRecord.Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 2"), false);
 Check("duplicate required property", validRecord.Replace("\"Width\": 800,", "\"Width\": 800, \"Width\": 800,"), false);
 Check("invalid dimension", validRecord.Replace("\"Width\": 800", "\"Width\": 0"), false);
