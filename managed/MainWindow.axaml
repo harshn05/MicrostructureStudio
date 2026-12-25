@@ -70,21 +70,37 @@
 
         <!-- Main Content -->
         <Grid
+            x:Name="MainContentGrid"
             Grid.Row="1"
-            ColumnDefinitions="270,*"
             Margin="14"
             ColumnSpacing="14">
 
-            <!-- Left Control Panel -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="280" MaxWidth="620"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Resizable left control panel -->
             <Border
+                x:Name="ControlPanelBorder"
                 Grid.Column="0"
                 Background="#171E29"
                 BorderBrush="#293445"
                 BorderThickness="1"
                 CornerRadius="8"
-                Padding="16">
+                Padding="10">
 
-                <ScrollViewer>
+                <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                    <Button
+                        x:Name="ToggleControlPanelButton"
+                        Content="‹  Hide controls"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"/>
+
+                    <ScrollViewer
+                        x:Name="ControlPanelContent"
+                        Grid.Row="1">
 
                     <StackPanel Spacing="13">
 
@@ -239,13 +255,26 @@
 
                     </StackPanel>
 
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Grid>
 
             </Border>
 
+            <GridSplitter
+                x:Name="ControlPanelSplitter"
+                Grid.Column="1"
+                Width="5"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Background="#354153"
+                ResizeDirection="Columns"
+                ResizeBehavior="PreviousAndNext"
+                MinWidth="5"
+                Cursor="SizeWestEast"/>
+
             <!-- Simulation Viewport -->
             <Grid
-                Grid.Column="1"
+                Grid.Column="2"
                 RowDefinitions="Auto,*">
 
                 <TextBlock

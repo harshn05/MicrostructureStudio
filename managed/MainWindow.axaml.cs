@@ -36,6 +36,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        ToggleControlPanelButton.Click += (_, _) => ToggleControlPanel();
+
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _timer.Tick += OnTimerTick;
 
@@ -64,6 +66,38 @@ public partial class MainWindow : Window
         // Start the timer after registering its Tick handler.
         // It remains idle while paused because OnTimerTick checks _running.
         _timer.Start();
+    }
+
+    private bool _controlPanelExpanded = true;
+    private double _expandedControlPanelWidth = 380;
+
+    private void ToggleControlPanel()
+    {
+        _controlPanelExpanded = !_controlPanelExpanded;
+
+        if (_controlPanelExpanded)
+        {
+            MainContentGrid.ColumnDefinitions[0].Width =
+                new GridLength(_expandedControlPanelWidth);
+        }
+        else
+        {
+            _expandedControlPanelWidth = Math.Clamp(
+                ControlPanelBorder.Bounds.Width, 280, 620);
+            MainContentGrid.ColumnDefinitions[0].Width = new GridLength(44);
+        }
+
+        ControlPanelContent.IsVisible = _controlPanelExpanded;
+        ControlPanelSplitter.IsVisible = _controlPanelExpanded;
+        ControlPanelBorder.Padding = _controlPanelExpanded
+            ? new Thickness(10)
+            : new Thickness(4);
+        ToggleControlPanelButton.Content = _controlPanelExpanded
+            ? "‹  Hide controls"
+            : "›";
+        ToggleControlPanelButton.HorizontalContentAlignment = _controlPanelExpanded
+            ? Avalonia.Layout.HorizontalAlignment.Left
+            : Avalonia.Layout.HorizontalAlignment.Center;
     }
 
     private bool CreateSimulation(int width, int height, uint seed)
