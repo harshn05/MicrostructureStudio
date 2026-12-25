@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -7,6 +8,8 @@ namespace MicrostructureStudio;
 internal sealed record ManagedWorkloadObservation(
     DateTimeOffset StartedUtc,
     DateTimeOffset EndedUtc,
+    long StartedTimestamp,
+    long EndedTimestamp,
     int Width,
     int Height,
     uint Seed,
@@ -21,7 +24,7 @@ internal sealed record ManagedWorkloadObservation(
     UiResponsivenessDiagnostics UiStart,
     UiResponsivenessDiagnostics UiEnd)
 {
-    internal double DurationSeconds => (EndedUtc - StartedUtc).TotalSeconds;
+    internal double DurationSeconds => Stopwatch.GetElapsedTime(StartedTimestamp, EndedTimestamp).TotalSeconds;
 
     internal string ToCsv()
     {
@@ -41,6 +44,8 @@ internal sealed record ManagedWorkloadObservation(
             Row("metadata", "os", RuntimeInformation.OSDescription, "text"),
             Row("metadata", "architecture", RuntimeInformation.ProcessArchitecture.ToString(), "text"),
             Row("metadata", "logical_processors", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), "count"),
+            Row("metadata", "cpu_model", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "unavailable", "text"),
+            Row("metadata", "machine_name", Environment.MachineName, "text"),
             Row("metadata", "dotnet_runtime", RuntimeInformation.FrameworkDescription, "text"),
             Row("metadata", "managed_configuration", BuildConfiguration, "text"),
         };
