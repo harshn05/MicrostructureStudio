@@ -285,7 +285,9 @@ struct Sim
     // for regression tests only.
     void render_optimized(std::uint8_t* dst, int stride) const
     {
-        if (!dst || stride < w * 4)
+        if (!dst || stride < w * 4 ||
+            static_cast<std::size_t>(stride) >
+                std::numeric_limits<std::size_t>::max() / static_cast<std::size_t>(h))
             return;
 #ifdef MICROSTRUCTURECORE_PROFILE
         const auto renderStart = std::chrono::steady_clock::now();
