@@ -36,7 +36,15 @@ internal sealed class UiResponsivenessMonitor
 
         _heartbeatIntervalTicks = checked((long)Math.Ceiling(
             heartbeatInterval.TotalSeconds * Stopwatch.Frequency));
-        _nextHeartbeatDue = Stopwatch.GetTimestamp() + _heartbeatIntervalTicks;
+        _nextHeartbeatDue = 0;
+    }
+
+    internal void StartHeartbeatSchedule(long timestamp)
+    {
+        if (timestamp <= 0)
+            throw new ArgumentOutOfRangeException(nameof(timestamp));
+
+        _nextHeartbeatDue = checked(timestamp + _heartbeatIntervalTicks);
     }
 
     internal UiResponsivenessDiagnostics Diagnostics => new(
