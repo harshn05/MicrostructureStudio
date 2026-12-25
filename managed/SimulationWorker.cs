@@ -52,6 +52,9 @@ internal sealed class SimulationWorker : IDisposable
 {
     private const double CompletionCoverage = 1.0;
     private readonly BlockingCollection<ICommand> _commands = new();
+    private readonly object _commandGate = new();
+    private readonly object _stopGate = new();
+    private Task? _stopTask;
     private readonly Thread _thread;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -132,17 +135,27 @@ internal sealed class SimulationWorker : IDisposable
 
     private Task Enqueue(Action<SimulationWorker> action)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         var command = new Command(action);
-        _commands.Add(command);
+        lock (_commandGate)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            if (_state is SimulationWorkerState.Faulted or SimulationWorkerState.Stopped or SimulationWorkerState.Stopping)
+                throw new InvalidOperationException($"The simulation worker is {_state} and cannot accept commands.");
+            _commands.Add(command);
+        }
         return command.Completion;
     }
 
     private Task<T> Enqueue<T>(Func<SimulationWorker, T> action)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         var command = new Command<T>(action);
-        _commands.Add(command);
+        lock (_commandGate)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            if (_state is SimulationWorkerState.Faulted or SimulationWorkerState.Stopped or SimulationWorkerState.Stopping)
+                throw new InvalidOperationException($"The simulation worker is {_state} and cannot accept commands.");
+            _commands.Add(command);
+        }
         return command.Completion;
     }
 
@@ -185,12 +198,16 @@ internal sealed class SimulationWorker : IDisposable
         }
         catch (Exception ex)
         {
-            _state = SimulationWorkerState.Faulted;
+            lock (_commandGate)
+                _state = SimulationWorkerState.Faulted;
             if (!_ready.Task.IsCompleted)
                 _ready.TrySetException(ex);
             PublishSnapshot(error: ex);
-            while (_commands.TryTake(out ICommand? pending))
-                pending.Fail(ex);
+            lock (_commandGate)
+            {
+                while (_commands.TryTake(out ICommand? pending))
+                    pending.Fail(ex);
+            }
         }
         finally
         {
@@ -253,29 +270,40 @@ internal sealed class SimulationWorker : IDisposable
             error);
     }
 
-    public void Dispose()
+    internal Task StopAsync()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-            return;
+        lock (_stopGate)
+            return _stopTask ??= StopCoreAsync();
+    }
 
+    private async Task StopCoreAsync()
+    {
         if (Environment.CurrentManagedThreadId == _thread.ManagedThreadId)
-            throw new InvalidOperationException("SimulationWorker cannot be disposed from its owner thread.");
+            throw new InvalidOperationException("SimulationWorker cannot be stopped from its owner thread.");
 
-        if (_state == SimulationWorkerState.Faulted || _state == SimulationWorkerState.Stopped)
+        Interlocked.Exchange(ref _disposed, 1);
+        Command? stopCommand = null;
+        lock (_commandGate)
         {
-            _stopped.Task.GetAwaiter().GetResult();
-        }
-        else if (!_stopped.Task.IsCompleted)
-        {
-            var command = new Command(worker => worker._state = SimulationWorkerState.Stopping);
-            _commands.Add(command);
-            command.Completion.GetAwaiter().GetResult();
-            _stopped.Task.GetAwaiter().GetResult();
+            if (!_stopped.Task.IsCompleted && _state is not (SimulationWorkerState.Faulted or SimulationWorkerState.Stopped))
+            {
+                stopCommand = new Command(worker => worker._state = SimulationWorkerState.Stopping);
+                _commands.Add(stopCommand);
+            }
         }
 
+        if (stopCommand is not null)
+        {
+            try { await stopCommand.Completion.ConfigureAwait(false); }
+            catch { /* Worker failure still runs owner-thread cleanup; always await termination. */ }
+        }
+
+        await _stopped.Task.ConfigureAwait(false);
         _commands.CompleteAdding();
         _commands.Dispose();
     }
+
+    public void Dispose() => StopAsync().GetAwaiter().GetResult();
 
     private interface ICommand
     {
@@ -366,4 +394,10 @@ internal sealed class NativeLiveSimulationSession : ILiveSimulationSession
     public ulong[] GetGrainAreas() => GrainStatisticsService.ReadPixelAreas(_handle);
 
     public void Dispose() => _handle.Dispose();
+}
+
+internal static class SimulationResizePolicy
+{
+    internal static bool ShouldResume(SimulationWorkerState previousState) =>
+        previousState == SimulationWorkerState.Running;
 }

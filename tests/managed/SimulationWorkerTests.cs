@@ -52,6 +52,58 @@ internal static class SimulationWorkerTests
         Check("faulted session is disposed by owner",
             failingFactory.Session!.Disposed && failingFactory.Session.DisposeThreadId == failingFactory.SessionThreadId, ref failures);
 
+        Check("resize resumes only a previously running simulation",
+            SimulationResizePolicy.ShouldResume(SimulationWorkerState.Running) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Paused) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Completed) &&
+            !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Faulted), ref failures);
+
+        var blockingFactory = new BlockingFactory();
+        var blockingWorker = new SimulationWorker(blockingFactory, 64, 64, 23, 0.001, 1, 2, 3);
+        blockingWorker.StartAsync().GetAwaiter().GetResult();
+        Check("blocking fake entered native step",
+            blockingFactory.Session.StepEntered.Wait(TimeSpan.FromSeconds(2)), ref failures);
+
+        Task reset = blockingWorker.ResetAsync(24);
+        Task parameters = blockingWorker.SetParametersAsync(0.002, 2, 3);
+        Check("reset and parameter commands wait behind in-progress step",
+            !reset.IsCompleted && !parameters.IsCompleted, ref failures);
+        blockingFactory.Session.AllowStep.Set();
+        Task.WhenAll(reset, parameters).GetAwaiter().GetResult();
+        Check("reset and parameter barriers execute on owner thread in order",
+            blockingFactory.Session.ResetThreadId == blockingFactory.Session.OwnerThreadId &&
+            blockingFactory.Session.ParametersThreadId == blockingFactory.Session.OwnerThreadId &&
+            blockingFactory.Session.ResetCount == 1 && blockingFactory.Session.ParameterCount == 2, ref failures);
+
+        blockingFactory.Session.BlockNextStep = true;
+        blockingWorker.StartAsync().GetAwaiter().GetResult();
+        Check("worker re-entered a blocked step before stop",
+            blockingFactory.Session.SecondStepEntered.Wait(TimeSpan.FromSeconds(2)), ref failures);
+        Task stopping = blockingWorker.StopAsync();
+        Thread.Sleep(30);
+        Check("stop waits for in-progress native step",
+            !stopping.IsCompleted, ref failures);
+        blockingFactory.Session.AllowSecondStep.Set();
+        stopping.GetAwaiter().GetResult();
+        Check("stop disposes session on owner thread",
+            blockingFactory.Session.Disposed &&
+            blockingFactory.Session.DisposeThreadId == blockingFactory.Session.OwnerThreadId, ref failures);
+
+        for (uint i = 0; i < 5; i++)
+        {
+            var cycleFactory = new FakeFactory();
+            var cycleWorker = new SimulationWorker(cycleFactory, 64, 64, i + 30, 0.001, 1, 2, 10 + i);
+            cycleWorker.StartAsync().GetAwaiter().GetResult();
+            cycleWorker.PauseAsync().GetAwaiter().GetResult();
+            cycleWorker.ResetAsync(i + 31).GetAwaiter().GetResult();
+            cycleWorker.SetParametersAsync(0.003, 1, 4).GetAwaiter().GetResult();
+            cycleWorker.StopAsync().GetAwaiter().GetResult();
+            Check($"repeated lifecycle cycle {i + 1} disposes exactly once",
+                cycleFactory.Session is { Disposed: true } &&
+                cycleFactory.Session.DisposeCount == 1 &&
+                cycleFactory.Session.DisposeThreadId == cycleFactory.SessionThreadId, ref failures);
+        }
+
         return failures;
     }
 
@@ -87,10 +139,22 @@ internal static class SimulationWorkerTests
         internal int RenderThreadId { get; private set; }
         internal int GrainAreasThreadId { get; private set; }
         internal int DisposeThreadId { get; private set; }
+        internal int DisposeCount { get; private set; }
+        internal int ParametersThreadId { get; private set; }
+        internal int ParameterCount { get; private set; }
+        internal int ResetCount { get; private set; }
         internal bool Disposed { get; private set; }
 
-        public void SetParameters(double nucleationRate, double minimumVelocity, double maximumVelocity) { }
-        public void Reset(uint seed) => LastResetThreadId = Environment.CurrentManagedThreadId;
+        public void SetParameters(double nucleationRate, double minimumVelocity, double maximumVelocity)
+        {
+            ParametersThreadId = Environment.CurrentManagedThreadId;
+            ParameterCount++;
+        }
+        public void Reset(uint seed)
+        {
+            LastResetThreadId = Environment.CurrentManagedThreadId;
+            ResetCount++;
+        }
         public void Step(double deltaTime)
         {
             if (throwOnStep) throw new InvalidOperationException("Injected worker failure.");
@@ -107,6 +171,71 @@ internal static class SimulationWorkerTests
             GrainAreasThreadId = Environment.CurrentManagedThreadId;
             return [];
         }
+        public void Dispose()
+        {
+            DisposeThreadId = Environment.CurrentManagedThreadId;
+            DisposeCount++;
+            Disposed = true;
+        }
+    }
+
+    private sealed class BlockingFactory : ILiveSimulationSessionFactory
+    {
+        internal BlockingSession Session { get; private set; } = null!;
+
+        public ILiveSimulationSession Create(int width, int height, uint seed)
+        {
+            Session = new BlockingSession();
+            return Session;
+        }
+    }
+
+    private sealed class BlockingSession : ILiveSimulationSession
+    {
+        internal readonly ManualResetEventSlim StepEntered = new();
+        internal readonly ManualResetEventSlim AllowStep = new();
+        internal readonly ManualResetEventSlim SecondStepEntered = new();
+        internal readonly ManualResetEventSlim AllowSecondStep = new();
+        internal int OwnerThreadId { get; } = Environment.CurrentManagedThreadId;
+        internal int ResetThreadId { get; private set; }
+        internal int ParametersThreadId { get; private set; }
+        internal int ResetCount { get; private set; }
+        internal int ParameterCount { get; private set; }
+        internal int DisposeThreadId { get; private set; }
+        internal bool BlockNextStep { get; set; }
+        internal bool Disposed { get; private set; }
+        private int _steps;
+
+        public void SetParameters(double nucleationRate, double minimumVelocity, double maximumVelocity)
+        {
+            ParametersThreadId = Environment.CurrentManagedThreadId;
+            ParameterCount++;
+        }
+
+        public void Reset(uint seed)
+        {
+            ResetThreadId = Environment.CurrentManagedThreadId;
+            ResetCount++;
+        }
+
+        public void Step(double deltaTime)
+        {
+            int step = Interlocked.Increment(ref _steps);
+            if (step == 1)
+            {
+                StepEntered.Set();
+                AllowStep.Wait(TimeSpan.FromSeconds(5));
+            }
+            else if (BlockNextStep)
+            {
+                SecondStepEntered.Set();
+                AllowSecondStep.Wait(TimeSpan.FromSeconds(5));
+            }
+        }
+
+        public SimulationMetrics GetMetrics() => new(_steps * 0.001, _steps, 0);
+        public byte[] RenderRgba() => new byte[64 * 64 * 4];
+        public ulong[] GetGrainAreas() => [];
         public void Dispose()
         {
             DisposeThreadId = Environment.CurrentManagedThreadId;
