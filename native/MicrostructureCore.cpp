@@ -268,7 +268,6 @@ struct Sim
                     static_cast<std::uint64_t>(x1 - x0 + 1) *
                     static_cast<std::uint64_t>(y1 - y0 + 1);
             }
-            const auto candidateProcessingStart = std::chrono::steady_clock::now();
 #endif
             for (int y = y0; y <= y1; ++y)
             {
@@ -310,6 +309,11 @@ struct Sim
                         std::chrono::steady_clock::now() - rowChordStart).count());
 #endif
 
+#ifdef MICROSTRUCTURECORE_PROFILE
+                const auto candidateProcessingStart = rowX0 <= rowX1
+                    ? std::chrono::steady_clock::now()
+                    : std::chrono::steady_clock::time_point{};
+#endif
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -346,12 +350,15 @@ struct Sim
                         owner[pixel] = static_cast<int>(id);
                     }
                 }
-            }
 #ifdef MICROSTRUCTURECORE_PROFILE
-            profile.candidate_processing_nanoseconds += static_cast<std::uint64_t>(
-                std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    std::chrono::steady_clock::now() - candidateProcessingStart).count());
+                if (rowX0 <= rowX1)
+                {
+                    profile.candidate_processing_nanoseconds += static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - candidateProcessingStart).count());
+                }
 #endif
+            }
         }
 
 #ifdef MICROSTRUCTURECORE_PROFILE
