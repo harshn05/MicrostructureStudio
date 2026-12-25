@@ -405,11 +405,15 @@ public partial class MainWindow : Window
 
     private static string GetSourceRevision()
     {
-#if MICROSTRUCTURESTUDIO_SOURCE_REVISION
-        return MICROSTRUCTURESTUDIO_SOURCE_REVISION;
-#else
-        return "unavailable";
-#endif
+        string? version = typeof(MainWindow).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .Cast<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion;
+        if (string.IsNullOrWhiteSpace(version))
+            return "unavailable";
+
+        int separator = version.IndexOf('+');
+        return separator >= 0 ? version[(separator + 1)..] : version;
     }
 
     private async Task ApplyDimensionsAsync()
