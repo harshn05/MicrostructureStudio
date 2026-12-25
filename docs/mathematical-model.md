@@ -3,11 +3,28 @@
 
 ### 1. Continuous Stochastic Nucleation
 
-For a simulation area \(A\), nucleation rate \(\lambda\), and time interval \(\Delta t\), the number of newly nucleated grains follows a Poisson distribution:
+The nucleation rate \(J\) is defined per unit of **currently available area** and per unit time:
 
-$$
-N_{\mathrm{new}} \sim \mathrm{Poisson}(\lambda A \Delta t)
-$$
+$
+[J] = \frac{\text{nuclei}}{\text{pixel}^2\,\text{s}}
+$
+
+For this 2D pixel model, let \(A_{\mathrm{available}}(t)\) be the number of pixel centres not yet reached by any grain at time \(t\). The instantaneous nucleation intensity is:
+
+$
+\Lambda(t) = J A_{\mathrm{available}}(t)
+$
+
+Over a sufficiently small interval where availability is approximately constant:
+
+$
+N_{\mathrm{new}} \sim
+\mathrm{Poisson}\!\left(J A_{\mathrm{available}}(t)\Delta t\right)
+$
+
+The implementation samples candidate events from a homogeneous upper-bound process with intensity \(J A_{\mathrm{total}}\), then rejects a candidate if its pixel centre has already been reached at the candidate birth time. This thinning procedure gives the required state-dependent accepted intensity \(J A_{\mathrm{available}}(t)\). Candidate positions are uniform over the domain, so accepted positions are uniform over currently available pixels.
+
+Availability uses the same pixel-centre convention as grain ownership. Once a pixel centre has been reached, it is unavailable permanently. When no available pixels remain, the accepted nucleation intensity is zero. The simulation clock may continue advancing in the native engine, but no further nuclei are created.
 
 ### 2. Isotropic Radial Growth
 
