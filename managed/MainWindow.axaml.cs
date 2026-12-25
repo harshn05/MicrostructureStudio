@@ -37,7 +37,10 @@ public partial class MainWindow : Window
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
     private static readonly TimeSpan UiHeartbeatInterval = TimeSpan.FromMilliseconds(100);
     private readonly UiResponsivenessMonitor _uiResponsiveness = new(UiHeartbeatInterval);
-    private readonly DispatcherTimer _uiHeartbeatTimer = new(UiHeartbeatInterval, DispatcherPriority.Background);
+    private readonly DispatcherTimer _uiHeartbeatTimer = new(DispatcherPriority.Background)
+    {
+        Interval = UiHeartbeatInterval
+    };
 
     internal UiResponsivenessDiagnostics UiDiagnostics => _uiResponsiveness.Diagnostics;
 
