@@ -202,6 +202,29 @@ if(BUILD_TESTING)
     else()
         target_compile_options(MicrostructureCoreProfiler PRIVATE -Wall -Wextra -Wpedantic)
     endif()
+
+    # Same deterministic workload harness without profiling instrumentation.
+    # Compare external wall-clock timings with MicrostructureCoreProfiler to
+    # estimate the perturbation caused by profile-only counters and timers.
+    add_executable(MicrostructureCoreProfilerBaseline EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/profiling/NativeProfiler.cpp
+    )
+    target_compile_definitions(MicrostructureCoreProfilerBaseline
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+    )
+    target_include_directories(MicrostructureCoreProfilerBaseline
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreProfilerBaseline
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreProfilerBaseline
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
 endif()
 
 
