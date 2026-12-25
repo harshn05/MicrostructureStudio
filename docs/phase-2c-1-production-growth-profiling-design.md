@@ -169,3 +169,28 @@ The profiling runner builds both `MicrostructureCoreProfilerBaseline` and `Micro
 The profiler now writes versioned per-run raw observations to separate baseline and instrumented CSV files. Each file contains 126 rows (18 workloads × 7 measured runs), with schema, instrumentation mode, build configuration, source revision, compiler, hardware thread count, seed and run protocol repeated on each row. The runner invokes `tests/profiling/ValidateNativeProfilingCsv.py` after both captures; it checks schema, metadata consistency, Release configuration, complete workload coverage, run indices, finite numeric values and paired baseline/instrumented metadata, then reports per-workload external-step medians and instrumentation overhead.
 
 Raw outputs are written under `<build-directory>/profiling-output/` as `baseline-raw.csv` and `instrumented-raw.csv`. CPU model and installed physical memory are printed by the runner. The existing console summary remains available. Raw CSVs are the primary retained observations; summary values are derived from the seven measured runs.
+
+## 12. Release verification results
+
+Verified locally by the repository owner on the Release configuration, source revision `87f729cbc48a`, MSVC 19.52, Intel Core i7-10875H @ 2.30 GHz, 16 logical processors and 31.81 GiB installed physical memory. The runner completed both baseline and instrumented captures and the automatic validator passed.
+
+- 18 workloads × 7 measured runs = 126 raw observations in each CSV.
+- Both CSVs report Release, seed 12345, two warmups, four steps per sample, 30 render iterations, and the same source revision/compiler/hardware-thread metadata.
+- The validator confirmed schema, metadata consistency, finite numeric fields, complete workload coverage, and run indices 1–7.
+- Per-workload external-step median overhead ranged from +23.8% to +151.9%.
+- The validator's aggregate ratio of medians across all 126 observations was +87.3%. This is a descriptive aggregate, not a paired per-workload statistic.
+
+Selected Release external-step medians (ms per four-step sample):
+
+| Workload | Baseline | Instrumented | Overhead |
+|---|---:|---:|---:|
+| Injected 256², 16 grains | 0.1433 | 0.2493 | +74.0% |
+| Injected 256², 64 grains | 0.5057 | 1.0492 | +107.5% |
+| Injected 256², 256 grains | 1.6431 | 4.1385 | +151.9% |
+| Injected 512², 256 grains | 2.0426 | 3.4598 | +69.4% |
+| Injected 1024², 256 grains | 1.9654 | 3.4529 | +75.7% |
+| Stochastic 1024², 64 nuclei | 1.2089 | 1.4963 | +23.8% |
+
+For injected 1024² / 256 grains, the instrumented medians were approximately 0.022 ms grain setup, 0.607 ms row/chord, and 2.117 ms candidate processing, against 3.453 ms external step time. Candidate processing is the largest measured instrumented stage, but these internal stage proportions must be treated as diagnostic only: the instrumentation increases external step time substantially. The per-row and per-nonempty-span clock reads are a likely contributor to this perturbation.
+
+**Conclusion:** profiling and raw-data validation are operational, and counter observations provide a useful workload map. However, the current timer placement perturbs execution too heavily for confident attribution of absolute production-stage costs. Do not select or implement a production optimization from these timings. The next profiling task should reduce timer-call overhead (for example, coarser/batched timing while retaining the counters), then repeat the Release comparison. Production solver code remains unchanged.
