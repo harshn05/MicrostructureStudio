@@ -70,14 +70,18 @@ internal sealed record ManagedWorkloadObservation(
             F(WorkerEnd.RenderTotalMilliseconds - WorkerStart.RenderTotalMilliseconds), "ms"));
         rows.Add(Row("metric", "ui_heartbeat_delay_total",
             F(UiEnd.HeartbeatDelayTotalMilliseconds - UiStart.HeartbeatDelayTotalMilliseconds), "ms"));
-        rows.Add(Row("metric", "ui_heartbeat_delay_max",
-            F(Math.Max(0, UiEnd.HeartbeatDelayMaximumMilliseconds)), "ms"));
         rows.Add(Row("metric", "ui_snapshot_application_time_total",
             F(UiEnd.SnapshotApplicationTotalMilliseconds - UiStart.SnapshotApplicationTotalMilliseconds), "ms"));
         rows.Add(Row("metric", "ui_snapshot_age_total",
             F(UiEnd.SnapshotAgeTotalMilliseconds - UiStart.SnapshotAgeTotalMilliseconds), "ms"));
-        rows.Add(Row("metric", "ui_snapshot_age_max",
-            F(Math.Max(0, UiEnd.SnapshotAgeMaximumMilliseconds)), "ms"));
+        long heartbeatDelta = UiEnd.HeartbeatCount - UiStart.HeartbeatCount;
+        long appliedDelta = UiEnd.SnapshotAppliedCount - UiStart.SnapshotAppliedCount;
+        rows.Add(Row("metric", "ui_heartbeat_delay_average",
+            F(heartbeatDelta > 0 ? (UiEnd.HeartbeatDelayTotalMilliseconds - UiStart.HeartbeatDelayTotalMilliseconds) / heartbeatDelta : 0), "ms/tick"));
+        rows.Add(Row("metric", "ui_snapshot_application_average",
+            F(appliedDelta > 0 ? (UiEnd.SnapshotApplicationTotalMilliseconds - UiStart.SnapshotApplicationTotalMilliseconds) / appliedDelta : 0), "ms/snapshot"));
+        rows.Add(Row("metric", "ui_snapshot_age_average",
+            F(appliedDelta > 0 ? (UiEnd.SnapshotAgeTotalMilliseconds - UiStart.SnapshotAgeTotalMilliseconds) / appliedDelta : 0), "ms"));
 
         return string.Join("\n", rows) + "\n";
     }
