@@ -35,6 +35,12 @@ internal static class SimulationWorkerTests
             Check("grain statistics snapshot is captured on owner thread",
                 factory.Session.GrainAreasThreadId == factory.SessionThreadId &&
                 rendered.GrainAreas is { Length: 0 }, ref failures);
+            Check("worker diagnostics count steps, metrics reads, renders and publications",
+                rendered.Diagnostics is { StepCount: > 0, MetricsReadCount: > 0, RenderCount: > 0,
+                    WorkerIterationCount: > 0, SnapshotPublicationCount: > 0 }, ref failures);
+            Check("worker diagnostics expose monotonic durations and publication timestamp",
+                rendered.Diagnostics is { StepTotalMilliseconds: >= 0, RenderTotalMilliseconds: > 0,
+                    RenderMaximumMilliseconds: > 0 } && rendered.PublishedTimestamp > 0, ref failures);
 
             worker.ConfigureAndResetAsync(18, 0.002, 2, 3,
                 new RunConfiguration(1, 18, 64, 64, 0.002, 2, 3, DateTimeOffset.UtcNow)).GetAwaiter().GetResult();
