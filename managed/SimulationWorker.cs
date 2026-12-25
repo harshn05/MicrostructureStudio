@@ -12,6 +12,7 @@ internal sealed record SimulationWorkerSnapshot(
     int Height,
     int Stride,
     long Sequence,
+    RunConfiguration Configuration,
     SimulationWorkerState State,
     SimulationMetrics Metrics,
     IReadOnlyList<double> TimeSteps,
@@ -62,6 +63,7 @@ internal sealed class SimulationWorker : IDisposable
     private readonly int _width;
     private readonly int _height;
     private readonly long _generation;
+    private RunConfiguration _configuration;
     private readonly List<double> _timeSteps = [];
     private ILiveSimulationSession? _session;
     private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
@@ -87,6 +89,7 @@ internal sealed class SimulationWorker : IDisposable
         _width = width;
         _height = height;
         _generation = generation;
+        _configuration = new RunConfiguration(1, seed, width, height, nucleationRate, minimumVelocity, maximumVelocity, DateTimeOffset.UtcNow);
         _thread = new Thread(() => Run(seed, nucleationRate, minimumVelocity, maximumVelocity))
         {
             IsBackground = true,
@@ -245,7 +248,7 @@ internal sealed class SimulationWorker : IDisposable
         {
             snapshot = new SimulationWorkerSnapshot(
                 _generation, _width, _height, checked(_width * 4),
-                Interlocked.Increment(ref _sequence), _state,
+                Interlocked.Increment(ref _sequence), _configuration, _state,
                 metrics ?? default, Array.AsReadOnly(_timeSteps.ToArray()),
                 [], null, error ?? ex);
         }
@@ -273,6 +276,7 @@ internal sealed class SimulationWorker : IDisposable
             _height,
             checked(_width * 4),
             Interlocked.Increment(ref _sequence),
+            _configuration,
             _state,
             metrics.Value,
             Array.AsReadOnly(_timeSteps.ToArray()),
