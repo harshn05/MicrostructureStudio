@@ -1,6 +1,6 @@
 # Phase 2B-2 P5.4 — Reproducible workload baseline
 
-**Status:** Implementation in PR #25; native and first managed capture evidence collected, heartbeat timing correction pending local verification  
+**Status:** Implementation and local verification complete in draft PR #25; awaiting review and merge  
 **Branch:** `phase-2b-2/p5-reproducible-workload-baseline`  
 **Parent:** P5.1–P5.3 merged on `main`  
 **Scope:** Extend the existing opt-in native benchmark and add a controlled managed-worker/UI measurement path. No changes to simulation physics, production worker scheduling, UI frame cadence, or native algorithms.
@@ -105,9 +105,16 @@ If a field cannot be obtained reliably, report it as unavailable rather than gue
 - [x] UI heartbeat delay, snapshot age and application duration are captured using P5.3 instrumentation.
 - [x] Metadata identifies machine, compiler, build/runtime and source revision where available.
 - [x] Benchmark is opt-in and has no effect on normal application startup or production simulation behaviour.
-- [ ] Existing correctness tests and Release build remain passing after the heartbeat epoch correction.
+- [x] User-confirmed full managed correctness suite and Release application build pass after the heartbeat callback-relative cadence correction.
+- [x] Fresh 800×600 production capture collected from source revision `00ddfaf4104146c786652dd70225faf60c003505` after the correction.
 
-## 8. Native benchmark implementation notes
+## 8. Managed verification evidence
+
+The final 800×600 production-worker/Avalonia capture ran for 5.016 s on Windows 10.0.26300 (x64), .NET 11 Release, with 16 logical processors. It recorded 101 worker steps and iterations (20.13/s), 101 snapshot publications/accepted/consumed/UI-applied snapshots (20.13 UI snapshots/s), zero mailbox replacements and zero stale rejections. Average heartbeat scheduling delay was 4.81 ms across 47 callbacks; average UI snapshot application duration was 0.481 ms and average snapshot age was 0.149 ms. The capture was generated from source revision `00ddfaf4104146c786652dd70225faf60c003505`. These values describe one machine and one 800×600 workload; they are verification observations, not general performance guarantees.
+
+The user confirmed that the full managed validation suite and Release application build pass after the heartbeat correction. The deterministic heartbeat tests cover an on-time callback, a late callback, and a subsequent callback on the callback-relative cadence without carrying forward the earlier phase offset.
+
+## 9. Native benchmark implementation notes
 
 The existing opt-in `MicrostructureCoreBenchmarks` target now runs 32 fixed steps per fresh simulation (32 × 1/32 s, preserving the 1.0 s observation horizon), after two warmup runs and across seven measured runs for each of the existing 18 cases. It emits schema-v2 CSV records: one raw row per metric per measured run and summary rows containing median, minimum, maximum and median absolute deviation (MAD). The data header has 14 columns: `record_type,workload,size,grains_or_expected_nuclei,seed,run_index,nucleation_rate,minimum_velocity,maximum_velocity,metric,value,minimum,maximum,mad`. Metadata records use the separate three-column form `metadata,key,value`. CPU model and machine name are read from Windows environment variables when available and otherwise reported as `unavailable`. Step throughput is computed from the complete fixed-step sequence; RGBA rendering remains measured separately after five warmup and thirty measured render iterations. Compiler, C++ standard, OS family, architecture, logical processor count, build configuration and source revision are emitted as metadata. CPU model and machine name are read from Windows environment variables when available; otherwise they are reported as unavailable.
 
@@ -126,6 +133,6 @@ python tests\\benchmarks\\ValidateNativeBenchmarkCsv.py p5-native-baseline.csv
 
 The validator checks the 14-column data schema, all 18 workloads, seven raw samples per metric, and independently recomputes median/minimum/maximum/MAD. Keep the resulting machine-specific CSV out of source control unless intentionally attached as verification evidence.
 
-## 9. Explicit non-goals
+## 10. Explicit non-goals
 
 No physics/model changes, algorithm optimization, OpenMP, spatial acceleration, frame cadence changes, buffer pooling, rendering-policy changes, or production worker scheduling changes. P5.4 collects evidence only.
