@@ -61,6 +61,17 @@ typedef struct MS_ProfileMetrics
     uint64_t row_scan_pixels;
     uint64_t annulus_pixels;
     uint64_t ownership_updates;
+    uint64_t grains_visited;
+    uint64_t grains_skipped_before_birth;
+    uint64_t nonempty_bounding_boxes;
+    uint64_t rows_visited;
+    uint64_t rows_rejected_vertical;
+    uint64_t rows_with_candidate_spans;
+    uint64_t arrival_evaluations;
+    uint64_t ownership_comparisons;
+    uint64_t grain_setup_nanoseconds;
+    uint64_t row_chord_nanoseconds;
+    uint64_t candidate_processing_nanoseconds;
     uint64_t render_edge_pixels;
     uint64_t render_pixels;
 } MS_ProfileMetrics;
