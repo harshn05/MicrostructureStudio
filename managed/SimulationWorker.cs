@@ -217,7 +217,11 @@ internal sealed class SimulationWorker : IDisposable
             return;
 
         _disposed = true;
-        if (!_stopped.Task.IsCompleted)
+        if (_state == SimulationWorkerState.Faulted || _state == SimulationWorkerState.Stopped)
+        {
+            _stopped.Task.GetAwaiter().GetResult();
+        }
+        else if (!_stopped.Task.IsCompleted)
         {
             var command = new Command(worker => worker._state = SimulationWorkerState.Stopping);
             _commands.Add(command);
