@@ -306,6 +306,12 @@ public partial class MainWindow : Window
 
         try
         {
+            // Preserve whether the user was actively running before replacing the session.
+            SimulationWorkerSnapshot previous = _worker is null
+                ? throw new InvalidOperationException("No active simulation worker.")
+                : await _worker.CaptureSnapshotAsync();
+            bool resumeAfterResize = SimulationResizePolicy.ShouldResume(previous.State);
+
             // Never block the UI thread while the previous worker finishes its owner-thread cleanup.
             await StopCurrentWorkerAsync();
             if (!CreateSimulation(width, height, seed))
@@ -316,7 +322,15 @@ public partial class MainWindow : Window
 
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
             BeginRunRecord();
-            StatusText.Text = $"New run | Seed: {_currentSeed} | Domain: {width} × {height} px";
+            if (resumeAfterResize)
+            {
+                await _worker!.StartAsync();
+                StatusText.Text = $"Running new simulation | Seed: {_currentSeed} | Domain: {width} × {height} px";
+            }
+            else
+            {
+                StatusText.Text = $"New run paused | Seed: {_currentSeed} | Domain: {width} × {height} px";
+            }
         }
         catch (Exception ex)
         {
