@@ -342,7 +342,7 @@ int main(int argc, char** argv)
         std::cout << "metadata,source_revision,"
                   << MICROSTRUCTURECORE_SOURCE_REVISION << "\n";
 #endif
-        std::cout << "metadata,profiling_schema,2C1-raw-v1\n";
+        std::cout << "metadata,profiling_schema,2C1-raw-v2\n";
         std::cout << "metadata,seed,12345\n";
         std::cout << "metadata,warmup_runs," << kWarmupRuns << "\n";
         std::cout << "metadata,measured_runs," << kMeasuredRuns << "\n";
