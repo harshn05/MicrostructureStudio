@@ -1,4 +1,5 @@
 using MicrostructureStudio;
+using System.Text.Json.Nodes;
 
 const string validRecord = """
 {
@@ -32,7 +33,7 @@ Check("zero timestep", validRecord.Replace("0.1, 0.2", "0.0, 0.2"), false);
 Check("timestep above native cap", validRecord.Replace("0.1, 0.2", "0.3, 0.2"), false);
 Check("time sum mismatch", validRecord.Replace("0.30000000000000004", "0.3"), false);
 Check("coverage outside range", validRecord.Replace("\"Coverage\": 0.25", "\"Coverage\": 1.1"), false);
-Check("missing reproducibility note", validRecord.Replace("  },\n  \"ReproducibilityNote\": \"Test fixture\"", "  }"), false);
+Check("missing reproducibility note", WithoutProperty(validRecord, "ReproducibilityNote"), false);
 Check("malformed JSON", "{", false);
 
 if (failures != 0)
@@ -43,6 +44,13 @@ if (failures != 0)
 
 Console.WriteLine("All managed validation tests passed.");
 return 0;
+
+string WithoutProperty(string json, string propertyName)
+{
+    JsonObject root = JsonNode.Parse(json)!.AsObject();
+    root.Remove(propertyName);
+    return root.ToJsonString();
+}
 
 void Check(string name, string json, bool expectedValid)
 {
