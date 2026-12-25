@@ -52,11 +52,14 @@ The native library does not depend on Avalonia or .NET. This separation is inten
 
 ## Mathematical model
 
-For a domain of area $A$, nucleation rate $\lambda$, and time increment $\Delta t$, the number of new nuclei is sampled from a Poisson distribution:
+The nucleation rate $J$ is defined per unit of currently available area and time. In this 2D pixel model, the instantaneous intensity is $J A_{\mathrm{available}}(t)$, where available area counts pixel centres not yet reached by any grain:
 
-$$
-N_{\mathrm{new}} \sim \mathrm{Poisson}(\lambda A \Delta t)
-$$
+$
+N_{\mathrm{new}} \sim
+\mathrm{Poisson}\!\left(J A_{\mathrm{available}}(t)\Delta t\right)
+$
+
+The native engine uses candidate-event thinning to realize this state-dependent intensity. Candidate positions are sampled uniformly over the domain and accepted only when their pixel centre is still available at the candidate birth time. Thus, fully transformed regions cannot nucleate new grains.
 
 A nucleus $i$, born at position $(x_i,y_i)$ at time $t_i$, grows at constant radial velocity $v_i$:
 
