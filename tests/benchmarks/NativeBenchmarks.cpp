@@ -169,10 +169,13 @@ void run_case(int size, int grain_count, bool stochastic)
               << kMeasuredRuns << ","
               << std::fixed << std::setprecision(3);
 
+    bool first_step = true;
     for (const auto& samples : step_samples)
     {
-        std::cout << ",";
+        if (!first_step)
+            std::cout << ",";
         print_summary(summarize(samples));
+        first_step = false;
     }
 
     std::cout << ",";
