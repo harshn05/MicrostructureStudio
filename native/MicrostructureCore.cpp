@@ -269,7 +269,7 @@ struct Sim
                     static_cast<std::uint64_t>(y1 - y0 + 1);
             }
 #endif
-            
+            // Profile the complete row/chord and candidate traversal per grain.
 #ifdef MICROSTRUCTURECORE_PROFILE
             const auto growthTraversalStart = std::chrono::steady_clock::now();
 #endif
@@ -307,9 +307,6 @@ struct Sim
 
 #endif
 
-#ifdef MICROSTRUCTURECORE_PROFILE
-
-#endif
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -346,8 +343,6 @@ struct Sim
                         owner[pixel] = static_cast<int>(id);
                     }
                 }
-#ifdef MICROSTRUCTURECORE_PROFILE
-#endif
             }
 #ifdef MICROSTRUCTURECORE_PROFILE
             profile.growth_traversal_nanoseconds += static_cast<std::uint64_t>(
