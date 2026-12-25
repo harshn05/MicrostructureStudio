@@ -178,7 +178,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P5.2 complete and merged. P5.3–P5.4 remain.
+**Status:** P1–P5.2 complete and merged. P5.3 implemented in the current PR; local verification and P5.4 remain.
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -252,9 +252,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.3 — UI responsiveness instrumentation
 
-- [ ] Measure dispatcher heartbeat scheduling delay.
-- [ ] Measure UI snapshot application duration and snapshot age at display.
-- [ ] Keep UI frame consumption and mailbox replacement separate from simulation-step throughput.
+**Status:** Implemented in PR #24; user local verification pending.
+
+- [x] Add a 100 ms UI dispatcher heartbeat and measure scheduling delay against monotonic expected due times.
+- [x] Measure valid snapshot application duration and publication-to-application-start age.
+- [x] Count UI-applied snapshots independently from mailbox consumption and replacement.
+- [x] Add focused managed tests for heartbeat delay, snapshot age, application timing and separate counters.
+- [ ] User verifies the full managed suite and Release application build.
 
 ##### P5.4 — Reproducible workload baseline
 
@@ -397,6 +401,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P5.3: UI responsiveness instrumentation.**
+**Phase 2B-2 P5.3 verification, then P5.4: reproducible workload baseline.**
 
-Measure dispatcher heartbeat scheduling delay, UI snapshot application duration, and displayed-frame age using the monotonic publication timestamp introduced in P5.2. Keep these UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
+P5.3 instrumentation is implemented in PR #24 and awaits local verification. Once verified and merged, collect reproducible workload measurements across representative domain sizes. Keep UI-consumption measurements distinct from worker simulation throughput and mailbox replacement counts. Preserve simulation scheduling, frame cadence, scientific behaviour, and existing run-record/export formats. Do not optimize before collecting a reproducible baseline.
