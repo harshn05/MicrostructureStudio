@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P3 are implemented and merged. The next planned milestone is Phase 2B-2 P5: responsiveness and throughput evidence.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P4 are implemented and merged. Phase 2B-2 P5.1 lifecycle stress coverage is complete and merged; P5.2 responsiveness and throughput measurements remain.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -177,7 +177,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Phase 2B-2 — Background simulation and UI responsiveness
 
-**Status:** P1–P4 complete and merged. P5 is next.
+**Status:** P1–P4 and P5.1 complete and merged. P5.2–P5.4 remain.
 
 **Goal:** Keep the Avalonia interface responsive during expensive simulations while maintaining strict native-session ownership, bounded frame delivery, and safe lifecycle transitions.
 
@@ -229,9 +229,17 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 #### P5 — Responsiveness and throughput evidence
 
-**Status:** Planned after P4.
+**Status:** In progress. P5.1 complete and merged in [PR #22](https://github.com/harshn05/MicrostructureStudio/pull/22) (squash commit `0697a8df4cd1b4732aec849bf9530ad8dbef2473`).
 
-- [ ] Add automated lifecycle stress tests with repeated start/pause/resume/reset/resize/stop sequences.
+##### P5.1 — Lifecycle stress coverage
+
+- [x] Expand worker lifecycle coverage to 25 repeated stress cycles.
+- [x] Exercise four rounds of start, pause, reset, and parameter-change barriers per worker.
+- [x] Verify command completion, exactly-once session disposal on the owner thread, and replacement only after prior-worker disposal.
+- [x] User-confirmed full managed test suite pass, including the native grain-area test after adding `build_msvc\\native_bin` to the current CMD session's `PATH`.
+
+##### Remaining P5 work
+
 - [ ] Measure UI dispatcher heartbeat latency during large workloads.
 - [ ] Measure native step time, render/snapshot time, worker iteration time, frame publication/replacement counts, UI frame-consumption duration, displayed-frame age, and simulation steps per second independently.
 - [ ] Compare multiple domain sizes and report machine, compiler, build mode, seed, and workload.
@@ -245,6 +253,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] A running session resumes after resize; a paused session stays paused.
 - [x] Export capture is demonstrably consistent across queued reset and parameter transitions; resize/shutdown command rejection is governed by worker lifecycle admission.
 - [x] Fault recovery is tested for initialization, stepping, rendering/snapshot capture, and disposal.
+- [x] Repeated lifecycle stress coverage completes 25 cycles with command completion, exactly-once owner-thread disposal, and safe worker replacement; all managed tests pass locally.
 - [ ] UI heartbeat and simulation throughput evidence are recorded for representative large workloads.
 
 **Constraints retained:** No OpenMP, no spatial/tile acceleration, no change to nucleation/growth/ownership physics, and no speculative frame-buffer pooling before measurement.
@@ -346,11 +355,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 5 | **2B-1** | Available-area nucleation | Complete |
 | 6 | **2B-2 P1–P3** | Worker ownership, bounded frames, lifecycle and resize transitions | Complete |
 | 7 | **2B-2 P4** | Export consistency and fault recovery | Complete |
-| 8 | **2B-2 P5** | Responsiveness and throughput evidence | Next |
-| 9 | **2C** | Exact spatial acceleration | Planned |
-| 10 | **2D** | Deterministic parallel execution | Planned |
-| 11 | **3A** | Alternative selectable growth physics | Planned |
-| 12 | **3B** | 3D feasibility and prototype | Planned |
+| 8 | **2B-2 P5.1** | Repeated worker lifecycle stress coverage | Complete |
+| 9 | **2B-2 P5.2–P5.4** | UI responsiveness and throughput measurements/baseline | In progress |
+| 10 | **2C** | Exact spatial acceleration | Planned |
+| 11 | **2D** | Deterministic parallel execution | Planned |
+| 12 | **3A** | Alternative selectable growth physics | Planned |
+| 13 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
@@ -369,6 +379,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Phase 2B-2 P5: responsiveness and throughput evidence.**
+**Phase 2B-2 P5.2: UI responsiveness and throughput measurement design.**
 
-Audit worker-owned export snapshots and failure handling across initialization, stepping, frame rendering, statistics capture, command submission, disposal, resize, and shutdown. Preserve the scientific model and existing run-record/export formats. P5 will then establish quantitative UI responsiveness and throughput baselines before any further optimization.
+With P5.1 lifecycle stress coverage complete, define and implement instrumentation for UI dispatcher heartbeat latency and independently measured native step, render/snapshot, worker iteration, frame publication/replacement, UI consumption, displayed-frame age, and simulation throughput. Compare representative domain sizes and record machine/compiler/build/seed/workload metadata. Preserve the scientific model and existing run-record/export formats. Do not introduce buffer pooling or other optimizations until the baseline is measured.
