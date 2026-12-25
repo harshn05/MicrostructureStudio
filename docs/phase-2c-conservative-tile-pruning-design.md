@@ -184,10 +184,13 @@ Otherwise retain the existing solver and document the negative result. Do not ad
 
 ## 10. Acceptance criteria for the design/prototype milestone
 
-- [ ] The tile skip condition and its proof are reviewed.
-- [ ] Tile minimum calculations are tested against exhaustive pixel-centre enumeration.
-- [ ] Tile summary invariants are tested against direct recomputation.
-- [ ] Partial tiles and strict tie semantics are covered.
+- [x] The tile skip condition and its proof are documented for review.
+- [x] Test-only tile minimum calculations are compared against exhaustive pixel-centre enumeration across small domains, clipped tiles, subpixel centres and deterministic random cases.
+- [x] A test-only tile summary model covers initialization, partial-to-full transition, lazy maximum recomputation, maximum replacement, reset and clipped edge tiles.
+- [x] Partial tiles and strict tie semantics are covered by focused tests.
+- [ ] The mathematical design is reviewed and accepted.
 - [ ] Prototype output is exactly equivalent to the reference solver.
 - [ ] Tile sizes 8, 16 and 32 are compared using reproducible measurements.
 - [ ] A production decision is made from wall-clock evidence, not candidate counts alone.
+
+The current test target is deliberately isolated from the production library and growth loop. It validates the discrete lower-bound helper and summary bookkeeping model only; it does not yet prove end-to-end solver equivalence or performance.
