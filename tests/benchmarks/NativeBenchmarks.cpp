@@ -237,7 +237,7 @@ int main()
             for (const int expected_nuclei : {4, 16, 64})
                 run_case(size, expected_nuclei, true);
 
-        std::cout << "Benchmark complete. Timings are medians of independent "
+        std::cerr << "Benchmark complete. Timings are medians of independent "
                      "fresh-simulation runs; min/max are reported for spread.\n";
         return 0;
     }
