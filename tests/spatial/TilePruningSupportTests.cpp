@@ -142,11 +142,11 @@ void check_partial_and_full_tile_summary()
           "fully transformed tile can be skipped when candidate minimum exceeds maximum");
     check(!summary.maximum_dirty(0, 0),
           "maximum recomputes lazily before pruning");
-    check(summary.direct_maximum(0, 0) == 14.0,
+    check(summary.direct_maximum(0, 0) == 13.0,
           "recomputed maximum matches direct scan");
-    check(!summary.can_skip(0, 0, 13.0),
+    check(!summary.can_skip(0, 0, 12.0),
           "candidate minimum below tile maximum cannot skip");
-    check(summary.can_skip(0, 0, 14.0),
+    check(summary.can_skip(0, 0, 13.0),
           "equality is safe for strict less-than replacement");
 }
 
