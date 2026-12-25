@@ -179,19 +179,123 @@ void check_zero_rate_and_post_completion_clock()
     if (!sim)
         return;
 
-    ms_set_parameters(sim, 0.0, 1.0, 1.0);
-    advance_partition(sim, 0.25, 40);
-    check(ms_get_nucleus_count(sim) == 0, "zero rate must create no nuclei");
-    check(ms_get_simulation_time(sim) == 10.0, "zero-rate simulation time");
+    // First transform the entire domain with nucleation disabled.
+    ms_set_parameters(sim, 0.0, 1000.0, 1000.0);
+    check(ms_test_add_grain(sim, 10.0, 10.0, 0.0, 1000000.0) == 0,
+          "available-area: seed grain insertion");
+    ms_step(sim, 0.25);
+    check(ms_get_coverage(sim) == 1.0,
+          "available-area: seed grain must fully transform the domain");
 
-    ms_reset(sim, 77);
+    // Once no available pixels remain, a positive intrinsic nucleation rate
+    // must still produce zero accepted nuclei.
     ms_set_parameters(sim, 0.001, 1000.0, 1000.0);
     advance_partition(sim, 0.25, 80);
-    check(ms_get_simulation_time(sim) == 20.0,
+    check(ms_get_simulation_time(sim) == 20.25,
           "simulation clock must continue after full coverage");
-    check(ms_get_nucleus_count(sim) > 1,
-          "post-completion nuclei must still be accepted as phantom events");
+    check(ms_get_nucleus_count(sim) == 1,
+          "full transformed domain must reject all nucleation candidates");
+
     ms_destroy(sim);
+}
+
+
+void check_available_area_nucleation_intensity()
+{
+    // Validate the counting-process intensity across independent seeds.
+    // The compensator is computed from the complete accepted grain history,
+    // so secondary nuclei are included in A_available(t), not ignored.
+    constexpr int width = 40;
+    constexpr int height = 40;
+    constexpr int runs = 512;
+    constexpr double rate = 0.001;
+    constexpr double duration = 2.0;
+    constexpr double seedX = 20.0;
+    constexpr double seedY = 20.0;
+    constexpr double seedVelocity = 10.0;
+
+    struct GrainRecord
+    {
+        double x;
+        double y;
+        double birth;
+        double velocity;
+    };
+
+    double integratedAvailableAreaTotal = 0.0;
+    std::uint64_t acceptedTotal = 0;
+
+    for (int seed = 0; seed < runs; ++seed)
+    {
+        MS_Simulation sim = ms_create(width, height,
+            static_cast<std::uint32_t>(0x51A7 + seed));
+        check(sim != nullptr, "available-area intensity: simulation allocation");
+        if (!sim)
+            continue;
+
+        ms_set_parameters(sim, 0.0, seedVelocity, seedVelocity);
+        check(ms_test_add_grain(sim, seedX, seedY, 0.0, seedVelocity) == 0,
+              "available-area intensity: deterministic seed insertion");
+
+        ms_set_parameters(sim, rate, seedVelocity, seedVelocity);
+        advance_partition(sim, 0.25, 8);
+
+        const int nuclei = ms_get_nucleus_count(sim);
+        check(nuclei >= 1,
+              "available-area intensity: original grain must remain present");
+        if (nuclei > 1)
+            acceptedTotal += static_cast<std::uint64_t>(nuclei - 1);
+
+        std::vector<GrainRecord> grains;
+        grains.reserve(static_cast<std::size_t>(nuclei));
+        for (int grainId = 0; grainId < nuclei; ++grainId)
+        {
+            GrainRecord grain{};
+            check(ms_test_get_grain(sim, grainId, &grain.x, &grain.y,
+                                    &grain.birth, &grain.velocity) == 1,
+                  "available-area intensity: read accepted grain history");
+            grains.push_back(grain);
+        }
+
+        // For each pixel, its first-arrival time is the minimum over every
+        // accepted grain. Integrating min(first arrival, duration) over pixels
+        // gives the exact available-pixel-time for this realised run.
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const double px = static_cast<double>(x) + 0.5;
+                const double py = static_cast<double>(y) + 0.5;
+                double firstArrival = duration;
+                for (const auto& grain : grains)
+                {
+                    const double dx = px - grain.x;
+                    const double dy = py - grain.y;
+                    const double arrival = grain.birth +
+                        std::sqrt(dx * dx + dy * dy) / grain.velocity;
+                    firstArrival = std::min(firstArrival, arrival);
+                }
+                integratedAvailableAreaTotal +=
+                    std::clamp(firstArrival, 0.0, duration);
+            }
+        }
+
+        ms_destroy(sim);
+    }
+
+    const double expectedTotal = rate * integratedAvailableAreaTotal;
+    const double tolerance = 6.0 * std::sqrt(expectedTotal) + 2.0;
+    check(std::abs(static_cast<double>(acceptedTotal) - expectedTotal) <= tolerance,
+          "available-area intensity: multi-seed accepted count must match "
+          "J times integrated available area from complete grain history");
+
+    const double unthinnedTotal = rate * width * height * duration * runs;
+    check(expectedTotal < unthinnedTotal * 0.8,
+          "available-area intensity: test must exercise meaningful thinning");
+
+    std::cerr << "[INFO] available-area intensity: observed " << acceptedTotal
+              << ", expected " << expectedTotal
+              << " across " << runs << " seeds" << std::endl;
 }
 
 void check_row_scan_bounds_match_reference()
@@ -415,6 +519,9 @@ int main()
 
     std::cerr << "[RUN] zero rate and post-completion clock" << std::endl;
     check_zero_rate_and_post_completion_clock();
+
+    std::cerr << "[RUN] available-area nucleation intensity" << std::endl;
+    check_available_area_nucleation_intensity();
 
     std::cerr << "[RUN] no events" << std::endl;
     compare_case("no events", 5, 4, {}, 1.0);

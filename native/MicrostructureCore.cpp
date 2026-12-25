@@ -80,6 +80,30 @@ struct Sim
         return static_cast<double>(transformedPixels) / static_cast<double>(owner.size());
     }
 
+    // Availability is evaluated using the same pixel-centre convention as
+    // grain ownership. A candidate nucleus may only be born in a pixel whose
+    // centre has not yet been reached by any existing grain at the candidate
+    // birth time.
+    bool pixel_available_at(int x, int y, double time) const
+    {
+        const double px = static_cast<double>(x) + 0.5;
+        const double py = static_cast<double>(y) + 0.5;
+
+        for (const auto& grain : grains)
+        {
+            if (time <= grain.birth)
+                continue;
+
+            const double radius = (time - grain.birth) * grain.v;
+            const double dx = px - grain.x;
+            const double dy = py - grain.y;
+            if (dx * dx + dy * dy <= radius * radius)
+                return false;
+        }
+
+        return true;
+    }
+
     void step(double dt)
     {
         if (!std::isfinite(dt) || dt <= 0.0)
@@ -95,13 +119,20 @@ struct Sim
 #ifdef MICROSTRUCTURECORE_PROFILE
         const auto nucleationStart = std::chrono::steady_clock::now();
 #endif
-        // One global homogeneous Poisson event stream, independent of step
-        // partitioning. Per event draw order: inter-arrival, x, y, velocity,
-        // then hue. Keep this order stable for same-runtime reproducibility.
-        const double eventRate = rate * static_cast<double>(w) * static_cast<double>(h);
-        if (eventRate > 0.0 && std::isfinite(eventRate))
+        // Generate candidates from a homogeneous upper-bound Poisson stream
+        // at rate J * A_total, then thin each candidate by testing whether its
+        // sampled pixel is still available at the candidate birth time.
+        // Therefore the accepted intensity is J * A_available(t), in
+        // nuclei / pixel^2 / second. Candidate positions are uniform over the
+        // domain; rejected candidates do not create grains.
+        //
+        // Candidate draw order: inter-arrival, x, y, then (only if accepted)
+        // velocity and hue. Keep this order stable for reproducibility.
+        const double totalArea = static_cast<double>(w) * static_cast<double>(h);
+        const double candidateRate = rate * totalArea;
+        if (candidateRate > 0.0 && std::isfinite(candidateRate))
         {
-            std::exponential_distribution<double> interArrival(eventRate);
+            std::exponential_distribution<double> interArrival(candidateRate);
             std::uniform_real_distribution<double> xd(0.0, static_cast<double>(w));
             std::uniform_real_distribution<double> yd(0.0, static_cast<double>(h));
             std::uniform_real_distribution<double> vd(vmin, vmax);
@@ -118,63 +149,69 @@ struct Sim
                 const double birth = nextEventTime;
                 const double xPosition = xd(rng);
                 const double yPosition = yd(rng);
-                const double velocity = vd(rng);
-                const double hue = hd(rng);
+                const int pixelX = std::clamp(static_cast<int>(xPosition), 0, w - 1);
+                const int pixelY = std::clamp(static_cast<int>(yPosition), 0, h - 1);
 
-                const double c = 0.95 * 0.68;
-                const double x = c * (1.0 - std::abs(std::fmod(hue / 60.0, 2.0) - 1.0));
-                const double m = 0.95 - c;
+                if (pixel_available_at(pixelX, pixelY, birth))
+                {
+                    const double velocity = vd(rng);
+                    const double hue = hd(rng);
 
-                double R = 0.0;
-                double G = 0.0;
-                double B = 0.0;
+                    const double c = 0.95 * 0.68;
+                    const double x = c * (1.0 - std::abs(std::fmod(hue / 60.0, 2.0) - 1.0));
+                    const double m = 0.95 - c;
 
-                if (hue < 60.0)
-                {
-                    R = c;
-                    G = x;
-                }
-                else if (hue < 120.0)
-                {
-                    R = x;
-                    G = c;
-                }
-                else if (hue < 180.0)
-                {
-                    G = c;
-                    B = x;
-                }
-                else if (hue < 240.0)
-                {
-                    G = x;
-                    B = c;
-                }
-                else if (hue < 300.0)
-                {
-                    R = x;
-                    B = c;
-                }
-                else
-                {
-                    R = c;
-                    B = x;
-                }
+                    double R = 0.0;
+                    double G = 0.0;
+                    double B = 0.0;
 
-                const auto toByte = [m](double value)
-                {
-                    return static_cast<std::uint8_t>(
-                        std::clamp((value + m) * 255.0, 0.0, 255.0));
-                };
+                    if (hue < 60.0)
+                    {
+                        R = c;
+                        G = x;
+                    }
+                    else if (hue < 120.0)
+                    {
+                        R = x;
+                        G = c;
+                    }
+                    else if (hue < 180.0)
+                    {
+                        G = c;
+                        B = x;
+                    }
+                    else if (hue < 240.0)
+                    {
+                        G = x;
+                        B = c;
+                    }
+                    else if (hue < 300.0)
+                    {
+                        R = x;
+                        B = c;
+                    }
+                    else
+                    {
+                        R = c;
+                        B = x;
+                    }
 
-                grains.push_back({xPosition, yPosition, birth, velocity,
-                                  toByte(R), toByte(G), toByte(B)});
+                    const auto toByte = [m](double value)
+                    {
+                        return static_cast<std::uint8_t>(
+                            std::clamp((value + m) * 255.0, 0.0, 255.0));
+                    };
+
+                    grains.push_back({xPosition, yPosition, birth, velocity,
+                                      toByte(R), toByte(G), toByte(B)});
+                }
 
                 const double interval = interArrival(rng);
                 const double followingEvent = nextEventTime + interval;
                 if (!std::isfinite(followingEvent) || followingEvent <= nextEventTime)
                 {
                     // Stop rather than loop forever if floating-point time can
-                    // no longer represent a strictly later event.
+                    // no longer represent a strictly later candidate.
                     nextEventTime = std::numeric_limits<double>::infinity();
                     break;
                 }
@@ -625,6 +662,25 @@ MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
     {
         return -1;
     }
+}
+
+MS_API int MS_CALL ms_test_get_grain(MS_Simulation p, int grainId,
+                                     double* x, double* y,
+                                     double* birth, double* velocity)
+{
+    if (!p || !x || !y || !birth || !velocity)
+        return 0;
+
+    const auto& grains = static_cast<Sim*>(p)->grains;
+    if (grainId < 0 || static_cast<std::size_t>(grainId) >= grains.size())
+        return 0;
+
+    const auto& grain = grains[static_cast<std::size_t>(grainId)];
+    *x = grain.x;
+    *y = grain.y;
+    *birth = grain.birth;
+    *velocity = grain.v;
+    return 1;
 }
 
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation p, int x, int y)

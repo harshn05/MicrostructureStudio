@@ -59,6 +59,8 @@ public partial class MainWindow : Window
         NewSeedButton.Click += (_, _) => CreateNewSeed();
         ExportRunButton.Click += async (_, _) => await ExportRunRecordAsync();
         ImportRunButton.Click += async (_, _) => await ImportAndReplayRunRecordAsync();
+        ExportGrainCsvButton.Click += async (_, _) => await ExportGrainCsvAsync();
+        ExportAnalysisJsonButton.Click += async (_, _) => await ExportAnalysisJsonAsync();
 
         ApplyParameters();
         RenderFrame();
@@ -285,6 +287,121 @@ public partial class MainWindow : Window
         _currentSeed = unchecked((uint)Random.Shared.NextInt64(0, (long)uint.MaxValue + 1));
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
         ResetSimulation();
+    }
+
+    private bool TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error)
+    {
+        snapshot = null;
+        error = string.Empty;
+
+        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid ||
+            _runConfiguration is null)
+        {
+            error = "No active simulation run is available for export.";
+            return false;
+        }
+
+        if (!int.TryParse(AreaHistogramBinsBox.Text, NumberStyles.None,
+                CultureInfo.InvariantCulture, out int areaBins) ||
+            !int.TryParse(RadiusHistogramBinsBox.Text, NumberStyles.None,
+                CultureInfo.InvariantCulture, out int radiusBins) ||
+            areaBins < 1 || areaBins > 1000 || radiusBins < 1 || radiusBins > 1000)
+        {
+            error = "Histogram bin counts must be integers between 1 and 1000.";
+            return false;
+        }
+
+        try
+        {
+            // Capture every native value and the ordered area array before any await.
+            int nucleusCount = NativeMethods.GetNucleusCount(_simulation);
+            ulong[] areas = GrainStatisticsService.ReadPixelAreas(_simulation);
+            if (areas.Length != nucleusCount)
+                throw new InvalidOperationException("Native grain count changed during export snapshot capture.");
+
+            var metrics = new RunMetrics(
+                NativeMethods.GetSimulationTime(_simulation),
+                nucleusCount,
+                NativeMethods.GetCoverage(_simulation));
+
+            snapshot = ScientificDataExporter.CreateSnapshot(
+                _runConfiguration,
+                metrics,
+                _simulationWidth,
+                _simulationHeight,
+                areas,
+                _timeSteps.Count,
+                GrainHistogramConfiguration.FixedCount(areaBins),
+                GrainHistogramConfiguration.FixedCount(radiusBins));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    private async Task ExportGrainCsvAsync()
+    {
+        if (!TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error))
+        {
+            StatusText.Text = $"CSV export failed: {error}";
+            return;
+        }
+
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export per-grain scientific data",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-grains.csv",
+                DefaultExtension = "csv",
+                FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
+            });
+            if (file is null)
+                return;
+
+            await using Stream stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            await writer.WriteAsync(ScientificDataExporter.ToCsv(snapshot));
+            StatusText.Text = $"Grain CSV exported | Grains: {snapshot.Statistics.Grains.Count}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"CSV export failed: {ex.Message}";
+        }
+    }
+
+    private async Task ExportAnalysisJsonAsync()
+    {
+        if (!TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error))
+        {
+            StatusText.Text = $"Analysis export failed: {error}";
+            return;
+        }
+
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export scientific analysis",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-analysis.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType("JSON analysis") { Patterns = ["*.json"] }]
+            });
+            if (file is null)
+                return;
+
+            await using Stream stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            await writer.WriteAsync(ScientificDataExporter.ToJson(snapshot));
+            StatusText.Text = $"Scientific analysis exported | Grains: {snapshot.Statistics.Grains.Count}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Analysis export failed: {ex.Message}";
+        }
     }
 
     private async Task ImportAndReplayRunRecordAsync()
