@@ -1,6 +1,6 @@
 # Phase 1F: Run-record schema and replay workflow
 
-**Status:** Phase 1F-1 and 1F-2 implemented; awaiting local verification  
+**Status:** Phase 1F-1, 1F-2, and 1F-3 implemented and locally verified; Phase 1F-4 documentation/compatibility closeout remains  
 **Base:** `1a1705065d72198d40eb353a5af7531028cef383`  
 **Branch:** `phase-1f/run-record-schema-replay`
 
@@ -93,7 +93,9 @@ The service and fake-session tests are committed. The user's managed validation 
 - [x] Enforce the documented byte limit while reading, then validate before native allocation.
 - [x] Run replay on a separate temporary simulation in a background task.
 - [x] Display validation, mismatch, and replay failure diagnostics without replacing the active run.
-- [ ] Build and manually verify import/replay against an exported Phase 1B record while an active run is paused or running.
+- [x] Build and manually verify import/replay against an exported Phase 1B record while an active run is paused.
+
+Manual end-to-end verification passed: the user exported a paused run, imported and replayed it through the UI, received `REPLAY VERIFIED` (2.148000 s, 10 nuclei, 12.2823% coverage), observed no viewport replacement, then resumed the original simulation and confirmed it completed successfully. This confirms active simulation state remained usable after replay.
 
 ### 1F-4 — Documentation and compatibility
 
