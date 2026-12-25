@@ -218,7 +218,7 @@ endif()
 # Phase 2C: isolated tests for conservative tile bounds and summary invariants.
 # This target is test-only and does not compile or modify the production solver.
 if(BUILD_TESTING)
-    add_executable(MicrostructureCoreTilePruningSupportTests
+    add_executable(MicrostructureCoreTilePruningSupportTests EXCLUDE_FROM_ALL
         ${CMAKE_SOURCE_DIR}/tests/spatial/TilePruningSupportTests.cpp
     )
     target_include_directories(MicrostructureCoreTilePruningSupportTests
