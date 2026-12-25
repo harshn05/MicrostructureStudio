@@ -39,7 +39,7 @@ public partial class MainWindow : Window
     private ManagedBaselineStart? _managedBaselineStart;
     private readonly DispatcherTimer _managedBaselineTimer = new(DispatcherPriority.Background)
     {
-        Interval = TimeSpan.FromSeconds(30)
+        Interval = TimeSpan.FromSeconds(5)
     };
     private static readonly TimeSpan UiHeartbeatInterval = TimeSpan.FromMilliseconds(100);
     private readonly UiResponsivenessMonitor _uiResponsiveness = new(UiHeartbeatInterval);
@@ -348,7 +348,7 @@ public partial class MainWindow : Window
             _uiResponsiveness.Diagnostics);
         CaptureBaselineButton.IsEnabled = false;
         _managedBaselineTimer.Start();
-        StatusText.Text = "Capturing managed worker and UI baseline for 30 seconds. Keep the simulation running.";
+        StatusText.Text = "Capturing managed worker and UI baseline for 5 seconds. Keep the simulation running.";
     }
 
     private async Task FinishManagedBaselineCaptureAsync()
@@ -365,9 +365,9 @@ public partial class MainWindow : Window
             snapshot.Generation != start.Generation ||
             snapshot.Generation != Volatile.Read(ref _sessionGeneration) ||
             snapshot.Configuration != start.Configuration ||
-            snapshot.State != SimulationWorkerState.Running)
+            snapshot.State is not (SimulationWorkerState.Running or SimulationWorkerState.Completed))
         {
-            StatusText.Text = "Baseline capture cancelled: keep the same simulation session and configuration running for the full window.";
+            StatusText.Text = "Baseline capture cancelled: the session/configuration changed or the worker was paused/stopped before the observation window ended.";
             return;
         }
 
