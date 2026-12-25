@@ -118,7 +118,7 @@ internal static class ScientificDataExporter
             "EquivalentRadiusPixels", "IsPhantom", "SimulationTimeSeconds",
             "NucleusCount", "HistoricalTransformedCoverageFraction",
             "CurrentOwnedDomainFraction", "DomainWidthPixels", "DomainHeightPixels",
-            "Seed", "NucleationRateNucleiPerPixelSecond",
+            "Seed", "NucleationRateNucleiPerPixelSquaredSecond",
             "MinimumVelocityPixelsPerSecond", "MaximumVelocityPixelsPerSecond"
         ];
         AppendRow(builder, headers);
