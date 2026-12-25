@@ -151,7 +151,11 @@ Implement a small independent tile-summary test model. Exercise initialization, 
 
 ### Stage C — Instrumented prototype
 
-Only after Stages A and B pass, add an opt-in benchmark/prototype path. It must preserve the existing baseline path and compare full owner/arrival arrays after every tested workload. Evaluate tile sizes 8×8, 16×16 and 32×32.
+An isolated test-only prototype now exists in `tests/spatial/TilePruningPrototype.h`, with its executable in `TilePruningPrototypeTests.cpp`. It links the exhaustive reference solver and test support only; it is not linked into `MicrostructureCore` or the managed application. For each grain it visits tiles, first excludes tiles not yet reached by the observation time, then applies the conservative fully-transformed-tile dominance test, and otherwise evaluates every pixel in the tile using the production arrival expression.
+
+The prototype compares exact owner IDs and exact finite arrival doubles against the exhaustive reference across adversarial, partial-coverage, tie, future-grain and deterministic randomized cases. Its exploratory benchmark covers the 18 resolution/grain-count combinations and tile sizes 8, 16 and 32. The current benchmark is a single diagnostic sample, not acceptance-grade performance evidence. It compares against the exhaustive reference solver, not the optimized production row/chord scan, so its timing is not evidence that production will improve.
+
+Only after the exact-equivalence tests pass should the prototype be used for deeper profiling. It must preserve the existing production baseline path and compare full owner/arrival arrays after every tested workload. Evaluate tile sizes 8×8, 16×16 and 32×32.
 
 Record:
 - tiles considered and safely skipped;
@@ -189,7 +193,7 @@ Otherwise retain the existing solver and document the negative result. Do not ad
 - [x] A test-only tile summary model covers initialization, partial-to-full transition, lazy maximum recomputation, maximum replacement, reset and clipped edge tiles.
 - [x] Partial tiles and strict tie semantics are covered by focused tests.
 - [ ] The mathematical design is reviewed and accepted.
-- [ ] Prototype output is exactly equivalent to the reference solver.
+- [ ] Prototype output is exactly equivalent to the reference solver (initial test-only equivalence matrix is implemented; local execution is pending).
 - [ ] Tile sizes 8, 16 and 32 are compared using reproducible measurements.
 - [ ] A production decision is made from wall-clock evidence, not candidate counts alone.
 
