@@ -20,15 +20,19 @@ internal sealed record AnalysisRunMetrics(
     double HistoricalTransformedCoverageFraction,
     double CurrentOwnedDomainFraction);
 
+internal sealed record AnalysisRunSnapshot(
+    AnalysisRunConfiguration Configuration,
+    AnalysisRunMetrics Metrics,
+    int TimeStepCount);
+
 internal sealed record AnalysisExportSnapshot(
     string Format,
     int SchemaVersion,
     DateTimeOffset ExportedUtc,
-    AnalysisRunConfiguration Configuration,
-    AnalysisRunMetrics Metrics,
-    int TimeStepCount,
+    AnalysisRunSnapshot Run,
     GrainStatisticsSnapshot Statistics,
-    GrainSizeDistributions Distributions);
+    GrainSizeDistributions Distributions,
+    IReadOnlyDictionary<string, string> MetricDefinitions);
 
 internal static class ScientificDataExporter
 {
@@ -64,23 +68,35 @@ internal static class ScientificDataExporter
             FormatName,
             1,
             (exportedUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
-            new AnalysisRunConfiguration(
-                configuration.SchemaVersion,
-                configuration.Seed,
-                configuration.Width,
-                configuration.Height,
-                configuration.NucleationRate,
-                configuration.MinimumVelocity,
-                configuration.MaximumVelocity,
-                configuration.CreatedUtc.ToUniversalTime()),
-            new AnalysisRunMetrics(
-                runMetrics.SimulationTime,
-                runMetrics.NucleusCount,
-                statistics.HistoricalTransformedCoverage,
-                statistics.CurrentOwnedDomainFraction),
-            timeStepCount,
+            new AnalysisRunSnapshot(
+                new AnalysisRunConfiguration(
+                    configuration.SchemaVersion,
+                    configuration.Seed,
+                    configuration.Width,
+                    configuration.Height,
+                    configuration.NucleationRate,
+                    configuration.MinimumVelocity,
+                    configuration.MaximumVelocity,
+                    configuration.CreatedUtc.ToUniversalTime()),
+                new AnalysisRunMetrics(
+                    runMetrics.SimulationTime,
+                    runMetrics.NucleusCount,
+                    statistics.HistoricalTransformedCoverage,
+                    statistics.CurrentOwnedDomainFraction),
+                timeStepCount),
             statistics,
-            distributions);
+            distributions,
+            new Dictionary<string, string>
+            {
+                ["AreaPixels"] = "Current number of pixel centres owned by the grain; unit: pixel².",
+                ["DomainAreaFraction"] = "Grain area divided by total domain pixels; dimensionless.",
+                ["OwnedAreaShare"] = "Grain area divided by total currently owned pixels; dimensionless; null when no pixels are owned.",
+                ["EquivalentRadiusPixels"] = "sqrt(AreaPixels / pi); unit: pixels.",
+                ["CurrentOwnedDomainFraction"] = "Sum of current grain areas divided by total domain pixels; dimensionless.",
+                ["HistoricalTransformedCoverage"] = "Fraction of pixels that have ever been transformed; historical metric, not current ownership.",
+                ["NormalizedFrequency"] = "Bin grain count divided by positive-size grain count; dimensionless.",
+                ["ProbabilityDensity"] = "Normalized frequency divided by bin width; inverse of the histogram coordinate unit."
+            });
     }
 
     internal static string ToJson(AnalysisExportSnapshot snapshot)
@@ -107,8 +123,8 @@ internal static class ScientificDataExporter
         ];
         AppendRow(builder, headers);
 
-        var c = snapshot.Configuration;
-        var m = snapshot.Metrics;
+        var c = snapshot.Run.Configuration;
+        var m = snapshot.Run.Metrics;
         foreach (GrainMetric grain in snapshot.Statistics.Grains)
         {
             string[] fields =
