@@ -291,6 +291,8 @@ void check_grain_area_statistics()
     std::uint64_t areas[3] = {sentinel, sentinel, sentinel};
     check(ms_get_grain_area_pixels(sim, areas, 3) == 3,
           "grain areas: successful bulk query");
+    check(areas[0] > 0 && areas[1] > 0,
+          "grain areas: both active grains own pixels");
     check(areas[2] == 0, "grain areas: phantom grain has zero area");
 
     std::uint64_t expected[3] = {0, 0, 0};
