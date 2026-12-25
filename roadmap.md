@@ -87,7 +87,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 1F — Run-record schema and replay workflow
 
-**Status:** Phase 1F-1 and 1F-2 locally verified; Phase 1F-3 import workflow implemented on branch `phase-1f/run-record-schema-replay`, awaiting local verification. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
+**Status:** Phase 1F-1, 1F-2, and 1F-3 implemented and locally verified on branch `phase-1f/run-record-schema-replay`; Phase 1F-4 documentation/compatibility closeout remains. See [Phase 1F design](docs/phase-1f-run-record-schema-replay.md).
 
 **Goal:** Turn exported JSON records into useful, durable scientific experiment records.
 
@@ -100,17 +100,17 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Enforce documented 64 MiB input and 2,000,000 timestep limits without truncation.
 - [x] Add isolated replay service using a temporary native simulation handle.\n- [x] Add managed fake-session tests for replay order, mismatch reporting, zero-step records, and disposal on failure.
 - [x] Add import and replay of a run record using its recorded seed, configuration and timestep sequence.
-- [ ] Verify replayed metrics against the source record using the actual native DLL.
+- [x] Verify replayed metrics against the source record using the actual native DLL.
 - [x] Distinguish exact replay within a compatible build from cross-build reproducibility.
 - [ ] Consider optional periodic checkpoints only after a stable replay format exists.
 
 ### Acceptance criteria
 
-- [ ] Valid records can be imported and replayed.
-- [ ] Invalid or unsupported schema versions are rejected clearly.
+- [x] Valid records can be imported and replayed.
+- [x] Invalid or unsupported schema versions are rejected clearly.
 - [ ] Replay checks nucleus count, final time, coverage and deterministic state where available.
-- [ ] Export/import does not mutate an active simulation unexpectedly.
-- [ ] Existing Phase 1B records have a documented compatibility path.
+- [x] Export/import does not mutate an active simulation unexpectedly.
+- [x] Existing Phase 1B schema-v1 records retain their PascalCase compatibility path.
 
 ---
 
