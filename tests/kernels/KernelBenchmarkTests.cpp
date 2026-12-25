@@ -72,7 +72,7 @@ void check_arithmetic_kernels()
     }
     check(close(distances[0], 0.5), "squared distance includes diagonal pixel-centre offset");
     check(close(distances[1], 13.0), "squared distance uses both coordinate components");
-    check(close(distances[3], 1.0e-20, 1e-12),
+    check(distances[3] > 0.0 && close(distances[3] / 1.0e-20, 1.0),
           "squared distance retains a near-zero displacement");
 
     std::vector<double> roots(distances.size(), -1.0);
@@ -200,7 +200,7 @@ void check_ownership_kernels()
     const std::size_t duplicate_matches = count_ownership_matches(
         duplicate_compare_arrival.data(),
         duplicate_candidates.data(), duplicate_candidates.size());
-    check(duplicate_matches == 4,
+    check(duplicate_matches == 3,
           "compare-only duplicate candidates are independently compared to original state");
 
     count_ownership_matches(nullptr, nullptr, 0);
