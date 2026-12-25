@@ -6,6 +6,20 @@ namespace MicrostructureStudio;
 
 internal readonly record struct SimulationMetrics(double SimulationTime, int NucleusCount, double Coverage);
 
+internal sealed record SimulationWorkerDiagnostics(
+    long StepCount,
+    double StepTotalMilliseconds,
+    double StepMaximumMilliseconds,
+    long MetricsReadCount,
+    double MetricsReadTotalMilliseconds,
+    long RenderCount,
+    double RenderTotalMilliseconds,
+    double RenderMaximumMilliseconds,
+    long WorkerIterationCount,
+    double WorkerIterationTotalMilliseconds,
+    double WorkerIterationMaximumMilliseconds,
+    long SnapshotPublicationCount);
+
 internal sealed record SimulationWorkerSnapshot(
     long Generation,
     int Width,
@@ -18,7 +32,9 @@ internal sealed record SimulationWorkerSnapshot(
     IReadOnlyList<double> TimeSteps,
     byte[] RgbaFrame,
     ulong[]? GrainAreas = null,
-    Exception? Error = null);
+    Exception? Error = null,
+    SimulationWorkerDiagnostics? Diagnostics = null,
+    long PublishedTimestamp = 0);
 
 internal enum SimulationWorkerState
 {
@@ -68,6 +84,19 @@ internal sealed class SimulationWorker : IDisposable
     private ILiveSimulationSession? _session;
     private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
     private long _sequence;
+    private long _stepCount;
+    private long _stepTicksTotal;
+    private long _stepTicksMaximum;
+    private long _metricsReadCount;
+    private long _metricsReadTicksTotal;
+    private long _metricsReadTicksMaximum;
+    private long _renderCount;
+    private long _renderTicksTotal;
+    private long _renderTicksMaximum;
+    private long _workerIterationCount;
+    private long _workerIterationTicksTotal;
+    private long _workerIterationTicksMaximum;
+    private long _snapshotPublicationCount;
     private int _disposed;
 
     internal event Action<SimulationWorkerSnapshot>? SnapshotPublished;
@@ -199,17 +228,24 @@ internal sealed class SimulationWorker : IDisposable
                 if (_state != SimulationWorkerState.Running)
                     continue;
 
+                long iterationStarted = Stopwatch.GetTimestamp();
                 long now = Stopwatch.GetTimestamp();
                 double dt = Math.Clamp(Stopwatch.GetElapsedTime(lastTick, now).TotalSeconds, 0.001, 0.1);
                 lastTick = now;
+
+                long stepStarted = Stopwatch.GetTimestamp();
                 _session.Step(dt);
+                RecordDuration(ref _stepCount, ref _stepTicksTotal, ref _stepTicksMaximum, stepStarted);
                 _timeSteps.Add(dt);
 
+                long metricsStarted = Stopwatch.GetTimestamp();
                 SimulationMetrics metrics = _session.GetMetrics();
+                RecordDuration(ref _metricsReadCount, ref _metricsReadTicksTotal, ref _metricsReadTicksMaximum, metricsStarted);
+
                 if (metrics.Coverage >= CompletionCoverage)
                     _state = SimulationWorkerState.Completed;
 
-                PublishSnapshot(metrics);
+                PublishSnapshot(metrics, iterationStarted);
             }
 
             _state = SimulationWorkerState.Stopped;
@@ -241,13 +277,24 @@ internal sealed class SimulationWorker : IDisposable
         }
     }
 
-    private void PublishSnapshot(SimulationMetrics? metrics = null, Exception? error = null)
+    private void PublishSnapshot(
+        SimulationMetrics? metrics = null,
+        Exception? error = null,
+        long? iterationStarted = null)
     {
+        Interlocked.Increment(ref _snapshotPublicationCount);
         SimulationWorkerSnapshot snapshot;
         Exception? snapshotFailure = null;
         try
         {
             snapshot = CreateSnapshot(false, metrics, error);
+            if (iterationStarted.HasValue)
+                RecordIteration(iterationStarted.Value);
+            snapshot = snapshot with
+            {
+                Diagnostics = CreateDiagnostics(),
+                PublishedTimestamp = Stopwatch.GetTimestamp()
+            };
         }
         catch (Exception ex)
         {
@@ -256,7 +303,7 @@ internal sealed class SimulationWorker : IDisposable
                 _generation, _width, _height, checked(_width * 4),
                 Interlocked.Increment(ref _sequence), _configuration, _state,
                 metrics ?? default, Array.AsReadOnly(_timeSteps.ToArray()),
-                [], null, error ?? ex);
+                [], null, error ?? ex, CreateDiagnostics(), Stopwatch.GetTimestamp());
         }
 
         Action<SimulationWorkerSnapshot>? handlers = SnapshotPublished;
@@ -280,8 +327,20 @@ internal sealed class SimulationWorker : IDisposable
         SimulationMetrics? metrics = null,
         Exception? error = null)
     {
-        metrics ??= _session?.GetMetrics() ?? default;
-        byte[] frame = _session?.RenderRgba() ?? [];
+        if (!metrics.HasValue && _session is not null)
+        {
+            long metricsStarted = Stopwatch.GetTimestamp();
+            metrics = _session.GetMetrics();
+            RecordDuration(ref _metricsReadCount, ref _metricsReadTicksTotal, ref UnsafeZero, metricsStarted);
+        }
+
+        byte[] frame = [];
+        if (_session is not null)
+        {
+            long renderStarted = Stopwatch.GetTimestamp();
+            frame = _session.RenderRgba();
+            RecordDuration(ref _renderCount, ref _renderTicksTotal, ref _renderTicksMaximum, renderStarted);
+        }
         ulong[]? areas = includeGrainAreas ? _session?.GetGrainAreas() ?? [] : null;
         return new SimulationWorkerSnapshot(
             _generation,
@@ -295,8 +354,40 @@ internal sealed class SimulationWorker : IDisposable
             Array.AsReadOnly(_timeSteps.ToArray()),
             frame,
             areas,
-            error);
+            error,
+            CreateDiagnostics(),
+            Stopwatch.GetTimestamp());
     }
+
+    private static void RecordDuration(ref long count, ref long totalTicks, ref long maximumTicks, long started)
+    {
+        long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - started);
+        count++;
+        totalTicks += elapsed;
+        maximumTicks = Math.Max(maximumTicks, elapsed);
+    }
+
+    private void RecordIteration(long started)
+    {
+        long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - started);
+        _workerIterationCount++;
+        _workerIterationTicksTotal += elapsed;
+        _workerIterationTicksMaximum = Math.Max(_workerIterationTicksMaximum, elapsed);
+    }
+
+    private SimulationWorkerDiagnostics CreateDiagnostics() => new(
+        _stepCount,
+        Stopwatch.GetElapsedTime(0, _stepTicksTotal).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, _stepTicksMaximum).TotalMilliseconds,
+        _metricsReadCount,
+        Stopwatch.GetElapsedTime(0, _metricsReadTicksTotal).TotalMilliseconds,
+        _renderCount,
+        Stopwatch.GetElapsedTime(0, _renderTicksTotal).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, _renderTicksMaximum).TotalMilliseconds,
+        _workerIterationCount,
+        Stopwatch.GetElapsedTime(0, _workerIterationTicksTotal).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, _workerIterationTicksMaximum).TotalMilliseconds,
+        _snapshotPublicationCount);
 
     internal Task StopAsync()
     {
