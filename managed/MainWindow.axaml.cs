@@ -1,12 +1,12 @@
-using System.Diagnostics;
 using System.Globalization;
-using System.Text.Json;
+using System.Runtime.InteropServices;
 using System.Text;
-using Avalonia.Platform.Storage;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace MicrostructureStudio;
@@ -16,30 +16,28 @@ public partial class MainWindow : Window
     private const int DefaultWidth = 800;
     private const int DefaultHeight = 600;
     private const int MaxDimension = 4096;
-    private const double CompletionCoverage = 1.0; // 100.00%
+    private const double CompletionCoverage = 1.0;
 
-    private SimulationSafeHandle? _simulation;
+    private SimulationWorker? _worker;
     private WriteableBitmap? _bitmap;
-    private DispatcherTimer _timer;
     private int _simulationWidth = DefaultWidth;
     private int _simulationHeight = DefaultHeight;
-    private bool _running;
-    private long _lastTickTimestamp = Stopwatch.GetTimestamp();
     private uint _currentSeed = 123456789;
     private double _currentRate;
     private double _currentMinimumVelocity;
     private double _currentMaximumVelocity;
-    private readonly List<double> _timeSteps = [];
     private RunConfiguration? _runConfiguration;
+
+    // A single pending snapshot and a single dispatcher callback bound UI work.
+    private SimulationWorkerSnapshot? _pendingSnapshot;
+    private int _snapshotDispatchPending;
+    private bool _isClosing;
+    private Action<SimulationWorkerSnapshot>? _snapshotHandler;
 
     public MainWindow()
     {
         InitializeComponent();
-
         ToggleControlPanelButton.Click += (_, _) => ToggleControlPanel();
-
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-        _timer.Tick += OnTimerTick;
 
         if (Design.IsDesignMode)
         {
@@ -48,26 +46,25 @@ public partial class MainWindow : Window
         }
 
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
+        _currentRate = 0.000012;
+        _currentMinimumVelocity = 35;
+        _currentMaximumVelocity = 65;
 
-        if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
-            throw new InvalidOperationException("Could not create the native simulation.");
-
-        ApplyButton.Click += (_, _) => ApplyParameters();
-        ApplyDimensionsButton.Click += (_, _) => ApplyDimensions();
-        StartButton.Click += (_, _) => ToggleRunning();
-        ResetButton.Click += (_, _) => ResetSimulation();
-        NewSeedButton.Click += (_, _) => CreateNewSeed();
+        ApplyButton.Click += async (_, _) => await ApplyParametersAsync();
+        ApplyDimensionsButton.Click += async (_, _) => await ApplyDimensionsAsync();
+        StartButton.Click += async (_, _) => await ToggleRunningAsync();
+        ResetButton.Click += async (_, _) => await ResetSimulationAsync();
+        NewSeedButton.Click += async (_, _) => await CreateNewSeedAsync();
         ExportRunButton.Click += async (_, _) => await ExportRunRecordAsync();
         ImportRunButton.Click += async (_, _) => await ImportAndReplayRunRecordAsync();
         ExportGrainCsvButton.Click += async (_, _) => await ExportGrainCsvAsync();
         ExportAnalysisJsonButton.Click += async (_, _) => await ExportAnalysisJsonAsync();
 
-        ApplyParameters();
-        RenderFrame();
+        if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
+            throw new InvalidOperationException("Could not create the native simulation.");
 
-        // Start the timer after registering its Tick handler.
-        // It remains idle while paused because OnTimerTick checks _running.
-        _timer.Start();
+        BeginRunRecord();
+        StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
     }
 
     private bool _controlPanelExpanded = true;
@@ -79,24 +76,18 @@ public partial class MainWindow : Window
 
         if (_controlPanelExpanded)
         {
-            MainContentGrid.ColumnDefinitions[0].Width =
-                new GridLength(_expandedControlPanelWidth);
+            MainContentGrid.ColumnDefinitions[0].Width = new GridLength(_expandedControlPanelWidth);
         }
         else
         {
-            _expandedControlPanelWidth = Math.Clamp(
-                ControlPanelBorder.Bounds.Width, 280, 620);
+            _expandedControlPanelWidth = Math.Clamp(ControlPanelBorder.Bounds.Width, 280, 620);
             MainContentGrid.ColumnDefinitions[0].Width = new GridLength(44);
         }
 
         ControlPanelContent.IsVisible = _controlPanelExpanded;
         ControlPanelSplitter.IsVisible = _controlPanelExpanded;
-        ControlPanelBorder.Padding = _controlPanelExpanded
-            ? new Thickness(10)
-            : new Thickness(4);
-        ToggleControlPanelButton.Content = _controlPanelExpanded
-            ? "‹  Hide controls"
-            : "›";
+        ControlPanelBorder.Padding = _controlPanelExpanded ? new Thickness(10) : new Thickness(4);
+        ToggleControlPanelButton.Content = _controlPanelExpanded ? "‹  Hide controls" : "›";
         ToggleControlPanelButton.HorizontalContentAlignment = _controlPanelExpanded
             ? Avalonia.Layout.HorizontalAlignment.Left
             : Avalonia.Layout.HorizontalAlignment.Center;
@@ -104,41 +95,163 @@ public partial class MainWindow : Window
 
     private bool CreateSimulation(int width, int height, uint seed)
     {
-        SimulationSafeHandle? newSimulation = NativeMethods.Create(
-            width, height, seed);
+        WriteableBitmap newBitmap = new(
+            new PixelSize(width, height),
+            new Vector(96, 96),
+            PixelFormat.Rgba8888,
+            AlphaFormat.Unpremul);
 
-        if (newSimulation is null)
-            return false;
+        // Stop and join the previous owner before creating a replacement session.
+        if (_worker is not null)
+        {
+            if (_snapshotHandler is not null)
+                _worker.SnapshotPublished -= _snapshotHandler;
+            _worker.Dispose();
+            _worker = null;
+            _snapshotHandler = null;
+        }
 
-        WriteableBitmap newBitmap;
+        _bitmap?.Dispose();
+        _bitmap = null;
+
+        SimulationWorker? newWorker = null;
         try
         {
-            newBitmap = new WriteableBitmap(
-                new PixelSize(width, height),
-                new Vector(96, 96),
-                PixelFormat.Rgba8888,
-                AlphaFormat.Unpremul);
+            newWorker = new SimulationWorker(
+                new NativeLiveSimulationSessionFactory(),
+                width,
+                height,
+                seed,
+                _currentRate,
+                _currentMinimumVelocity,
+                _currentMaximumVelocity);
+
+            _worker = newWorker;
+            _bitmap = newBitmap;
+            _simulationWidth = width;
+            _simulationHeight = height;
+            _snapshotHandler = snapshot =>
+            {
+                if (ReferenceEquals(newWorker, _worker))
+                    QueueSnapshot(snapshot);
+            };
+            newWorker.SnapshotPublished += _snapshotHandler;
+
+            Viewport.Source = _bitmap;
+            Viewport.InvalidateVisual();
+            UpdateDimensionLabel();
+
+            // The worker's constructor publishes before the UI can subscribe.
+            _ = CaptureInitialSnapshotAsync(newWorker);
+            return true;
         }
         catch
         {
-            newSimulation.Dispose();
+            if (newWorker is not null)
+                newWorker.Dispose();
+            if (ReferenceEquals(newWorker, _worker))
+                _worker = null;
+            newBitmap.Dispose();
+            _bitmap = null;
             throw;
         }
-
-        _simulation?.Dispose();
-        _bitmap?.Dispose();
-
-        _simulation = newSimulation;
-        _bitmap = newBitmap;
-        _simulationWidth = width;
-        _simulationHeight = height;
-        Viewport.Source = _bitmap;
-        Viewport.InvalidateVisual();
-        UpdateDimensionLabel();
-        return true;
     }
 
-    private void ApplyDimensions()
+    private async Task CaptureInitialSnapshotAsync(SimulationWorker worker)
+    {
+        try
+        {
+            SimulationWorkerSnapshot snapshot = await worker.CaptureSnapshotAsync();
+            if (!_isClosing && ReferenceEquals(worker, _worker))
+                QueueSnapshot(snapshot);
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosing && ReferenceEquals(worker, _worker))
+                StatusText.Text = $"Simulation initialization failed: {ex.Message}";
+        }
+    }
+
+    private void QueueSnapshot(SimulationWorkerSnapshot snapshot)
+    {
+        if (_isClosing)
+            return;
+
+        Interlocked.Exchange(ref _pendingSnapshot, snapshot);
+        if (Interlocked.Exchange(ref _snapshotDispatchPending, 1) == 0)
+            Dispatcher.UIThread.Post(DrainPendingSnapshot);
+    }
+
+    private void DrainPendingSnapshot()
+    {
+        if (_isClosing)
+        {
+            Interlocked.Exchange(ref _pendingSnapshot, null);
+            Interlocked.Exchange(ref _snapshotDispatchPending, 0);
+            return;
+        }
+
+        SimulationWorkerSnapshot? snapshot = Interlocked.Exchange(ref _pendingSnapshot, null);
+        if (snapshot is not null)
+            ApplySnapshotToUi(snapshot);
+
+        Interlocked.Exchange(ref _snapshotDispatchPending, 0);
+
+        // Close the race where a worker publishes after the exchange but before
+        // the pending flag is cleared. At most one callback remains queued.
+        if (Volatile.Read(ref _pendingSnapshot) is not null &&
+            Interlocked.Exchange(ref _snapshotDispatchPending, 1) == 0)
+            Dispatcher.UIThread.Post(DrainPendingSnapshot);
+    }
+
+    private void ApplySnapshotToUi(SimulationWorkerSnapshot snapshot)
+    {
+        if (_isClosing || _bitmap is null)
+            return;
+
+        if (snapshot.Error is not null)
+        {
+            StatusText.Text = $"Simulation worker failed: {snapshot.Error.Message}";
+            StartButton.Content = "▶ Start";
+            return;
+        }
+
+        byte[] frame = snapshot.RgbaFrame;
+        int expectedLength = checked(_simulationWidth * _simulationHeight * 4);
+        if (frame.Length == expectedLength)
+        {
+            using var framebuffer = _bitmap.Lock();
+            int sourceStride = checked(_simulationWidth * 4);
+            for (int y = 0; y < _simulationHeight; y++)
+                Marshal.Copy(frame, y * sourceStride,
+                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes), sourceStride);
+            Viewport.InvalidateVisual();
+        }
+
+        StartButton.Content = snapshot.State == SimulationWorkerState.Running ? "Ⅱ Pause" : "▶ Start";
+
+        SimulationMetrics metrics = snapshot.Metrics;
+        if (snapshot.State == SimulationWorkerState.Completed || metrics.Coverage >= CompletionCoverage)
+        {
+            StatusText.Text =
+                $"COMPLETE | t = {metrics.SimulationTime:F2} s | Nuclei = {metrics.NucleusCount} | " +
+                $"Coverage = {metrics.Coverage * 100:F2}% | Reset to run again";
+        }
+        else if (snapshot.State == SimulationWorkerState.Running)
+        {
+            StatusText.Text =
+                $"RUNNING | t = {metrics.SimulationTime:F2} s | Nuclei = {metrics.NucleusCount} | " +
+                $"Coverage = {metrics.Coverage * 100:F2}%";
+        }
+        else if (snapshot.State == SimulationWorkerState.Paused)
+        {
+            StatusText.Text =
+                $"PAUSED | t = {metrics.SimulationTime:F2} s | Nuclei = {metrics.NucleusCount} | " +
+                $"Coverage = {metrics.Coverage * 100:F2}%";
+        }
+    }
+
+    private async Task ApplyDimensionsAsync()
     {
         if (!TryReadSeed(out uint seed))
         {
@@ -146,47 +259,50 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!TryReadParameters(out _, out _, out _))
+        if (!TryReadParameters(out double rate, out double minV, out double maxV))
         {
             StatusText.Text = "Invalid parameters: rate >= 0 and 0 < Vmin <= Vmax.";
             return;
         }
 
-        if (!int.TryParse(XPixelsBox.Text, NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out int width) ||
-            !int.TryParse(YPixelsBox.Text, NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out int height) ||
-            width < 64 || height < 64 ||
-            width > MaxDimension || height > MaxDimension)
+        if (!int.TryParse(XPixelsBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int width) ||
+            !int.TryParse(YPixelsBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) ||
+            width < 64 || height < 64 || width > MaxDimension || height > MaxDimension)
         {
             StatusText.Text = $"Invalid dimensions. Enter X and Y between 64 and {MaxDimension}.";
             return;
         }
 
-        _running = false;
-        StartButton.Content = "▶ Start";
-
-        if (!CreateSimulation(width, height, seed))
-        {
-            StatusText.Text = "Could not allocate simulation at the requested resolution.";
-            return;
-        }
-
+        _currentRate = rate;
+        _currentMinimumVelocity = minV;
+        _currentMaximumVelocity = maxV;
         _currentSeed = seed;
-        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-        ApplyParameters();
-        RenderFrame();
-        StatusText.Text = $"New run | Seed: {_currentSeed} | Domain: {width} × {height} px";
+
+        try
+        {
+            // CreateSimulation stops and joins the previous worker before replacing its bitmap.
+            if (!CreateSimulation(width, height, seed))
+            {
+                StatusText.Text = "Could not allocate simulation at the requested resolution.";
+                return;
+            }
+
+            SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+            BeginRunRecord();
+            StatusText.Text = $"New run | Seed: {_currentSeed} | Domain: {width} × {height} px";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Could not create simulation: {ex.Message}";
+        }
     }
 
-    private void UpdateDimensionLabel()
-    {
+    private void UpdateDimensionLabel() =>
         DimensionLabel.Text = $"{_simulationWidth} × {_simulationHeight} px";
-    }
 
-    private void ApplyParameters()
+    private async Task ApplyParametersAsync()
     {
-        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
+        if (_worker is null)
             return;
 
         if (!TryReadSeed(out uint seed))
@@ -201,40 +317,56 @@ public partial class MainWindow : Window
             return;
         }
 
-        _running = false;
-        StartButton.Content = "▶ Start";
-        _currentSeed = seed;
-        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-        NativeMethods.Reset(_simulation!, _currentSeed);
-        NativeMethods.SetParameters(_simulation!, rate, minV, maxV);
-        _currentRate = rate;
-        _currentMinimumVelocity = minV;
-        _currentMaximumVelocity = maxV;
-        BeginRunRecord();
-        RenderFrame();
-        StatusText.Text = $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
-    }
-
-    private void ToggleRunning()
-    {
-        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
-            return;
-
-        if (NativeMethods.GetCoverage(_simulation!) >= CompletionCoverage)
+        try
         {
-            StatusText.Text = "Simulation complete. Reset to start a new run.";
-            return;
-        }
+            await _worker.SetParametersAsync(rate, minV, maxV);
+            _currentSeed = seed;
+            SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+            _currentRate = rate;
+            _currentMinimumVelocity = minV;
+            _currentMaximumVelocity = maxV;
 
-        _running = !_running;
-        StartButton.Content = _running ? "Ⅱ Pause" : "▶ Start";
-        _lastTickTimestamp = Stopwatch.GetTimestamp();
-        StatusText.Text = _running ? "RUNNING | Initializing simulation..." : "PAUSED";
+            // Parameter changes retain the historical behaviour: begin a fresh seeded run.
+            await _worker.ResetAsync(_currentSeed);
+            BeginRunRecord();
+            StatusText.Text =
+                $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Could not apply parameters: {ex.Message}";
+        }
     }
 
-    private void ResetSimulation()
+    private async Task ToggleRunningAsync()
     {
-        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
+        if (_worker is null)
+            return;
+
+        try
+        {
+            SimulationWorkerSnapshot current = await _worker.CaptureSnapshotAsync();
+            if (current.Metrics.Coverage >= CompletionCoverage ||
+                current.State == SimulationWorkerState.Completed)
+            {
+                StatusText.Text = "Simulation complete. Reset to start a new run.";
+                return;
+            }
+
+            if (current.State == SimulationWorkerState.Running)
+                await _worker.PauseAsync();
+            else
+                await _worker.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Could not change simulation state: {ex.Message}";
+        }
+    }
+
+    private async Task ResetSimulationAsync()
+    {
+        if (_worker is null)
             return;
 
         if (!TryReadSeed(out uint seed))
@@ -243,17 +375,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        _currentSeed = seed;
-        SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-        NativeMethods.Reset(_simulation!, _currentSeed);
-        NativeMethods.SetParameters(_simulation!, _currentRate, _currentMinimumVelocity, _currentMaximumVelocity);
-        _running = false;
-        StartButton.Content = "▶ Start";
-        BeginRunRecord();
-        RenderFrame();
-        StatusText.Text = $"Reset | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+        try
+        {
+            _currentSeed = seed;
+            SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+            await _worker.ResetAsync(_currentSeed);
+            BeginRunRecord();
+            StatusText.Text = $"Reset | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Reset failed: {ex.Message}";
+        }
     }
-
 
     private bool TryReadSeed(out uint seed) =>
         uint.TryParse(SeedBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out seed);
@@ -270,7 +404,6 @@ public partial class MainWindow : Window
 
     private void BeginRunRecord()
     {
-        _timeSteps.Clear();
         _runConfiguration = new RunConfiguration(
             SchemaVersion: 1,
             Seed: _currentSeed,
@@ -282,80 +415,64 @@ public partial class MainWindow : Window
             CreatedUtc: DateTimeOffset.UtcNow);
     }
 
-    private void CreateNewSeed()
+    private async Task CreateNewSeedAsync()
     {
         _currentSeed = unchecked((uint)Random.Shared.NextInt64(0, (long)uint.MaxValue + 1));
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
-        ResetSimulation();
+        await ResetSimulationAsync();
     }
 
-    private bool TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error)
+    private bool TryReadHistogramBins(out int areaBins, out int radiusBins, out string error)
     {
-        snapshot = null;
+        areaBins = radiusBins = 0;
         error = string.Empty;
-
-        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid ||
-            _runConfiguration is null)
-        {
-            error = "No active simulation run is available for export.";
-            return false;
-        }
-
-        if (!int.TryParse(AreaHistogramBinsBox.Text, NumberStyles.None,
-                CultureInfo.InvariantCulture, out int areaBins) ||
-            !int.TryParse(RadiusHistogramBinsBox.Text, NumberStyles.None,
-                CultureInfo.InvariantCulture, out int radiusBins) ||
+        if (!int.TryParse(AreaHistogramBinsBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out areaBins) ||
+            !int.TryParse(RadiusHistogramBinsBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out radiusBins) ||
             areaBins < 1 || areaBins > 1000 || radiusBins < 1 || radiusBins > 1000)
         {
             error = "Histogram bin counts must be integers between 1 and 1000.";
             return false;
         }
+        return true;
+    }
 
-        try
-        {
-            // Capture every native value and the ordered area array before any await.
-            int nucleusCount = NativeMethods.GetNucleusCount(_simulation);
-            ulong[] areas = GrainStatisticsService.ReadPixelAreas(_simulation);
-            if (areas.Length != nucleusCount)
-                throw new InvalidOperationException("Native grain count changed during export snapshot capture.");
+    private async Task<AnalysisExportSnapshot> CaptureAnalysisSnapshotAsync()
+    {
+        if (_worker is null || _runConfiguration is null)
+            throw new InvalidOperationException("No active simulation run is available for export.");
 
-            var metrics = new RunMetrics(
-                NativeMethods.GetSimulationTime(_simulation),
-                nucleusCount,
-                NativeMethods.GetCoverage(_simulation));
+        RunConfiguration configuration = _runConfiguration;
+        int width = _simulationWidth;
+        int height = _simulationHeight;
 
-            snapshot = ScientificDataExporter.CreateSnapshot(
-                _runConfiguration,
-                metrics,
-                _simulationWidth,
-                _simulationHeight,
-                areas,
-                _timeSteps.Count,
-                GrainHistogramConfiguration.FixedCount(areaBins),
-                GrainHistogramConfiguration.FixedCount(radiusBins));
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = ex.Message;
-            return false;
-        }
+        if (!TryReadHistogramBins(out int areaBins, out int radiusBins, out string error))
+            throw new InvalidOperationException(error);
+
+        SimulationWorkerSnapshot snapshot = await _worker.CaptureSnapshotAsync(includeGrainAreas: true);
+        ulong[] areas = snapshot.GrainAreas ?? [];
+        if (areas.Length != snapshot.Metrics.NucleusCount)
+            throw new InvalidOperationException("Native grain count changed during export snapshot capture.");
+
+        return ScientificDataExporter.CreateSnapshot(
+            configuration,
+            new RunMetrics(snapshot.Metrics.SimulationTime, snapshot.Metrics.NucleusCount, snapshot.Metrics.Coverage),
+            width,
+            height,
+            areas,
+            snapshot.TimeSteps.Count,
+            GrainHistogramConfiguration.FixedCount(areaBins),
+            GrainHistogramConfiguration.FixedCount(radiusBins));
     }
 
     private async Task ExportGrainCsvAsync()
     {
-        if (!TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error))
-        {
-            StatusText.Text = $"CSV export failed: {error}";
-            return;
-        }
-
         try
         {
+            AnalysisExportSnapshot snapshot = await CaptureAnalysisSnapshotAsync();
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export per-grain scientific data",
-                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-grains.csv",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot.Run.Configuration.Seed}-grains.csv",
                 DefaultExtension = "csv",
                 FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
             });
@@ -375,18 +492,13 @@ public partial class MainWindow : Window
 
     private async Task ExportAnalysisJsonAsync()
     {
-        if (!TryCreateAnalysisSnapshot(out AnalysisExportSnapshot? snapshot, out string error))
-        {
-            StatusText.Text = $"Analysis export failed: {error}";
-            return;
-        }
-
         try
         {
+            AnalysisExportSnapshot snapshot = await CaptureAnalysisSnapshotAsync();
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export scientific analysis",
-                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot!.Run.Configuration.Seed}-analysis.json",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot.Run.Configuration.Seed}-analysis.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [new FilePickerFileType("JSON analysis") { Patterns = ["*.json"] }]
             });
@@ -412,10 +524,7 @@ public partial class MainWindow : Window
             {
                 Title = "Import and replay simulation run",
                 AllowMultiple = false,
-                FileTypeFilter =
-                [
-                    new FilePickerFileType("JSON run records") { Patterns = ["*.json"] }
-                ]
+                FileTypeFilter = [new FilePickerFileType("JSON run records") { Patterns = ["*.json"] }]
             });
 
             if (files.Count == 0)
@@ -471,42 +580,39 @@ public partial class MainWindow : Window
 
     private async Task ExportRunRecordAsync()
     {
-        if (_simulation is null || _simulation.IsClosed || _simulation.IsInvalid || _runConfiguration is null)
-            return;
-
         try
         {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = "Export simulation run",
-                SuggestedFileName = $"MicrostructureStudio-seed-{_currentSeed}.json",
-                DefaultExtension = "json",
-                FileTypeChoices =
-                [
-                    new FilePickerFileType("JSON") { Patterns = ["*.json"] }
-                ]
-            });
+            if (_worker is null || _runConfiguration is null)
+                throw new InvalidOperationException("No active simulation run is available for export.");
 
-            if (file is null)
-                return;
-
+            RunConfiguration configuration = _runConfiguration;
+            SimulationWorkerSnapshot snapshot = await _worker.CaptureSnapshotAsync();
             var record = new SimulationRunRecord(
-                Configuration: _runConfiguration,
-                TimeSteps: _timeSteps.ToArray(),
+                Configuration: configuration,
+                TimeSteps: snapshot.TimeSteps.ToArray(),
                 Metrics: new RunMetrics(
-                    NativeMethods.GetSimulationTime(_simulation),
-                    NativeMethods.GetNucleusCount(_simulation),
-                    NativeMethods.GetCoverage(_simulation)),
+                    snapshot.Metrics.SimulationTime,
+                    snapshot.Metrics.NucleusCount,
+                    snapshot.Metrics.Coverage),
                 ReproducibilityNote:
                     "The event stream is reproducible for the same seed, configuration, compatible native build/runtime, " +
                     "and identical final accumulated simulation time, independent of timestep partitioning. " +
                     "The recorded timestep sequence is retained for provenance. Bitwise identity across different " +
                     "compilers or standard-library implementations is not guaranteed.");
 
-            await using var stream = await file.OpenWriteAsync();
-            await JsonSerializer.SerializeAsync(stream, record,
-                new JsonSerializerOptions { WriteIndented = true });
-            StatusText.Text = $"Run record exported | Seed: {_currentSeed} | Steps: {_timeSteps.Count}";
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export simulation run",
+                SuggestedFileName = $"MicrostructureStudio-seed-{_currentSeed}.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
+            });
+            if (file is null)
+                return;
+
+            await using var output = await file.OpenWriteAsync();
+            await JsonSerializer.SerializeAsync(output, record, new JsonSerializerOptions { WriteIndented = true });
+            StatusText.Text = $"Run record exported | Seed: {_currentSeed} | Steps: {snapshot.TimeSteps.Count}";
         }
         catch (Exception ex)
         {
@@ -514,69 +620,21 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnTimerTick(object? sender, EventArgs e)
-    {
-        if (!_running || _simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
-            return;
-
-        // Stop before another native step once the domain is effectively transformed.
-        double coverageBefore = NativeMethods.GetCoverage(_simulation!);
-        if (coverageBefore >= CompletionCoverage)
-        {
-            CompleteSimulation(coverageBefore);
-            return;
-        }
-
-        long now = Stopwatch.GetTimestamp();
-        double dt = Math.Clamp(
-            Stopwatch.GetElapsedTime(_lastTickTimestamp, now).TotalSeconds,
-            0.001,
-            0.1);
-        _lastTickTimestamp = now;
-
-        NativeMethods.Step(_simulation!, dt);
-        _timeSteps.Add(dt);
-        RenderFrame();
-
-        double time = NativeMethods.GetSimulationTime(_simulation!);
-        int nuclei = NativeMethods.GetNucleusCount(_simulation!);
-        double coverage = NativeMethods.GetCoverage(_simulation!);
-
-        if (coverage >= CompletionCoverage)
-        {
-            CompleteSimulation(coverage);
-            return;
-        }
-
-        StatusText.Text =
-            $"RUNNING | t = {time:F2} s | Nuclei = {nuclei} | Coverage = {coverage * 100:F2}%";
-    }
-
-    private void CompleteSimulation(double coverage)
-    {
-        _running = false;
-        StartButton.Content = "▶ Start";
-        StatusText.Text =
-            $"COMPLETE | t = {NativeMethods.GetSimulationTime(_simulation!):F2} s | " +
-            $"Nuclei = {NativeMethods.GetNucleusCount(_simulation!)} | " +
-            $"Coverage = {coverage * 100:F2}% | Reset to run again";
-    }
-
-    private void RenderFrame()
-    {
-        if (_bitmap is null || _simulation is null || _simulation.IsClosed || _simulation.IsInvalid)
-            return;
-
-        using var framebuffer = _bitmap.Lock();
-        NativeMethods.RenderRgba(_simulation!, framebuffer.Address, framebuffer.RowBytes);
-        Viewport.InvalidateVisual();
-    }
-
     protected override void OnClosed(EventArgs e)
     {
-        _timer.Stop();
-        _simulation?.Dispose();
-        _simulation = null;
+        _isClosing = true;
+        Interlocked.Exchange(ref _pendingSnapshot, null);
+
+        if (_worker is not null)
+        {
+            if (_snapshotHandler is not null)
+                _worker.SnapshotPublished -= _snapshotHandler;
+            _worker.Dispose(); // Joins the owner thread before the bitmap is released.
+            _worker = null;
+            _snapshotHandler = null;
+        }
+
+        Viewport.Source = null;
         _bitmap?.Dispose();
         _bitmap = null;
         base.OnClosed(e);
