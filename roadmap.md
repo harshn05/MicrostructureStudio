@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 1D, 1E and 1F completed and merged. Phase 2A-1 is in progress on `phase-2a-1/native-grain-area-statistics`.  
+**Status:** Phases 1D, 1E, 1F and Phase 2A-1 completed and merged. Phase 2A-2 design is in progress on `phase-2a-2/derived-grain-metrics`.  
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -121,7 +121,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 ### Work
 
 - [x] Phase 2A-1: expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
-- [ ] Report grain count, area fractions, equivalent-circle radii and grain-size distributions.
+- [ ] Phase 2A-2: derive per-grain domain area fractions, owned-area shares, equivalent-circle radii and population summaries from current ownership. See [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
 - [ ] Report transformed coverage separately from current per-grain area.
 - [ ] Add summary statistics such as mean, median, standard deviation and selected quantiles.
 - [ ] Define perimeter and neighbour-count estimators, including their pixel-grid limitations.
@@ -275,6 +275,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Run final Phase 1F regression verification.**
+**Review and implement Phase 2A-2 derived grain metrics.**
 
-Run the managed compatibility/replay harness and native CTest suite from a clean local update. If green, review the complete branch diff and prepare the Phase 1F pull request for user review.
+Lock definitions and units, then add a pure managed calculator and deterministic tests. Preserve the distinction between historical transformed coverage and current owned area.
