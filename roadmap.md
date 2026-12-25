@@ -292,7 +292,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Profiling instrumentation implementation in progress on branch `phase-2c-1/production-growth-profiling`. Production solver algorithm and shipped shared library remain unchanged.
+**Status:** Profiling instrumentation and raw-observation export implemented on branch `phase-2c-1/production-growth-profiling`; awaiting local verification. Production solver algorithm and shipped shared library remain unchanged.
 
 **Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
 
@@ -425,6 +425,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete Phase 2C.1 production row/chord growth profiling implementation and local verification.**
+**Locally verify the Phase 2C.1 profiling implementation and raw CSV validator.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. Next: build and run both harnesses, validate counter invariants and measure instrumentation overhead. Do not change the production solver during profiling.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. The runner now exports baseline and instrumented raw CSV files under the selected build directory and validates the paired 126 observations automatically. Next: run the updated Release workflow, confirm the validator passes, inspect its overhead report and retain the generated CSVs. Do not change the production solver during profiling.
