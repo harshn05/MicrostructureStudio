@@ -7,7 +7,7 @@ internal static class SimulationWorkerTests
     {
         int failures = 0;
         var factory = new FakeFactory();
-        using (var worker = new SimulationWorker(factory, 64, 64, 17, 0.001, 1, 2))
+        using (var worker = new SimulationWorker(factory, 64, 64, 17, 0.001, 1, 2, 1))
         {
             Check("worker creates session on owner thread", factory.SessionCreated.Wait(TimeSpan.FromSeconds(2)) &&
                 factory.CreatedThreadId == factory.SessionThreadId, ref failures);
@@ -40,7 +40,7 @@ internal static class SimulationWorkerTests
             factory.Session!.Disposed && factory.Session.DisposeThreadId == factory.SessionThreadId, ref failures);
 
         var failingFactory = new FakeFactory { ThrowOnStep = true };
-        using (var worker = new SimulationWorker(failingFactory, 64, 64, 19, 0.001, 1, 2))
+        using (var worker = new SimulationWorker(failingFactory, 64, 64, 19, 0.001, 1, 2, 2))
         {
             worker.StartAsync().GetAwaiter().GetResult();
             Check("worker surfaces native-session failure",
