@@ -221,7 +221,7 @@ internal static class SimulationRunRecordValidator
         if (parent.TryGetProperty(name, out JsonElement element) &&
             element.ValueKind == JsonValueKind.String &&
             DateTimeOffset.TryParse(element.GetString(), CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind, out value) &&
+                DateTimeStyles.None, out value) &&
             value.Offset == TimeSpan.Zero)
         {
             error = string.Empty;
