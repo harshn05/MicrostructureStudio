@@ -1,0 +1,19 @@
+{
+  "Configuration": {
+    "SchemaVersion": 1,
+    "Seed": 123456789,
+    "Width": 800,
+    "Height": 600,
+    "NucleationRate": 0.000012,
+    "MinimumVelocity": 35.0,
+    "MaximumVelocity": 65.0,
+    "CreatedUtc": "2026-12-25T00:00:00+00:00"
+  },
+  "TimeSteps": [0.1],
+  "Metrics": {
+    "SimulationTime": 0.1,
+    "NucleusCount": 0,
+    "Coverage": 0.0
+  },
+  "ReproducibilityNote": "Phase 1B schema-v1 compatibility fixture. Synthetic zero-nucleus record for parser regression tests; not a measured experiment."
+}
