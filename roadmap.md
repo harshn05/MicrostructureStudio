@@ -422,10 +422,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Reverse-order capture completed; interleaved timing remains a future refinement |
-| 14 | **2D** | Deterministic parallel execution | Planned |
-| 15 | **3A** | Alternative selectable growth physics | Planned |
-| 16 | **3B** | 3D feasibility and prototype | Planned |
+| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
+| 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
+| 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Design proposed |
+| 15 | **2D** | Deterministic parallel execution | Planned |
+| 16 | **3A** | Alternative selectable growth physics | Planned |
+| 17 | **3B** | 3D feasibility and prototype | Planned |
 
 The order may change if profiling or scientific requirements justify it, but dependencies and acceptance criteria should remain explicit.
 
