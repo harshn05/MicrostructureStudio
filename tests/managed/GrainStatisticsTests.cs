@@ -6,40 +6,33 @@ internal static class GrainStatisticsTests
     {
         int failures = 0;
 
-        ulong[] areas = GrainStatisticsService.ReadPixelAreas((destination, capacity) =>
+        ulong[] retrieved = GrainStatisticsService.ReadPixelAreas((destination, capacity) =>
         {
-            if (destination is null)
-                return 3;
-            if (capacity != 3)
-                return 0;
+            if (destination is null) return 3;
+            if (capacity != 3) return 0;
             destination[0] = 12;
             destination[1] = 0;
             destination[2] = 7;
             return 3;
         });
-        Check("grain areas: two-call bulk retrieval", areas.SequenceEqual(new ulong[] { 12, 0, 7 }));
+        Check("grain areas: two-call bulk retrieval", retrieved.SequenceEqual(new ulong[] { 12, 0, 7 }));
 
-        // Exercise the real C ABI through P/Invoke. The test runner must
-        // have MicrostructureCore.dll on PATH (native_bin from the CMake build).
+        // Exercise the real C ABI through P/Invoke. The test runner must have
+        // the CMake native_bin directory on PATH.
         try
         {
             using SimulationSafeHandle? simulation = NativeMethods.Create(512, 512, 12345);
             if (simulation is null)
-            {
                 Check("grain areas: real native simulation creation", false);
-            }
             else
             {
                 NativeMethods.SetParameters(simulation, 0.001, 10.0, 10.0);
                 NativeMethods.Step(simulation, 0.25);
-
                 int nucleusCount = NativeMethods.GetNucleusCount(simulation);
                 ulong[] nativeAreas = GrainStatisticsService.ReadPixelAreas(simulation);
                 Check("grain areas: real native P/Invoke returns grains", nucleusCount > 0);
-                Check("grain areas: P/Invoke array length matches nucleus count",
-                    nativeAreas.Length == nucleusCount);
-                Check("grain areas: P/Invoke returns populated ownership counts",
-                    nativeAreas.Any(area => area > 0));
+                Check("grain areas: P/Invoke array length matches nucleus count", nativeAreas.Length == nucleusCount);
+                Check("grain areas: P/Invoke returns populated ownership counts", nativeAreas.Any(area => area > 0));
             }
         }
         catch (DllNotFoundException)
@@ -61,34 +54,8 @@ internal static class GrainStatisticsTests
                 return calls == 1 ? 2UL : 3UL;
             });
         }
-        catch (InvalidOperationException)
-        {
-            mismatchRejected = true;
-        }
+        catch (InvalidOperationException) { mismatchRejected = true; }
         Check("grain areas: changing grain count rejected", mismatchRejected);
-
-        return failures;
-
-        void Check(string name, bool passed)
-        {
-            if (passed)
-                Console.WriteLine($"PASS: {name}");
-            else
-            {
-                failures++;
-                Console.Error.WriteLine($"FAIL: {name}");
-            }
-        }
-    }
-}
-
-namespace MicrostructureStudio;
-
-internal static class GrainStatisticsTests
-{
-    internal static int Run()
-    {
-        int failures = 0;
 
         var empty = GrainStatisticsCalculator.Calculate(10, 10, Array.Empty<ulong>(), 0.0);
         Check("derived grain metrics: empty population has null summaries",
@@ -126,8 +93,7 @@ internal static class GrainStatisticsTests
             NearlyEqual(stats.Population.MedianAreaPixels!.Value, 2.5));
         Check("derived grain metrics: mean and population standard deviation",
             NearlyEqual(stats.Population.MeanAreaPixels!.Value, 2.5) &&
-            NearlyEqual(stats.Population.PopulationStandardDeviationAreaPixels!.Value,
-                Math.Sqrt(1.25)));
+            NearlyEqual(stats.Population.PopulationStandardDeviationAreaPixels!.Value, Math.Sqrt(1.25)));
 
         var odd = GrainStatisticsCalculator.Calculate(10, 10, new ulong[] { 9, 1, 5 }, 0.0);
         Check("derived grain metrics: odd median", NearlyEqual(odd.Population.MedianAreaPixels!.Value, 5.0));
@@ -141,10 +107,13 @@ internal static class GrainStatisticsTests
             phantom.Population.PopulationStandardDeviationAreaPixels == 0.0);
 
         Check("derived grain metrics: domain fractions sum to current owned fraction",
-            NearlyEqual(partial.Grains.Sum(g => g.DomainAreaFraction),
-                partial.CurrentOwnedDomainFraction));
+            NearlyEqual(partial.Grains.Sum(g => g.DomainAreaFraction), partial.CurrentOwnedDomainFraction));
         Check("derived grain metrics: owned shares sum to one",
             NearlyEqual(partial.Grains.Sum(g => g.OwnedAreaShare ?? 0.0), 1.0));
+        Check("derived grain metrics: equivalent-radius population summaries are defined",
+            stats.Population.MeanEquivalentRadiusPixels.HasValue &&
+            stats.Population.MedianEquivalentRadiusPixels.HasValue &&
+            stats.Population.PopulationStandardDeviationEquivalentRadiusPixels.HasValue);
 
         CheckThrows<ArgumentOutOfRangeException>("derived grain metrics: zero width rejected",
             () => GrainStatisticsCalculator.Calculate(0, 10, Array.Empty<ulong>(), 0.0));
@@ -162,13 +131,8 @@ internal static class GrainStatisticsTests
 
         void Check(string name, bool passed)
         {
-            if (passed)
-                Console.WriteLine($"PASS: {name}");
-            else
-            {
-                failures++;
-                Console.Error.WriteLine($"FAIL: {name}");
-            }
+            if (passed) Console.WriteLine($"PASS: {name}");
+            else { failures++; Console.Error.WriteLine($"FAIL: {name}"); }
         }
 
         void CheckThrows<TException>(string name, Action action) where TException : Exception
