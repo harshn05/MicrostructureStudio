@@ -47,4 +47,4 @@ Equivalent diameter, fractions, distributions, perimeter, neighbourhood/topology
 ## Verification
 - Build native shared library and test executable with MSVC.
 - Run CTest, including deterministic reference and C ABI header compilation.
-- Build managed Release application and run managed validation/replay test harness.
+- Build managed Release application and run managed validation/replay test harness with the CMake `native_bin` directory on `PATH`, exercising the real C ABI through P/Invoke.
