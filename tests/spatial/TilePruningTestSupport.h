@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace tile_pruning_test
@@ -78,8 +79,8 @@ public:
         : width_(width), height_(height), tileWidth_(tileWidth), tileHeight_(tileHeight),
           arrivals_(checked_area(width, height),
                     std::numeric_limits<double>::infinity()),
-          tilesX_((width + tileWidth - 1) / tileWidth),
-          tilesY_((height + tileHeight - 1) / tileHeight),
+          tilesX_(checked_tile_count(width, tileWidth)),
+          tilesY_(checked_tile_count(height, tileHeight)),
           summaries_(checked_area(tilesX_, tilesY_))
     {
         if (width <= 0 || height <= 0 || tileWidth <= 0 || tileHeight <= 0)
@@ -204,6 +205,13 @@ private:
         double maximum = -std::numeric_limits<double>::infinity();
         bool maximumDirty = false;
     };
+
+    static int checked_tile_count(int extent, int tileExtent)
+    {
+        if (extent <= 0 || tileExtent <= 0)
+            throw std::invalid_argument("dimensions and tile sizes must be positive");
+        return 1 + (extent - 1) / tileExtent;
+    }
 
     static std::size_t checked_area(int width, int height)
     {
