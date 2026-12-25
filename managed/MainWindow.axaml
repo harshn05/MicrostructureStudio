@@ -71,15 +71,14 @@
         <!-- Main Content -->
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="Auto,*"
+            ColumnDefinitions="380,5,*"
             Margin="14"
             ColumnSpacing="14">
 
-            <!-- Collapsible Left Control Panel -->
+            <!-- Resizable left control panel -->
             <Border
                 x:Name="ControlPanelBorder"
                 Grid.Column="0"
-                Width="320"
                 Background="#171E29"
                 BorderBrush="#293445"
                 BorderThickness="1"
@@ -254,6 +253,18 @@
                 </Grid>
 
             </Border>
+
+            <GridSplitter
+                x:Name="ControlPanelSplitter"
+                Grid.Column="1"
+                Width="5"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Background="#354153"
+                ResizeDirection="Columns"
+                ResizeBehavior="PreviousAndNext"
+                MinWidth="5"
+                Cursor="SizeWestEast"/>
 
             <!-- Simulation Viewport -->
             <Grid
