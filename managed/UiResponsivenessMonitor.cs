@@ -65,14 +65,14 @@ internal sealed class UiResponsivenessMonitor
         _nextHeartbeatDue += intervalsLate * _heartbeatIntervalTicks;
     }
 
-    internal void RecordSnapshotApplied(long publicationTimestamp, double applicationMilliseconds)
+    internal void RecordSnapshotApplied(long publicationTimestamp, double applicationMilliseconds, long applicationStarted)
     {
         if (publicationTimestamp <= 0)
             throw new ArgumentOutOfRangeException(nameof(publicationTimestamp));
         if (!double.IsFinite(applicationMilliseconds) || applicationMilliseconds < 0)
             throw new ArgumentOutOfRangeException(nameof(applicationMilliseconds));
 
-        double age = Stopwatch.GetElapsedTime(publicationTimestamp).TotalMilliseconds;
+        double age = Stopwatch.GetElapsedTime(publicationTimestamp, applicationStarted).TotalMilliseconds;
         if (age < 0)
             throw new InvalidOperationException("Snapshot publication timestamp is ahead of the UI clock.");
 
