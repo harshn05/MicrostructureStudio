@@ -33,11 +33,25 @@ public partial class MainWindow : Window
     private long _sessionGeneration;
     private int _snapshotDispatchPending;
     private bool _isClosing;
+    private bool _shutdownStarted;
+    private bool _shutdownComplete;
     private Action<SimulationWorkerSnapshot>? _snapshotHandler;
 
     public MainWindow()
     {
         InitializeComponent();
+        Closing += (_, e) =>
+        {
+            if (_shutdownComplete)
+                return;
+
+            e.Cancel = true;
+            if (!_shutdownStarted)
+            {
+                _shutdownStarted = true;
+                _ = CloseAfterWorkerStopsAsync();
+            }
+        };
         ToggleControlPanelButton.Click += (_, _) => ToggleControlPanel();
 
         if (Design.IsDesignMode)
@@ -292,7 +306,8 @@ public partial class MainWindow : Window
 
         try
         {
-            // CreateSimulation stops and joins the previous worker before replacing its bitmap.
+            // Never block the UI thread while the previous worker finishes its owner-thread cleanup.
+            await StopCurrentWorkerAsync();
             if (!CreateSimulation(width, height, seed))
             {
                 StatusText.Text = "Could not allocate simulation at the requested resolution.";
@@ -632,20 +647,42 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task StopCurrentWorkerAsync()
+    {
+        SimulationWorker? worker = _worker;
+        if (worker is null)
+            return;
+
+        if (_snapshotHandler is not null)
+            worker.SnapshotPublished -= _snapshotHandler;
+        _worker = null;
+        _snapshotHandler = null;
+        await worker.StopAsync();
+    }
+
+    private async Task CloseAfterWorkerStopsAsync()
+    {
+        _isClosing = true;
+        _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
+        try
+        {
+            await StopCurrentWorkerAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Shutdown cleanup reported an error: {ex.Message}";
+        }
+        finally
+        {
+            _shutdownComplete = true;
+            Dispatcher.UIThread.Post(Close);
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _isClosing = true;
         _snapshotMailbox.Reset(Volatile.Read(ref _sessionGeneration));
-
-        if (_worker is not null)
-        {
-            if (_snapshotHandler is not null)
-                _worker.SnapshotPublished -= _snapshotHandler;
-            _worker.Dispose(); // Joins the owner thread before the bitmap is released.
-            _worker = null;
-            _snapshotHandler = null;
-        }
-
         Viewport.Source = null;
         _bitmap?.Dispose();
         _bitmap = null;
