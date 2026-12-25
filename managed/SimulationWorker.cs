@@ -11,6 +11,8 @@ internal sealed record SimulationWorkerSnapshot(
     SimulationWorkerState State,
     SimulationMetrics Metrics,
     IReadOnlyList<double> TimeSteps,
+    byte[] RgbaFrame,
+    ulong[]? GrainAreas = null,
     Exception? Error = null);
 
 internal enum SimulationWorkerState
@@ -29,6 +31,8 @@ internal interface ILiveSimulationSession : IDisposable
     void Reset(uint seed);
     void Step(double deltaTime);
     SimulationMetrics GetMetrics();
+    byte[] RenderRgba();
+    ulong[] GetGrainAreas();
 }
 
 internal interface ILiveSimulationSessionFactory
@@ -38,7 +42,7 @@ internal interface ILiveSimulationSessionFactory
 
 /// <summary>
 /// Owns a live simulation session on one dedicated thread. All session calls,
-/// including creation and disposal, are made by that thread.
+/// including creation, rendering, statistics reads and disposal, are made by that thread.
 /// </summary>
 internal sealed class SimulationWorker : IDisposable
 {
@@ -50,12 +54,11 @@ internal sealed class SimulationWorker : IDisposable
     private readonly ILiveSimulationSessionFactory _factory;
     private readonly int _width;
     private readonly int _height;
-    private readonly uint _seed;
     private readonly List<double> _timeSteps = [];
     private ILiveSimulationSession? _session;
     private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
     private long _sequence;
-    private bool _disposed;
+    private int _disposed;
 
     internal event Action<SimulationWorkerSnapshot>? SnapshotPublished;
 
@@ -74,8 +77,7 @@ internal sealed class SimulationWorker : IDisposable
 
         _width = width;
         _height = height;
-        _seed = seed;
-        _thread = new Thread(() => Run(nucleationRate, minimumVelocity, maximumVelocity))
+        _thread = new Thread(() => Run(seed, nucleationRate, minimumVelocity, maximumVelocity))
         {
             IsBackground = true,
             Name = "Microstructure simulation worker"
@@ -119,11 +121,11 @@ internal sealed class SimulationWorker : IDisposable
         });
 
     internal Task<SimulationWorkerSnapshot> CaptureSnapshotAsync(bool includeGrainAreas = false) =>
-        Enqueue(worker => worker.CreateSnapshot(includeGrainAreas: includeGrainAreas));
+        Enqueue(worker => worker.CreateSnapshot(includeGrainAreas));
 
     private Task Enqueue(Action<SimulationWorker> action)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         var command = new Command(action);
         _commands.Add(command);
         return command.Completion;
@@ -131,24 +133,26 @@ internal sealed class SimulationWorker : IDisposable
 
     private Task<T> Enqueue<T>(Func<SimulationWorker, T> action)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         var command = new Command<T>(action);
         _commands.Add(command);
         return command.Completion;
     }
 
-    private void Run(double rate, double minimumVelocity, double maximumVelocity)
+    private void Run(uint seed, double rate, double minimumVelocity, double maximumVelocity)
     {
         try
         {
-            _session = _factory.Create(_width, _height, _seed);
+            _session = _factory.Create(_width, _height, seed);
             _session.SetParameters(rate, minimumVelocity, maximumVelocity);
             _ready.TrySetResult();
+            PublishSnapshot();
 
             long lastTick = Stopwatch.GetTimestamp();
             while (_state is not SimulationWorkerState.Stopping)
             {
-                if (_commands.TryTake(out ICommand? command, _state == SimulationWorkerState.Running ? 33 : Timeout.Infinite))
+                if (_commands.TryTake(out ICommand? command,
+                        _state == SimulationWorkerState.Running ? 33 : Timeout.Infinite))
                 {
                     command.Execute(this);
                     lastTick = Stopwatch.GetTimestamp();
@@ -197,27 +201,54 @@ internal sealed class SimulationWorker : IDisposable
 
     private void PublishSnapshot(SimulationMetrics? metrics = null, Exception? error = null)
     {
-        SimulationWorkerSnapshot snapshot = CreateSnapshot(metrics, error);
-        SnapshotPublished?.Invoke(snapshot);
+        SimulationWorkerSnapshot snapshot;
+        try
+        {
+            snapshot = CreateSnapshot(includeGrainAreas: false, metrics, error);
+        }
+        catch (Exception ex)
+        {
+            snapshot = new SimulationWorkerSnapshot(
+                Interlocked.Increment(ref _sequence), _state,
+                metrics ?? default, Array.AsReadOnly(_timeSteps.ToArray()),
+                [], null, error ?? ex);
+        }
+
+        Action<SimulationWorkerSnapshot>? handlers = SnapshotPublished;
+        if (handlers is null) return;
+        foreach (Action<SimulationWorkerSnapshot> handler in handlers.GetInvocationList())
+        {
+            try { handler(snapshot); }
+            catch { /* A UI subscriber must not fault the native simulation owner. */ }
+        }
     }
 
-    private SimulationWorkerSnapshot CreateSnapshot(SimulationMetrics? metrics = null, Exception? error = null, bool includeGrainAreas = false)
+    private SimulationWorkerSnapshot CreateSnapshot(
+        bool includeGrainAreas,
+        SimulationMetrics? metrics = null,
+        Exception? error = null)
     {
         metrics ??= _session?.GetMetrics() ?? default;
+        byte[] frame = _session?.RenderRgba() ?? [];
+        ulong[]? areas = includeGrainAreas ? _session?.GetGrainAreas() ?? [] : null;
         return new SimulationWorkerSnapshot(
             Interlocked.Increment(ref _sequence),
             _state,
             metrics.Value,
             Array.AsReadOnly(_timeSteps.ToArray()),
+            frame,
+            areas,
             error);
     }
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
             return;
 
-        _disposed = true;
+        if (Environment.CurrentManagedThreadId == _thread.ManagedThreadId)
+            throw new InvalidOperationException("SimulationWorker cannot be disposed from its owner thread.");
+
         if (_state == SimulationWorkerState.Faulted || _state == SimulationWorkerState.Stopped)
         {
             _stopped.Task.GetAwaiter().GetResult();
@@ -269,7 +300,6 @@ internal sealed class SimulationWorker : IDisposable
     }
 }
 
-
 internal sealed class NativeLiveSimulationSessionFactory : ILiveSimulationSessionFactory
 {
     public ILiveSimulationSession Create(int width, int height, uint seed)
@@ -305,6 +335,23 @@ internal sealed class NativeLiveSimulationSession : ILiveSimulationSession
         NativeMethods.GetSimulationTime(_handle),
         NativeMethods.GetNucleusCount(_handle),
         NativeMethods.GetCoverage(_handle));
+
+    public byte[] RenderRgba()
+    {
+        byte[] pixels = new byte[checked(_width * _height * 4)];
+        GCHandle pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            NativeMethods.RenderRgba(_handle, pin.AddrOfPinnedObject(), checked(_width * 4));
+        }
+        finally
+        {
+            pin.Free();
+        }
+        return pixels;
+    }
+
+    public ulong[] GetGrainAreas() => GrainStatisticsService.ReadPixelAreas(_handle);
 
     public void Dispose() => _handle.Dispose();
 }
