@@ -233,8 +233,18 @@ struct Sim
         for (std::size_t id = 0; id < grains.size(); ++id)
         {
             const auto& grain = grains[id];
+#ifdef MICROSTRUCTURECORE_PROFILE
+            ++profile.grains_visited;
+            if (now <= grain.birth)
+            {
+                ++profile.grains_skipped_before_birth;
+                continue;
+            }
+            const auto grainSetupStart = std::chrono::steady_clock::now();
+#else
             if (now <= grain.birth)
                 continue;
+#endif
 
             const double outerRadius = (now - grain.birth) * grain.v;
             const int x0 = std::max(0, static_cast<int>(std::floor(
@@ -248,19 +258,36 @@ struct Sim
 
             const double radiusSquared = outerRadius * outerRadius;
 #ifdef MICROSTRUCTURECORE_PROFILE
+            profile.grain_setup_nanoseconds += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - grainSetupStart).count());
             if (x0 <= x1 && y0 <= y1)
             {
+                ++profile.nonempty_bounding_boxes;
                 profile.bounding_box_pixels +=
                     static_cast<std::uint64_t>(x1 - x0 + 1) *
                     static_cast<std::uint64_t>(y1 - y0 + 1);
             }
+            const auto candidateProcessingStart = std::chrono::steady_clock::now();
 #endif
             for (int y = y0; y <= y1; ++y)
             {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                ++profile.rows_visited;
+                const auto rowChordStart = std::chrono::steady_clock::now();
+#endif
                 const double dy = static_cast<double>(y) + 0.5 - grain.y;
                 const double dySquared = dy * dy;
                 if (dySquared > radiusSquared)
+                {
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++profile.rows_rejected_vertical;
+                    profile.row_chord_nanoseconds += static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - rowChordStart).count());
+#endif
                     continue;
+                }
 
                 // Restrict this row to a conservative chord of the reached
                 // circle. Keep a one-pixel safety margin on both sides; the
@@ -275,6 +302,13 @@ struct Sim
                     std::max(0, static_cast<int>(std::floor(boundedLeft)) - 1));
                 const int rowX1 = std::min(x1,
                     std::min(w - 1, static_cast<int>(std::ceil(boundedRight)) + 1));
+#ifdef MICROSTRUCTURECORE_PROFILE
+                if (rowX0 <= rowX1)
+                    ++profile.rows_with_candidate_spans;
+                profile.row_chord_nanoseconds += static_cast<std::uint64_t>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::steady_clock::now() - rowChordStart).count());
+#endif
 
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
@@ -290,10 +324,16 @@ struct Sim
                     ++profile.annulus_pixels;
 #endif
                     const double arrivalTime = grain.birth + std::sqrt(distanceSquared) / grain.v;
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++profile.arrival_evaluations;
+#endif
                     if (arrivalTime > now)
                         continue;
 
                     const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
+#ifdef MICROSTRUCTURECORE_PROFILE
+                    ++profile.ownership_comparisons;
+#endif
                     if (arrivalTime < arrival[pixel])
                     {
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -307,6 +347,11 @@ struct Sim
                     }
                 }
             }
+#ifdef MICROSTRUCTURECORE_PROFILE
+            profile.candidate_processing_nanoseconds += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - candidateProcessingStart).count());
+#endif
         }
 
 #ifdef MICROSTRUCTURECORE_PROFILE
