@@ -50,14 +50,21 @@ if (-not (Test-Path $baselineExecutable)) {
     throw "Uninstrumented baseline executable not found under $buildPath"
 }
 
+$rawOutputDirectory = Join-Path $buildPath "profiling-output"
+New-Item -ItemType Directory -Force -Path $rawOutputDirectory | Out-Null
+$baselineRawCsv = Join-Path $rawOutputDirectory "baseline-raw.csv"
+$instrumentedRawCsv = Join-Path $rawOutputDirectory "instrumented-raw.csv"
+
 Write-Host "=== UNINSTRUMENTED BASELINE (same workloads, no profile counters/timers) ==="
-& $baselineExecutable
+Write-Host "Raw observations: $baselineRawCsv"
+& $baselineExecutable $baselineRawCsv
 if ($LASTEXITCODE -ne 0) {
     throw "Uninstrumented baseline failed with exit code $LASTEXITCODE"
 }
 
 Write-Host "=== INSTRUMENTED PROFILER ==="
-& $executable
+Write-Host "Raw observations: $instrumentedRawCsv"
+& $executable $instrumentedRawCsv
 if ($LASTEXITCODE -ne 0) {
     throw "Profiler failed with exit code $LASTEXITCODE"
 }
