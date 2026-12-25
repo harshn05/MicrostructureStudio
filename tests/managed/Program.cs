@@ -35,6 +35,7 @@ Check("time sum mismatch", validRecord.Replace("0.30000000000000004", "0.3"), fa
 Check("coverage outside range", validRecord.Replace("\"Coverage\": 0.25", "\"Coverage\": 1.1"), false);
 Check("missing reproducibility note", WithoutProperty(validRecord, "ReproducibilityNote"), false);
 Check("malformed JSON", "{", false);
+failures += SimulationReplayTests.Run();
 
 if (failures != 0)
 {
@@ -42,7 +43,7 @@ if (failures != 0)
     return 1;
 }
 
-Console.WriteLine("All managed validation tests passed.");
+Console.WriteLine("All managed validation and replay tests passed.");
 return 0;
 
 string WithoutProperty(string json, string propertyName)
