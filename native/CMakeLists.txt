@@ -213,3 +213,24 @@ if(BUILD_TESTING)
         target_compile_options(MicrostructureCoreRenderingBenchmarks PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
+
+
+# Phase 2C: isolated tests for conservative tile bounds and summary invariants.
+# This target is test-only and does not compile or modify the production solver.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreTilePruningSupportTests
+        ${CMAKE_SOURCE_DIR}/tests/spatial/TilePruningSupportTests.cpp
+    )
+    target_include_directories(MicrostructureCoreTilePruningSupportTests
+        PRIVATE ${CMAKE_SOURCE_DIR}/tests/spatial
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreTilePruningSupportTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreTilePruningSupportTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.TilePruningSupport
+             COMMAND MicrostructureCoreTilePruningSupportTests)
+endif()
