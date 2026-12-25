@@ -1,7 +1,7 @@
 # Phase 2A-3: Grain-size distributions and histograms
 
 ## Status
-Design proposal for review. No histogram implementation is included yet.
+Definitions approved. Initial pure managed histogram calculator and deterministic tests implemented on `phase-2a-3/grain-size-histograms`; local verification is pending.
 
 ## Goal
 Provide reproducible, interpretable grain-size distributions from the current per-grain pixel ownership counts and Phase 2A-2 derived metrics. This phase adds numerical histogram data only; visualization and export remain separate follow-on work unless explicitly added to scope.
@@ -90,7 +90,7 @@ The calculation accepts the Phase 2A-1 ordered area counts and explicit configur
 
 ## Tests
 
-Use deterministic small arrays with hand-calculated expected results:
+Implemented deterministic managed cases using small arrays with hand-calculated expected results:
 - empty grain population;
 - all-phantom population;
 - one positive grain;
@@ -107,6 +107,10 @@ Use deterministic small arrays with hand-calculated expected results:
 - invalid zero/negative bin count;
 - invalid or non-finite derived bin width/edges;
 - checked histogram count overflow where practically testable.
+
+## Verification status
+
+Local managed test harness and Release build are pending. Do not treat this branch as verified until the user runs both successfully.
 
 ## Out of scope
 - UI charts or plotting.
