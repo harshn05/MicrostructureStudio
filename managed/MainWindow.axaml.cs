@@ -440,6 +440,10 @@ public partial class MainWindow : Window
         if (_worker is null || _runConfiguration is null)
             throw new InvalidOperationException("No active simulation run is available for export.");
 
+        RunConfiguration configuration = _runConfiguration;
+        int width = _simulationWidth;
+        int height = _simulationHeight;
+
         if (!TryReadHistogramBins(out int areaBins, out int radiusBins, out string error))
             throw new InvalidOperationException(error);
 
@@ -449,10 +453,10 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Native grain count changed during export snapshot capture.");
 
         return ScientificDataExporter.CreateSnapshot(
-            _runConfiguration,
+            configuration,
             new RunMetrics(snapshot.Metrics.SimulationTime, snapshot.Metrics.NucleusCount, snapshot.Metrics.Coverage),
-            _simulationWidth,
-            _simulationHeight,
+            width,
+            height,
             areas,
             snapshot.TimeSteps.Count,
             GrainHistogramConfiguration.FixedCount(areaBins),
@@ -580,9 +584,10 @@ public partial class MainWindow : Window
             if (_worker is null || _runConfiguration is null)
                 throw new InvalidOperationException("No active simulation run is available for export.");
 
+            RunConfiguration configuration = _runConfiguration;
             SimulationWorkerSnapshot snapshot = await _worker.CaptureSnapshotAsync();
             var record = new SimulationRunRecord(
-                Configuration: _runConfiguration,
+                Configuration: configuration,
                 TimeSteps: snapshot.TimeSteps.ToArray(),
                 Metrics: new RunMetrics(
                     snapshot.Metrics.SimulationTime,
