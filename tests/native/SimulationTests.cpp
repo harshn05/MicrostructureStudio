@@ -159,6 +159,9 @@ void check_event_stream_is_partition_independent()
     // Reset must rewind both the RNG and pending-event clock.
     ms_reset(coarse, seed);
     ms_reset(fine, seed);
+    check(ms_get_simulation_time(coarse) == 0.0 &&
+          ms_get_nucleus_count(coarse) == 0 && ms_get_coverage(coarse) == 0.0,
+          "reset must clear time, nuclei and coverage");
     ms_set_parameters(coarse, 0.001, 15.0, 25.0);
     ms_set_parameters(fine, 0.001, 15.0, 25.0);
     advance_partition(coarse, 0.25, 32);
@@ -266,14 +269,18 @@ int main()
     {
         ms_step(abi_sim, std::numeric_limits<double>::quiet_NaN());
         ms_step(abi_sim, std::numeric_limits<double>::infinity());
+        ms_step(abi_sim, -std::numeric_limits<double>::infinity());
         ms_step(abi_sim, 0.0);
+        ms_step(abi_sim, -0.1);
         check(ms_get_simulation_time(abi_sim) == 0.0,
               "invalid/non-positive dt must not advance simulation");
         std::vector<std::uint8_t> guarded(32, 0xA5);
+        ms_render_rgba(abi_sim, nullptr, 12);
+        ms_render_rgba(abi_sim, guarded.data(), -1);
         ms_render_rgba(abi_sim, guarded.data(), 11); // smaller than 3*4
         check(std::all_of(guarded.begin(), guarded.end(),
                           [](std::uint8_t value) { return value == 0xA5; }),
-              "undersized stride must leave destination untouched");
+              "null destination and invalid strides must leave destination untouched");
         ms_render_rgba(abi_sim, guarded.data(), 16);
         check(guarded[12] == 0xA5 && guarded[13] == 0xA5 &&
               guarded[14] == 0xA5 && guarded[15] == 0xA5,
@@ -283,6 +290,46 @@ int main()
               "reset must restore simulation time");
         ms_destroy(abi_sim);
     }
+
+    // Finite parameter values are clamped; non-finite values leave the
+    // corresponding previous parameter unchanged.
+    MS_Simulation parametersA = ms_create(12, 10, 314);
+    MS_Simulation parametersB = ms_create(12, 10, 314);
+    check(parametersA && parametersB, "parameter validation: simulation allocation");
+    if (parametersA && parametersB)
+    {
+        ms_set_parameters(parametersA, 0.001, 10.0, 20.0);
+        ms_set_parameters(parametersA,
+                          std::numeric_limits<double>::quiet_NaN(),
+                          std::numeric_limits<double>::infinity(),
+                          -std::numeric_limits<double>::infinity());
+        ms_set_parameters(parametersB, 0.001, 10.0, 20.0);
+        advance_partition(parametersA, 0.25, 8);
+        advance_partition(parametersB, 0.25, 8);
+        compare_generated_runs("non-finite parameters preserve previous values",
+                               parametersA, parametersB, 12, 10);
+    }
+    ms_destroy(parametersA);
+    ms_destroy(parametersB);
+
+    // A positive timestep larger than the supported maximum is capped at 0.25.
+    MS_Simulation oversizedStep = ms_create(8, 8, 55);
+    MS_Simulation cappedStep = ms_create(8, 8, 55);
+    check(oversizedStep && cappedStep, "timestep cap: simulation allocation");
+    if (oversizedStep && cappedStep)
+    {
+        ms_set_parameters(oversizedStep, 0.0, 1.0, 1.0);
+        ms_set_parameters(cappedStep, 0.0, 1.0, 1.0);
+        ms_step(oversizedStep, 10.0);
+        ms_step(cappedStep, 0.25);
+        check(ms_get_simulation_time(oversizedStep) == 0.25 &&
+              ms_get_simulation_time(cappedStep) == 0.25,
+              "positive timestep above 0.25 must be capped");
+        compare_generated_runs("oversized timestep cap",
+                               oversizedStep, cappedStep, 8, 8);
+    }
+    ms_destroy(oversizedStep);
+    ms_destroy(cappedStep);
 
     std::cerr << "[RUN] event stream partition independence" << std::endl;
     check_event_stream_is_partition_independent();
