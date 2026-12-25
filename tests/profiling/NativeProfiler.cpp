@@ -70,6 +70,7 @@ struct Sample
     double external_step_ms = 0.0;
     double external_render_ms = 0.0;
     double bounding_box_pixels = 0.0;
+    double row_scan_pixels = 0.0;
     double annulus_pixels = 0.0;
     double ownership_updates = 0.0;
     double render_edge_pixels_per_frame = 0.0;
@@ -106,6 +107,7 @@ Sample run_once(int size, int grains, bool stochastic)
         sample.nucleation_ms = stepMetrics.nucleation_nanoseconds / 1.0e6;
         sample.growth_ms = stepMetrics.growth_nanoseconds / 1.0e6;
         sample.bounding_box_pixels = static_cast<double>(stepMetrics.bounding_box_pixels);
+        sample.row_scan_pixels = static_cast<double>(stepMetrics.row_scan_pixels);
         sample.annulus_pixels = static_cast<double>(stepMetrics.annulus_pixels);
         sample.ownership_updates = static_cast<double>(stepMetrics.ownership_updates);
 
@@ -168,6 +170,7 @@ void run_case(int size, int grains, bool stochastic)
     PRINT_METRIC(render_ms); std::cout << ",";
     PRINT_METRIC(external_render_ms); std::cout << ",";
     PRINT_METRIC(bounding_box_pixels); std::cout << ",";
+    PRINT_METRIC(row_scan_pixels); std::cout << ",";
     PRINT_METRIC(annulus_pixels); std::cout << ",";
     PRINT_METRIC(ownership_updates); std::cout << ",";
     PRINT_METRIC(render_edge_pixels_per_frame); std::cout << ",";
@@ -203,6 +206,7 @@ int main()
             << "instrumented_render_median_ms,instrumented_render_min_ms,instrumented_render_max_ms,"
             << "external_render_median_ms,external_render_min_ms,external_render_max_ms,"
             << "bounding_box_pixels_median,bounding_box_pixels_min,bounding_box_pixels_max,"
+            << "row_scan_pixels_median,row_scan_pixels_min,row_scan_pixels_max,"
             << "annulus_pixels_median,annulus_pixels_min,annulus_pixels_max,"
             << "ownership_updates_median,ownership_updates_min,ownership_updates_max,"
             << "render_edge_pixels_per_frame_median,render_edge_pixels_per_frame_min,render_edge_pixels_per_frame_max,"
