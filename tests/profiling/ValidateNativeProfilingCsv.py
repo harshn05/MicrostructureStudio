@@ -7,7 +7,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-EXPECTED_SCHEMA = "2C1-raw-v1"
+EXPECTED_SCHEMA = "2C1-raw-v2"
 EXPECTED_RUNS = 7
 EXPECTED_WORKLOADS = {
     (kind, size, count)
@@ -27,8 +27,7 @@ NUMERIC_FIELDS = (
     "ownership_updates", "grains_visited", "grains_skipped_before_birth",
     "nonempty_bounding_boxes", "rows_visited", "rows_rejected_vertical",
     "rows_with_candidate_spans", "arrival_evaluations",
-    "ownership_comparisons", "grain_setup_ms", "row_chord_ms",
-    "candidate_processing_ms", "render_edge_pixels_per_frame", "coverage",
+    "ownership_comparisons", "grain_setup_ms", "growth_traversal_ms", "render_edge_pixels_per_frame", "coverage",
     "nucleus_count",
 )
 
