@@ -357,7 +357,6 @@ public partial class MainWindow : Window
 
         try
         {
-            await _worker.SetParametersAsync(rate, minV, maxV);
             _currentSeed = seed;
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
             _currentRate = rate;
@@ -365,7 +364,7 @@ public partial class MainWindow : Window
             _currentMaximumVelocity = maxV;
 
             // Parameter changes retain the historical behaviour: begin a fresh seeded run.
-            await _worker.ResetAsync(_currentSeed, CreateRunConfiguration());
+            await _worker.ConfigureAndResetAsync(_currentSeed, rate, minV, maxV, CreateRunConfiguration());
             BeginRunRecord();
             StatusText.Text =
                 $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
