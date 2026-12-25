@@ -245,7 +245,7 @@ internal sealed class SimulationWorker : IDisposable
                 if (metrics.Coverage >= CompletionCoverage)
                     _state = SimulationWorkerState.Completed;
 
-                PublishSnapshot(metrics, iterationStarted);
+                PublishSnapshot(metrics, iterationStarted: iterationStarted);
             }
 
             _state = SimulationWorkerState.Stopped;
@@ -350,7 +350,7 @@ internal sealed class SimulationWorker : IDisposable
             Interlocked.Increment(ref _sequence),
             _configuration,
             _state,
-            metrics.Value,
+            metrics ?? default,
             Array.AsReadOnly(_timeSteps.ToArray()),
             frame,
             areas,
