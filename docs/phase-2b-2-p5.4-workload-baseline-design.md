@@ -50,9 +50,9 @@ The chosen fixed step sequence must be long enough to avoid timing a handful of 
 
 ## 4. Managed worker and UI protocol
 
-Use the production `SimulationWorker`, `LatestSimulationSnapshotMailbox`, and P5.3 `UiResponsivenessMonitor` instrumentation. Do not alter the worker's production scheduling loop or the UI's 100 ms heartbeat. The opt-in UI control starts a 30-second observation only while the live simulation is running. It captures worker/mailbox/UI counter snapshots at the beginning and end, then writes a CSV through the normal save-file picker. The capture is cancelled if the session, run configuration, or running state changes during the window.
+Use the production `SimulationWorker`, `LatestSimulationSnapshotMailbox`, and P5.3 `UiResponsivenessMonitor` instrumentation. Do not alter the worker's production scheduling loop or the UI's 100 ms heartbeat. The opt-in UI control starts a 5-second observation only while the live simulation is running. It captures worker/mailbox/UI counter snapshots at the beginning and end, then writes a CSV through the normal save-file picker. The capture is cancelled if the session or run configuration changes, or if the worker is paused/stopped before the window ends. Natural simulation completion is accepted so short finite runs can still produce a valid observation.
 
-For each representative domain, start the application normally, configure the intended domain/seed/parameters, start the simulation, allow it to settle, then select **Capture 30-second baseline**. Keep the same simulation running and avoid changing parameters/resolution until the save dialog appears. Record:
+For each representative domain, start the application normally, configure the intended domain/seed/parameters, start the simulation, allow it to settle, then select **Capture 5-second baseline**. Click capture shortly after starting the simulation. Keep the same session/configuration and do not pause/reset/change parameters. Natural completion during the five-second window is accepted. Record:
 
 - worker step count delta and worker iteration count delta;
 - worker cumulative step, render, and iteration durations;
