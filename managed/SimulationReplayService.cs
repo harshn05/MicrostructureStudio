@@ -118,7 +118,7 @@ internal sealed class SimulationReplayService
                 double.NaN,
                 -1,
                 double.NaN,
-                Array.AsReadOnly([$"Replay failed: {ex.Message}"]));
+                Array.AsReadOnly(new[] { $"Replay failed: {ex.Message}" }));
         }
     }
 }
