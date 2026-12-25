@@ -292,7 +292,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.1 — Production row/chord growth profiling
 
-**Status:** Design in progress on branch `phase-2c/production-growth-profiling-design`. No production solver changes.
+**Status:** Profiling instrumentation implementation in progress on branch `phase-2c-1/production-growth-profiling`. Production solver algorithm and shipped shared library remain unchanged.
 
 **Goal:** Identify the dominant costs inside the existing production growth loop before selecting another optimization.
 
@@ -403,7 +403,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 9 | **2B-2 P5.2** | Worker and mailbox instrumentation | Complete |
 | 10 | **2B-2 P5.3** | UI responsiveness instrumentation | Complete |
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
-| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Design in progress |
+| 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |\n| 13 | **2C.1** | Profile production row/chord growth path | Instrumentation implementation in progress |
 | 14 | **2D** | Deterministic parallel execution | Planned |
 | 15 | **3A** | Alternative selectable growth physics | Planned |
 | 16 | **3B** | 3D feasibility and prototype | Planned |
@@ -425,6 +425,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Complete Phase 2C.1 production row/chord growth profiling design and implementation.**
+**Complete Phase 2C.1 production row/chord growth profiling implementation and local verification.**
 
-The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The next step is to profile the existing row/chord path at a defensible granularity, quantify instrumentation overhead, and select any future optimization from measured evidence. Do not change the production solver during profiling.
+The Phase 2C tile-pruning prototype was exact but slower than production across all 27 tested configurations, so it was rejected. The implementation adds opt-in grain-setup, row/chord and candidate-loop timings, candidate counters, a profile-enabled deterministic-reference test target, and an uninstrumented comparison harness. Next: build and run both harnesses, validate counter invariants and measure instrumentation overhead. Do not change the production solver during profiling.
