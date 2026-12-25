@@ -47,6 +47,7 @@ internal sealed record ManagedWorkloadObservation(
             Row("metadata", "cpu_model", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "unavailable", "text"),
             Row("metadata", "machine_name", Environment.MachineName, "text"),
             Row("metadata", "dotnet_runtime", RuntimeInformation.FrameworkDescription, "text"),
+            Row("metadata", "target_framework", AppContext.TargetFrameworkName ?? "unavailable", "text"),
             Row("metadata", "managed_configuration", BuildConfiguration, "text"),
         };
 
