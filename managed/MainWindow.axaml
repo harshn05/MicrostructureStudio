@@ -71,20 +71,31 @@
         <!-- Main Content -->
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="270,*"
+            ColumnDefinitions="Auto,*"
             Margin="14"
             ColumnSpacing="14">
 
-            <!-- Left Control Panel -->
+            <!-- Collapsible Left Control Panel -->
             <Border
+                x:Name="ControlPanelBorder"
                 Grid.Column="0"
+                Width="320"
                 Background="#171E29"
                 BorderBrush="#293445"
                 BorderThickness="1"
                 CornerRadius="8"
-                Padding="16">
+                Padding="10">
 
-                <ScrollViewer>
+                <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                    <Button
+                        x:Name="ToggleControlPanelButton"
+                        Content="‹  Hide controls"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"/>
+
+                    <ScrollViewer
+                        x:Name="ControlPanelContent"
+                        Grid.Row="1">
 
                     <StackPanel Spacing="13">
 
@@ -239,7 +250,8 @@
 
                     </StackPanel>
 
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Grid>
 
             </Border>
 
