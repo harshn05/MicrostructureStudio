@@ -130,7 +130,7 @@ internal static class GrainStatisticsTests
         var fixedWidth = GrainSizeHistogramCalculator.Calculate(
             new ulong[] { 2, 4, 6, 0 },
             GrainHistogramConfiguration.FixedWidth(2.0),
-            GrainHistogramConfiguration.FixedWidth(0.5));
+            GrainHistogramConfiguration.FixedWidth(0.8));
         Check("grain histograms: fixed-width exact interior edges and final maximum",
             fixedWidth.Area.Bins.Count == 3 &&
             fixedWidth.Area.Bins[0].GrainCount == 0 &&
