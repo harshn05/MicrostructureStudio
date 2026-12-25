@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -179,7 +180,8 @@ void run_case(int size, int grain_count, bool stochastic)
         {
             std::cout << "run," << workload << "," << size << ","
                       << grain_count << "," << kSeed << "," << run << ","
-                      << nucleation_rate << ",35.0,65.0," << metric << "," << std::fixed << std::setprecision(6)
+                      << nucleation_rate << ",35.0,65.0," << metric << ","
+                      << std::defaultfloat << std::setprecision(std::numeric_limits<double>::max_digits10)
                       << value << ",,,\n";
         };
         emit_raw("step_total_ms", result.step_total_ms);
@@ -194,7 +196,7 @@ void run_case(int size, int grain_count, bool stochastic)
         std::cout << "summary," << workload << "," << size << ","
                   << grain_count << "," << kSeed << ",," << nucleation_rate
                   << ",35.0,65.0," << metric << ","
-                  << std::fixed << std::setprecision(6)
+                  << std::defaultfloat << std::setprecision(std::numeric_limits<double>::max_digits10)
                   << summary.median << "," << summary.minimum << ","
                   << summary.maximum << "," << summary.mad << "\n";
     };
