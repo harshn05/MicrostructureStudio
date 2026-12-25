@@ -13,12 +13,16 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 - Kinetic Voronoi-like grain ownership based on earliest arrival time.
 - Per-grain colour assignment and pixel-level boundary rendering.
 - Live simulation controls, time, grain count and area coverage.
+- Background simulation through a dedicated worker that owns the active native session.
+- Bounded latest-frame delivery to the UI, with stale-session frame rejection.
+- Serialized reset, parameter changes, resize and shutdown lifecycle operations.
+- Consistent run-record and scientific export snapshots, with worker fault recovery.
 - Native C++ engine exposed through a small C ABI and consumed through C# P/Invoke.
 - CMake build support for MSVC and MinGW-w64.
 - Self-contained .NET publishing for Windows x64.
 - Static compiler runtime linking options for native Windows deployment.
 
-**OpenMP is not implemented in this version.** The simulation and renderer currently run serially in the native engine.
+**OpenMP is not implemented in this version.** The simulation and renderer currently run serially in the native engine. The managed worker provides background execution; it does not imply native parallelism.
 
 ## Screenshot
 
@@ -30,6 +34,10 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 ```text
 Avalonia UI / C# / .NET 10
         |
+        | commands / immutable snapshots
+        v
+SimulationWorker (dedicated owner thread)
+        |
         | P/Invoke (C ABI)
         v
 MicrostructureCore.dll / C++17
@@ -40,13 +48,18 @@ MicrostructureCore.dll / C++17
         +-- RGBA framebuffer rendering
         |
         v
+Worker snapshot -> capacity-one latest-frame mailbox
+        |
+        v
 Avalonia WriteableBitmap
 ```
 
-- `managed/` — Avalonia desktop application and P/Invoke declarations.
+- `managed/` — Avalonia desktop application, worker orchestration and P/Invoke declarations.
 - `native/` — independent C++ simulation engine.
 - `docs/` — architecture and mathematical model.
 - `scripts/` — build and run helpers for both compiler toolchains.
+
+The worker exclusively owns each live native simulation session. Native calls and destruction are serialized on its owner thread. The UI consumes bounded, generation-tagged snapshots rather than accessing the live native session directly. Replay uses an isolated temporary native session.
 
 The native library does not depend on Avalonia or .NET. This separation is intentional so the engine can later be reused by other front ends.
 
@@ -185,12 +198,17 @@ Build directories, `bin/`, `obj/`, PDB files, publish output and archives are ex
 
 ## Roadmap
 
-- [ ] OpenMP acceleration and reproducible performance benchmarks.
-- [ ] Shape-harmonic / anisotropic growth models.
-- [x] Grain statistics and data export.
-- [ ] Spatial acceleration for larger domains.
-- [ ] Move simulation work off the UI thread.
-- [ ] Optional VTK-based visualization and 3D extensions.
+- [x] Background simulation, worker-owned native-session lifecycle and bounded frame delivery.
+- [x] Grain statistics, histograms and scientific data export.
+- [x] Consistent export snapshots and worker fault recovery.
+- [ ] Responsiveness and throughput measurements (Phase 2B-2 P5).
+- [ ] Exact spatial acceleration for larger domains (Phase 2C).
+- [ ] Deterministic parallel execution (Phase 2D; OpenMP or another portable approach to be evaluated).
+- [ ] Alternative selectable growth physics, including anisotropic models (Phase 3A).
+- [ ] 3D engine and visualization feasibility (Phase 3B).
+
+See the [detailed roadmap](roadmap.md) for completed milestones, acceptance criteria and planned work.
+
 
 ## License
 
