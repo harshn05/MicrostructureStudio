@@ -1,0 +1,136 @@
+# Phase 2C.1 — Production row/chord growth profiling design
+
+**Status:** Design proposal  
+**Branch:** `phase-2c/production-growth-profiling-design`  
+**Scope:** Opt-in native profiling only. The production growth algorithm and shipped library remain unchanged.
+
+## 1. Context and motivation
+
+The production growth loop already uses a conservative row-wise chord to reduce candidate pixels relative to the rectangular grain bounding box. The existing profiler reports total nucleation/growth/render time and aggregate counters:
+
+- bounding-box pixels,
+- row-scan pixels,
+- pixels passing the exact circle-distance test (annulus pixels),
+- successful ownership updates.
+
+The previous Phase 2C tile-pruning prototype preserved exact owner/arrival results in all 27 tested workload configurations, but every tested tile size was slower than the production row/chord implementation. The prototype is therefore rejected for production integration. Further acceleration must start from evidence about the existing production path.
+
+## 2. Questions this profiling work must answer
+
+1. How much growth time is spent setting up each grain's bounding box?
+2. How much is spent computing row geometry and conservative chord bounds?
+3. How much work is performed in the row-scan candidate loop, and how many candidates survive the exact distance test?
+4. Of those candidates, how many require arrival-time evaluation, and how many update ownership?
+5. Is the observed cost primarily arithmetic (including square roots), branch/control flow, or memory traffic to the arrival/owner arrays?
+6. How much does profiling instrumentation perturb the measured workload?
+
+The profiler must be able to conclude that the evidence is insufficient or that no further optimization is justified.
+
+## 3. Measurement strategy
+
+Use two layers. Do not put a `steady_clock` timer around each pixel. Per-pixel timers would dominate the operations being measured and distort the result.
+
+### Layer A — Coarse production-loop stage timing and exact counters
+
+Add opt-in profile fields, compiled only for `MicrostructureCoreProfiler`, for the following stages:
+
+| Stage | Timing boundary | Associated counters |
+|---|---|---|
+| Grain setup | Per eligible grain, bounding-box coordinate and radius setup | grains visited, grains skipped because observation time precedes birth, non-empty bounding boxes |
+| Row/chord traversal | Per row, row geometry, square-root half-width and conservative chord-bound calculation | rows visited, rows rejected by vertical-distance check, rows with non-empty candidate spans |
+| Candidate processing | One aggregate timer around the complete candidate-pixel loop for each grain | candidate pixels visited, exact-distance hits, arrival evaluations, ownership comparisons, successful updates |
+| Existing total growth | Existing outer growth-stage timer | Retain as the authoritative instrumented growth total |
+
+Timing boundaries should be coarse enough to avoid timer calls per pixel. Candidate counters may be incremented inside the loop because they are simple integer operations, but their perturbation must be evaluated.
+
+The stage timers are nested/subsets of the existing growth timer and must not be summed as if they were disjoint. Report their boundaries explicitly. If candidate processing is timed per grain, the timer should wrap the full set of row candidate loops for that grain, not individual pixels.
+
+### Layer B — Controlled kernel experiments if Layer A leaves ambiguity
+
+If the coarse profile shows candidate processing dominates but cannot distinguish arithmetic from memory effects, add a separate benchmark-only kernel experiment. It must use immutable, pre-generated inputs and compare carefully isolated variants:
+
+- distance/arrival arithmetic on preloaded coordinates and grain parameters;
+- square-root and arrival evaluation on a fixed set of distance values;
+- owner/arrival comparison and update over pre-generated arrays with controlled hit/update ratios;
+- sequential versus representative access patterns only where those patterns match the production loop.
+
+These are microbenchmarks, not replacements for the production solver. Keep their input generation outside the timed region, use warmups and repeated measurements, and report compiler/build metadata. Do not infer whole-solver speedup directly from a microbenchmark.
+
+## 4. Required counters and reconciliation
+
+Preserve the existing counters and add only those needed to answer the questions above. The intended relationships for one profiling sample are:
+
+- `row_scan_pixels` equals candidate pixels entering the inner `x` loop.
+- `annulus_pixels` counts candidates passing the exact squared-distance rejection.
+- `arrival_evaluations` counts candidates for which arrival time is calculated after the exact-distance test.
+- `ownership_comparisons` counts arrival values compared against the stored arrival field.
+- `ownership_updates` counts strict successful `arrivalTime < arrival[pixel]` updates.
+
+For the current algorithm, arrival evaluation and ownership comparison should have matching counts because the arrival comparison immediately follows the arrival calculation. If implementation details make them differ, document the reason and test the relationship.
+
+Bounding-box and row-scan counters retain their existing meanings. Do not rename or silently redefine existing CSV columns.
+
+## 5. Correctness and perturbation controls
+
+- The production arithmetic expression order, loop order, branch conditions, and strict ownership comparison must not change.
+- Instrumentation must be guarded by `MICROSTRUCTURECORE_PROFILE` and remain absent from the normal shared-library target.
+- Profile and non-profile builds must produce identical final owner IDs, arrival values, coverage and grain counts for the same deterministic workloads. Use the existing test seam/reference facilities where practical.
+- Add tests for counter relationships and zero-work cases; do not test elapsed-time thresholds.
+- Compare the profiler's external wall-clock step time with its instrumented growth-stage totals. Record the difference rather than assuming instrumentation is free.
+- Where feasible, run the same fixed workload through a non-instrumented benchmark build to estimate the aggregate profiler perturbation.
+- Never subtract nested timer totals or describe overlapping stage times as additive.
+
+## 6. Workloads and protocol
+
+Retain the existing native profiler workload matrix unless a specific additional case is justified:
+
+- Injected grains: 256², 512² and 1024² with 16, 64 and 256 grains.
+- Stochastic nucleation: 256², 512² and 1024² with expected nuclei 4, 16 and 64.
+- Fixed seed 12345.
+- Two warmup runs and seven measured runs.
+- Four simulation steps per sample, each with `dt = 0.25`.
+- Existing render measurements remain separate from growth profiling.
+
+Report median, minimum, maximum and preferably MAD for timings and counters where repeated observations are meaningful. Keep workload outcomes (actual stochastic nucleus count) visible rather than treating expected nuclei as a forced count.
+
+## 7. Output format and metadata
+
+Prefer extending the existing profiler CSV in a backward-conscious way, or add a separate clearly versioned stage-profile CSV if changing the existing schema would make parsing ambiguous.
+
+Every output must identify:
+
+- workload type, resolution, injected grain count or expected stochastic nuclei;
+- seed, warmups, measured repetitions and steps per sample;
+- compiler/version, build configuration, architecture and hardware thread count;
+- CPU model and OS where available;
+- source revision where available;
+- profiling schema/version.
+
+Raw observations should be retained alongside summaries. Do not publish a single median without its spread or raw data.
+
+## 8. Acceptance criteria
+
+- [ ] Stage boundaries and counter meanings are documented and unambiguous.
+- [ ] Existing counters retain their current definitions.
+- [ ] New counters reconcile with the production loop and have automated tests.
+- [ ] No per-pixel wall-clock timer is introduced.
+- [ ] Profile instrumentation remains opt-in and absent from the shipped shared library.
+- [ ] Profile and non-profile builds preserve identical deterministic simulation results.
+- [ ] Instrumentation overhead is measured and reported.
+- [ ] Existing fixed-seed workload matrix remains reproducible.
+- [ ] Findings identify a measured bottleneck or explicitly recommend no further optimization.
+- [ ] No production algorithm change is included in this milestone.
+
+## 9. Non-goals
+
+This design does not authorize tile pruning, spatial indexing, SIMD, OpenMP, parallel execution, physics changes, altered floating-point evaluation, or changes to rendering. Any such work requires a separate evidence-backed design and correctness/benchmark plan.
+
+## 10. Proposed implementation sequence
+
+1. Review and approve this measurement contract.
+2. Add profile-only stage fields and coarse timing boundaries without changing production calculations.
+3. Add counter reconciliation and deterministic equivalence tests.
+4. Extend the profiler output and validator with a versioned schema.
+5. Run the fixed workload matrix and quantify instrumentation overhead.
+6. If necessary, add isolated kernel benchmarks to distinguish arithmetic from memory costs.
+7. Document results and propose the next optimization only after reviewing the evidence.
