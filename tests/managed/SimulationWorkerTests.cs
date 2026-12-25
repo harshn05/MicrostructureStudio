@@ -36,7 +36,8 @@ internal static class SimulationWorkerTests
                 factory.Session.GrainAreasThreadId == factory.SessionThreadId &&
                 rendered.GrainAreas is { Length: 0 }, ref failures);
 
-            worker.ResetAsync(18, new RunConfiguration(1, 18, 64, 64, 0.002, 2, 3, DateTimeOffset.UtcNow)).GetAwaiter().GetResult();
+            worker.ConfigureAndResetAsync(18, 0.002, 2, 3,
+                new RunConfiguration(1, 18, 64, 64, 0.002, 2, 3, DateTimeOffset.UtcNow)).GetAwaiter().GetResult();
             SimulationWorkerSnapshot resetSnapshot = worker.CaptureSnapshotAsync().GetAwaiter().GetResult();
             Check("reset atomically replaces run identity with reset state",
                 resetSnapshot.Configuration.Seed == 18 && resetSnapshot.Configuration.NucleationRate == 0.002 &&
