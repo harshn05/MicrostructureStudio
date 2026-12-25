@@ -127,6 +127,93 @@ internal static class GrainStatisticsTests
         CheckThrows<ArgumentOutOfRangeException>("derived grain metrics: invalid historical coverage rejected",
             () => GrainStatisticsCalculator.Calculate(10, 10, Array.Empty<ulong>(), double.NaN));
 
+        var fixedWidth = GrainSizeHistogramCalculator.Calculate(
+            new ulong[] { 2, 4, 6, 0 },
+            GrainHistogramConfiguration.FixedWidth(2.0),
+            GrainHistogramConfiguration.FixedWidth(0.5));
+        Check("grain histograms: fixed-width exact interior edges and final maximum",
+            fixedWidth.Area.Bins.Count == 3 &&
+            fixedWidth.Area.Bins[0].GrainCount == 0 &&
+            fixedWidth.Area.Bins[1].GrainCount == 1 &&
+            fixedWidth.Area.Bins[2].GrainCount == 2 &&
+            fixedWidth.Area.Bins[2].LowerEdge == 4.0 &&
+            fixedWidth.Area.Bins[2].UpperEdge == 6.0);
+        Check("grain histograms: phantom grains excluded but reported",
+            fixedWidth.Area.PositiveSizeGrainCount == 3 &&
+            fixedWidth.Area.ZeroAreaPhantomCount == 1 &&
+            fixedWidth.Area.Bins.Sum(b => b.GrainCount) == 3);
+
+        var extended = GrainSizeHistogramCalculator.Calculate(
+            new ulong[] { 1, 5 },
+            GrainHistogramConfiguration.FixedWidth(2.0),
+            GrainHistogramConfiguration.FixedCount(2));
+        Check("grain histograms: fixed-width final bin extends beyond maximum",
+            extended.Area.Bins.Count == 3 &&
+            extended.Area.Bins[^1].LowerEdge == 4.0 &&
+            extended.Area.Bins[^1].UpperEdge == 6.0 &&
+            extended.Area.Bins[^1].GrainCount == 1);
+
+        var fixedCount = GrainSizeHistogramCalculator.Calculate(
+            new ulong[] { 2, 4, 6, 0 },
+            GrainHistogramConfiguration.FixedCount(3),
+            GrainHistogramConfiguration.FixedCount(3));
+        Check("grain histograms: fixed-count edge assignment and maximum inclusion",
+            fixedCount.Area.Bins.Count == 3 &&
+            fixedCount.Area.Bins.Select(b => b.GrainCount).SequenceEqual(new ulong[] { 0, 1, 2 }));
+
+        var constant = GrainSizeHistogramCalculator.Calculate(
+            new ulong[] { 7, 7, 7 },
+            GrainHistogramConfiguration.FixedCount(4),
+            GrainHistogramConfiguration.FixedCount(2));
+        Check("grain histograms: constant population included in final bin",
+            constant.Area.Bins.Count == 4 &&
+            constant.Area.Bins[^1].GrainCount == 3);
+
+        Check("grain histograms: normalized frequency sums to one",
+            NearlyEqual(fixedWidth.Area.Bins.Sum(b => b.NormalizedFrequency), 1.0));
+        Check("grain histograms: probability density integrates to one",
+            NearlyEqual(fixedWidth.Area.Bins.Sum(b =>
+                b.ProbabilityDensity * (b.UpperEdge - b.LowerEdge)), 1.0));
+        Check("grain histograms: area and radius use independent units",
+            fixedWidth.Area.Unit == "pixel²" &&
+            fixedWidth.EquivalentRadius.Unit == "pixels" &&
+            fixedWidth.Area.Bins.Count != fixedWidth.EquivalentRadius.Bins.Count);
+
+        var allPhantomHistograms = GrainSizeHistogramCalculator.Calculate(
+            new ulong[] { 0, 0 },
+            GrainHistogramConfiguration.FixedWidth(1.0),
+            GrainHistogramConfiguration.FixedCount(5));
+        Check("grain histograms: all-phantom population returns empty histograms",
+            allPhantomHistograms.Area.Bins.Count == 0 &&
+            allPhantomHistograms.EquivalentRadius.Bins.Count == 0 &&
+            allPhantomHistograms.Area.PositiveSizeGrainCount == 0 &&
+            allPhantomHistograms.Area.ZeroAreaPhantomCount == 2);
+
+        var noGrainsHistograms = GrainSizeHistogramCalculator.Calculate(
+            Array.Empty<ulong>(),
+            GrainHistogramConfiguration.FixedWidth(1.0),
+            GrainHistogramConfiguration.FixedCount(5));
+        Check("grain histograms: empty population returns empty histograms",
+            noGrainsHistograms.Area.Bins.Count == 0 &&
+            noGrainsHistograms.Area.ZeroAreaPhantomCount == 0);
+
+        CheckThrows<ArgumentOutOfRangeException>("grain histograms: zero fixed width rejected",
+            () => GrainSizeHistogramCalculator.Calculate(new ulong[] { 1 },
+                GrainHistogramConfiguration.FixedWidth(0.0), GrainHistogramConfiguration.FixedCount(2)));
+        CheckThrows<ArgumentOutOfRangeException>("grain histograms: non-finite fixed width rejected",
+            () => GrainSizeHistogramCalculator.Calculate(new ulong[] { 1 },
+                GrainHistogramConfiguration.FixedWidth(double.NaN), GrainHistogramConfiguration.FixedCount(2)));
+        CheckThrows<ArgumentOutOfRangeException>("grain histograms: zero fixed count rejected",
+            () => GrainSizeHistogramCalculator.Calculate(new ulong[] { 1 },
+                GrainHistogramConfiguration.FixedCount(0), GrainHistogramConfiguration.FixedCount(2)));
+        CheckThrows<ArgumentOutOfRangeException>("grain histograms: excessive fixed count rejected",
+            () => GrainSizeHistogramCalculator.Calculate(new ulong[] { 1 },
+                GrainHistogramConfiguration.FixedCount(GrainSizeHistogramCalculator.MaximumBinCount + 1),
+                GrainHistogramConfiguration.FixedCount(2)));
+        CheckThrows<ArgumentOutOfRangeException>("grain histograms: pathological fixed width rejected",
+            () => GrainSizeHistogramCalculator.Calculate(new ulong[] { 1, 2 },
+                GrainHistogramConfiguration.FixedWidth(1e-12), GrainHistogramConfiguration.FixedCount(2)));
+
         return failures;
 
         void Check(string name, bool passed)
