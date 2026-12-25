@@ -199,6 +199,77 @@ void check_zero_rate_and_post_completion_clock()
     ms_destroy(sim);
 }
 
+
+void check_available_area_nucleation_intensity()
+{
+    // Validate Poisson thinning statistically across independent seeds.
+    // A single deterministic grain grows into the domain. The expected
+    // accepted event count is J * integral(A_available(t), dt), computed
+    // directly from pixel-centre arrival times for that grain.
+    constexpr int width = 40;
+    constexpr int height = 40;
+    constexpr int runs = 512;
+    constexpr double rate = 0.001;
+    constexpr double duration = 2.0;
+    constexpr double seedX = 20.0;
+    constexpr double seedY = 20.0;
+    constexpr double seedVelocity = 10.0;
+
+    double availableAreaTime = 0.0;
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            const double dx = static_cast<double>(x) + 0.5 - seedX;
+            const double dy = static_cast<double>(y) + 0.5 - seedY;
+            const double arrival = std::sqrt(dx * dx + dy * dy) / seedVelocity;
+            availableAreaTime += std::clamp(arrival, 0.0, duration);
+        }
+    }
+
+    const double expectedPerRun = rate * availableAreaTime;
+    const double expectedTotal = expectedPerRun * runs;
+    std::uint64_t acceptedTotal = 0;
+
+    for (int seed = 0; seed < runs; ++seed)
+    {
+        MS_Simulation sim = ms_create(width, height,
+            static_cast<std::uint32_t>(0x51A7 + seed));
+        check(sim != nullptr, "available-area intensity: simulation allocation");
+        if (!sim)
+            continue;
+
+        ms_set_parameters(sim, 0.0, seedVelocity, seedVelocity);
+        check(ms_test_add_grain(sim, seedX, seedY, 0.0, seedVelocity) == 0,
+              "available-area intensity: deterministic seed insertion");
+
+        ms_set_parameters(sim, rate, seedVelocity, seedVelocity);
+        advance_partition(sim, 0.25, 8);
+        const int nuclei = ms_get_nucleus_count(sim);
+        check(nuclei >= 1,
+              "available-area intensity: original grain must remain present");
+        if (nuclei > 1)
+            acceptedTotal += static_cast<std::uint64_t>(nuclei - 1);
+
+        ms_destroy(sim);
+    }
+
+    const double tolerance = 6.0 * std::sqrt(expectedTotal) + 2.0;
+    check(std::abs(static_cast<double>(acceptedTotal) - expectedTotal) <= tolerance,
+          "available-area intensity: multi-seed accepted count must match "
+          "J times integrated available area");
+
+    // The growing seed must make the expected count strictly smaller than
+    // the unthinned full-domain candidate count.
+    const double unthinnedTotal = rate * width * height * duration * runs;
+    check(expectedTotal < unthinnedTotal * 0.8,
+          "available-area intensity: test must exercise meaningful thinning");
+
+    std::cerr << "[INFO] available-area intensity: observed " << acceptedTotal
+              << ", expected " << expectedTotal
+              << " across " << runs << " seeds" << std::endl;
+}
+
 void check_row_scan_bounds_match_reference()
 {
     std::vector<reference::GrainEvent> events;
@@ -420,6 +491,9 @@ int main()
 
     std::cerr << "[RUN] zero rate and post-completion clock" << std::endl;
     check_zero_rate_and_post_completion_clock();
+
+    std::cerr << "[RUN] available-area nucleation intensity" << std::endl;
+    check_available_area_nucleation_intensity();
 
     std::cerr << "[RUN] no events" << std::endl;
     compare_case("no events", 5, 4, {}, 1.0);
