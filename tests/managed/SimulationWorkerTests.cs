@@ -25,16 +25,22 @@ internal static class SimulationWorkerTests
             SimulationWorkerSnapshot rendered = worker.CaptureSnapshotAsync(includeGrainAreas: true).GetAwaiter().GetResult();
             Check("render snapshot has expected RGBA dimensions",
                 rendered.RgbaFrame.Length == 64 * 64 * 4, ref failures);
-            Check("snapshot carries session generation and frame layout",
+            Check("snapshot carries session generation, frame layout and run identity",
                 rendered.Generation == 1 && rendered.Width == 64 && rendered.Height == 64 &&
-                rendered.Stride == 64 * 4, ref failures);
+                rendered.Stride == 64 * 4 && rendered.Configuration.Seed == 17 &&
+                rendered.Configuration.Width == 64 && rendered.Configuration.Height == 64 &&
+                rendered.Configuration.NucleationRate == 0.001, ref failures);
             Check("render snapshot is captured on owner thread",
                 factory.Session.RenderThreadId == factory.SessionThreadId, ref failures);
             Check("grain statistics snapshot is captured on owner thread",
                 factory.Session.GrainAreasThreadId == factory.SessionThreadId &&
                 rendered.GrainAreas is { Length: 0 }, ref failures);
 
-            worker.ResetAsync(18).GetAwaiter().GetResult();
+            worker.ResetAsync(18, new RunConfiguration(1, 18, 64, 64, 0.002, 2, 3, DateTimeOffset.UtcNow)).GetAwaiter().GetResult();
+            SimulationWorkerSnapshot resetSnapshot = worker.CaptureSnapshotAsync().GetAwaiter().GetResult();
+            Check("reset atomically replaces run identity with reset state",
+                resetSnapshot.Configuration.Seed == 18 && resetSnapshot.Configuration.NucleationRate == 0.002 &&
+                resetSnapshot.Configuration.MinimumVelocity == 2 && resetSnapshot.TimeSteps.Count == 0, ref failures);
             Check("reset is serialized on owner thread",
                 factory.Session.LastResetThreadId == factory.SessionThreadId, ref failures);
         }
