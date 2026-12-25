@@ -74,9 +74,10 @@ struct Sample
     double ownership_updates = 0.0;
     double render_edge_pixels_per_frame = 0.0;
     double coverage = 0.0;
+    double nucleus_count = 0.0;
 };
 
-Sample run_once(int size, int grains)
+Sample run_once(int size, int grains, bool stochastic)
 {
     MS_Simulation sim = ms_create(size, size, 12345);
     if (!sim)
@@ -84,8 +85,14 @@ Sample run_once(int size, int grains)
 
     try
     {
-        ms_set_parameters(sim, 0.0, 1.0, 1.0);
-        inject_grains(sim, size, grains);
+        const double final_time = 1.0;
+        const double rate = stochastic
+            ? static_cast<double>(grains) /
+                  (static_cast<double>(size) * size * final_time)
+            : 0.0;
+        ms_set_parameters(sim, rate, 35.0, 65.0);
+        if (!stochastic)
+            inject_grains(sim, size, grains);
         ms_profile_reset(sim);
 
         Sample sample;
@@ -120,6 +127,7 @@ Sample run_once(int size, int grains)
         sample.render_edge_pixels_per_frame =
             static_cast<double>(renderMetrics.render_edge_pixels) / kRenderIterations;
         sample.coverage = ms_get_coverage(sim);
+        sample.nucleus_count = static_cast<double>(ms_get_nucleus_count(sim));
         ms_destroy(sim);
         return sample;
     }
@@ -140,17 +148,18 @@ Summary summarize_samples(const std::vector<Sample>& samples, Getter getter)
     return summarize(std::move(values));
 }
 
-void run_case(int size, int grains)
+void run_case(int size, int grains, bool stochastic)
 {
     for (int i = 0; i < kWarmupRuns; ++i)
-        (void)run_once(size, grains);
+        (void)run_once(size, grains, stochastic);
 
     std::vector<Sample> samples;
     samples.reserve(kMeasuredRuns);
     for (int i = 0; i < kMeasuredRuns; ++i)
-        samples.push_back(run_once(size, grains));
+        samples.push_back(run_once(size, grains, stochastic));
 
-    std::cout << size << "x" << size << "," << grains << ","
+    std::cout << (stochastic ? "stochastic" : "injected") << ","
+              << size << "x" << size << "," << grains << ","
               << std::fixed << std::setprecision(3);
 #define PRINT_METRIC(name) print(summarize_samples(samples, [](const Sample& s) { return s.name; }))
     PRINT_METRIC(nucleation_ms); std::cout << ",";
@@ -162,7 +171,8 @@ void run_case(int size, int grains)
     PRINT_METRIC(annulus_pixels); std::cout << ",";
     PRINT_METRIC(ownership_updates); std::cout << ",";
     PRINT_METRIC(render_edge_pixels_per_frame); std::cout << ",";
-    PRINT_METRIC(coverage);
+    PRINT_METRIC(coverage); std::cout << ",";
+    PRINT_METRIC(nucleus_count);
 #undef PRINT_METRIC
     std::cout << "\n";
 }
@@ -186,7 +196,7 @@ int main()
         std::cout << "metadata,render_iterations_per_sample,"
                   << kRenderIterations << "\n";
         std::cout
-            << "size,grains,"
+            << "workload,size,grains_or_target_nuclei,"
             << "nucleation_median_ms,nucleation_min_ms,nucleation_max_ms,"
             << "growth_median_ms,growth_min_ms,growth_max_ms,"
             << "external_step_median_ms,external_step_min_ms,external_step_max_ms,"
@@ -196,11 +206,16 @@ int main()
             << "annulus_pixels_median,annulus_pixels_min,annulus_pixels_max,"
             << "ownership_updates_median,ownership_updates_min,ownership_updates_max,"
             << "render_edge_pixels_per_frame_median,render_edge_pixels_per_frame_min,render_edge_pixels_per_frame_max,"
-            << "coverage_median,coverage_min,coverage_max\n";
+            << "coverage_median,coverage_min,coverage_max,"
+            << "nucleus_count_median,nucleus_count_min,nucleus_count_max\n";
 
         for (const int size : {256, 512, 1024})
             for (const int grains : {16, 64, 256})
-                run_case(size, grains);
+                run_case(size, grains, false);
+
+        for (const int size : {256, 512, 1024})
+            for (const int expected_nuclei : {4, 16, 64})
+                run_case(size, expected_nuclei, true);
 
         std::cout << "Profiling complete. Instrumented stage times include timer overhead; "
                      "external timings are the uninstrumented wall-clock reference.\n";
