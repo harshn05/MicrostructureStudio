@@ -48,7 +48,7 @@ if (failures != 0)
     return 1;
 }
 
-Console.WriteLine("All managed validation and replay tests passed.");
+Console.WriteLine("All managed validation, replay and worker tests passed.");
 return 0;
 
 string WithoutProperty(string json, string propertyName)
