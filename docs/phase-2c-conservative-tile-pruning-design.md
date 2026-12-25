@@ -151,11 +151,11 @@ Implement a small independent tile-summary test model. Exercise initialization, 
 
 ### Stage C — Instrumented prototype
 
-An isolated test-only prototype now exists in `tests/spatial/TilePruningPrototype.h`, with its executable in `TilePruningPrototypeTests.cpp`. It links the exhaustive reference solver and test support only; it is not linked into `MicrostructureCore` or the managed application. For each grain it visits tiles, first excludes tiles not yet reached by the observation time, then applies the conservative fully-transformed-tile dominance test, and otherwise evaluates every pixel in the tile using the production arrival expression.
+An isolated test-only prototype exists in `tests/spatial/TilePruningPrototype.h`. Its executable now compiles the production `MicrostructureCore.cpp` into a standalone test binary with the existing deterministic grain-injection seam; it does not link or modify the shipped shared library or managed application. The benchmark compares the existing production row/chord solver against the tile prototype for identical injected event streams, 256²/512²/1024² domains, 16/64/256 grains, and tile sizes 8, 16 and 32.
 
-The prototype compares exact owner IDs and exact finite arrival doubles against the exhaustive reference across adversarial, partial-coverage, tie, future-grain and deterministic randomized cases. Its exploratory benchmark covers the 18 resolution/grain-count combinations and tile sizes 8, 16 and 32. The current benchmark is a single diagnostic sample, not acceptance-grade performance evidence. It compares against the exhaustive reference solver, not the optimized production row/chord scan, so its timing is not evidence that production will improve.
+Before timing, the harness verifies production owner IDs and arrival doubles against the exhaustive reference, then verifies the prototype against production. Each timed production observation advances through four 0.25-second steps to final time 1.0. The prototype is also evaluated at each of those four observation times. For now, its summary model is rebuilt on each prototype step; this deliberately avoids claiming the benefit of a persistent incremental summary that has not yet been implemented. The benchmark uses two warmups and seven measured runs, alternates execution order, and reports median/min/max/MAD. It is still a test-only diagnostic harness; local execution and machine-specific results are pending.
 
-Only after the exact-equivalence tests pass should the prototype be used for deeper profiling. It must preserve the existing production baseline path and compare full owner/arrival arrays after every tested workload. Evaluate tile sizes 8×8, 16×16 and 32×32.
+The benchmark must not be interpreted as production speedup evidence until the user runs it locally and reviews spread and exact-equivalence results. If a persistent-summary incremental prototype is later added, it must receive its own correctness and timing comparison.
 
 Record:
 - tiles considered and safely skipped;
@@ -193,8 +193,8 @@ Otherwise retain the existing solver and document the negative result. Do not ad
 - [x] A test-only tile summary model covers initialization, partial-to-full transition, lazy maximum recomputation, maximum replacement, reset and clipped edge tiles.
 - [x] Partial tiles and strict tie semantics are covered by focused tests.
 - [ ] The mathematical design is reviewed and accepted.
-- [ ] Prototype output is exactly equivalent to the reference solver (initial test-only equivalence matrix is implemented; local execution is pending).
-- [ ] Tile sizes 8, 16 and 32 are compared using reproducible measurements.
+- [ ] User runs the expanded production/reference/prototype equivalence matrix locally.
+- [ ] User runs repeated production-baseline comparisons for tile sizes 8, 16 and 32 and reviews timing spread.
 - [ ] A production decision is made from wall-clock evidence, not candidate counts alone.
 
-The current test target is deliberately isolated from the production library and growth loop. It validates the discrete lower-bound helper and summary bookkeeping model only; it does not yet prove end-to-end solver equivalence or performance.
+The test target compiles the production implementation only into a standalone test executable, using test-only hooks; the shipped library and production growth loop remain unchanged. It now validates end-to-end owner/arrival equivalence and provides a repeated comparison harness against the existing production row/chord solver. Local execution and performance acceptance remain pending.
