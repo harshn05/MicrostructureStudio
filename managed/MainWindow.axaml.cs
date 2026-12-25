@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private double _currentRate;
     private double _currentMinimumVelocity;
     private double _currentMaximumVelocity;
-    private RunConfiguration? _runConfiguration;
 
     // Capacity-one latest-frame hand-off plus one scheduled dispatcher callback.
     private readonly LatestSimulationSnapshotMailbox _snapshotMailbox = new();
@@ -78,7 +77,6 @@ public partial class MainWindow : Window
         if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
             throw new InvalidOperationException("Could not create the native simulation.");
 
-        BeginRunRecord();
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
     }
 
@@ -232,7 +230,7 @@ public partial class MainWindow : Window
 
         if (snapshot.Error is not null)
         {
-            StatusText.Text = $"Simulation worker failed: {snapshot.Error.Message}";
+            StatusText.Text = $"SIMULATION FAULTED | {snapshot.Error.Message} | Press Reset to create a fresh session.";
             StartButton.Content = "▶ Start";
             return;
         }
@@ -321,7 +319,6 @@ public partial class MainWindow : Window
             }
 
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-            BeginRunRecord();
             if (resumeAfterResize)
             {
                 await _worker!.StartAsync();
@@ -360,7 +357,6 @@ public partial class MainWindow : Window
 
         try
         {
-            await _worker.SetParametersAsync(rate, minV, maxV);
             _currentSeed = seed;
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
             _currentRate = rate;
@@ -368,9 +364,8 @@ public partial class MainWindow : Window
             _currentMaximumVelocity = maxV;
 
             // Parameter changes retain the historical behaviour: begin a fresh seeded run.
-            await _worker.ResetAsync(_currentSeed);
-            BeginRunRecord();
-            StatusText.Text =
+            await _worker.ConfigureAndResetAsync(_currentSeed, rate, minV, maxV, CreateRunConfiguration());
+                StatusText.Text =
                 $"New run configured | Seed: {_currentSeed} | Rate: {rate:G4} | Velocity: {minV:G4}–{maxV:G4} px/s";
         }
         catch (Exception ex)
@@ -420,8 +415,15 @@ public partial class MainWindow : Window
         {
             _currentSeed = seed;
             SeedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
-            await _worker.ResetAsync(_currentSeed);
-            BeginRunRecord();
+            if (_worker.State is SimulationWorkerState.Faulted or SimulationWorkerState.Stopped)
+            {
+                await StopCurrentWorkerAsync();
+                if (!CreateSimulation(_simulationWidth, _simulationHeight, _currentSeed))
+                    throw new InvalidOperationException("Could not create a replacement simulation session.");
+                StatusText.Text = $"Recovered with a fresh paused session | Seed: {_currentSeed}";
+                return;
+            }
+            await _worker.ResetAsync(_currentSeed, CreateRunConfiguration());
             StatusText.Text = $"Reset | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
         }
         catch (Exception ex)
@@ -443,18 +445,9 @@ public partial class MainWindow : Window
             rate >= 0 && minV > 0 && maxV >= minV;
     }
 
-    private void BeginRunRecord()
-    {
-        _runConfiguration = new RunConfiguration(
-            SchemaVersion: 1,
-            Seed: _currentSeed,
-            Width: _simulationWidth,
-            Height: _simulationHeight,
-            NucleationRate: _currentRate,
-            MinimumVelocity: _currentMinimumVelocity,
-            MaximumVelocity: _currentMaximumVelocity,
-            CreatedUtc: DateTimeOffset.UtcNow);
-    }
+    private RunConfiguration CreateRunConfiguration() => new(
+        1, _currentSeed, _simulationWidth, _simulationHeight,
+        _currentRate, _currentMinimumVelocity, _currentMaximumVelocity, DateTimeOffset.UtcNow);
 
     private async Task CreateNewSeedAsync()
     {
@@ -479,17 +472,14 @@ public partial class MainWindow : Window
 
     private async Task<AnalysisExportSnapshot> CaptureAnalysisSnapshotAsync()
     {
-        if (_worker is null || _runConfiguration is null)
+        if (_worker is null)
             throw new InvalidOperationException("No active simulation run is available for export.");
-
-        RunConfiguration configuration = _runConfiguration;
-        int width = _simulationWidth;
-        int height = _simulationHeight;
 
         if (!TryReadHistogramBins(out int areaBins, out int radiusBins, out string error))
             throw new InvalidOperationException(error);
 
         SimulationWorkerSnapshot snapshot = await _worker.CaptureSnapshotAsync(includeGrainAreas: true);
+        RunConfiguration configuration = snapshot.Configuration;
         ulong[] areas = snapshot.GrainAreas ?? [];
         if (areas.Length != snapshot.Metrics.NucleusCount)
             throw new InvalidOperationException("Native grain count changed during export snapshot capture.");
@@ -497,8 +487,8 @@ public partial class MainWindow : Window
         return ScientificDataExporter.CreateSnapshot(
             configuration,
             new RunMetrics(snapshot.Metrics.SimulationTime, snapshot.Metrics.NucleusCount, snapshot.Metrics.Coverage),
-            width,
-            height,
+            snapshot.Width,
+            snapshot.Height,
             areas,
             snapshot.TimeSteps.Count,
             GrainHistogramConfiguration.FixedCount(areaBins),
@@ -623,13 +613,12 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (_worker is null || _runConfiguration is null)
+            if (_worker is null)
                 throw new InvalidOperationException("No active simulation run is available for export.");
 
-            RunConfiguration configuration = _runConfiguration;
             SimulationWorkerSnapshot snapshot = await _worker.CaptureSnapshotAsync();
             var record = new SimulationRunRecord(
-                Configuration: configuration,
+                Configuration: snapshot.Configuration,
                 TimeSteps: snapshot.TimeSteps.ToArray(),
                 Metrics: new RunMetrics(
                     snapshot.Metrics.SimulationTime,
@@ -644,7 +633,7 @@ public partial class MainWindow : Window
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export simulation run",
-                SuggestedFileName = $"MicrostructureStudio-seed-{_currentSeed}.json",
+                SuggestedFileName = $"MicrostructureStudio-seed-{snapshot.Configuration.Seed}.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
             });
@@ -653,7 +642,7 @@ public partial class MainWindow : Window
 
             await using var output = await file.OpenWriteAsync();
             await JsonSerializer.SerializeAsync(output, record, new JsonSerializerOptions { WriteIndented = true });
-            StatusText.Text = $"Run record exported | Seed: {_currentSeed} | Steps: {snapshot.TimeSteps.Count}";
+            StatusText.Text = $"Run record exported | Seed: {snapshot.Configuration.Seed} | Steps: {snapshot.TimeSteps.Count}";
         }
         catch (Exception ex)
         {

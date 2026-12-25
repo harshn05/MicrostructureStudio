@@ -42,8 +42,10 @@ internal static class SimulationSnapshotMailboxTests
     }
 
     private static SimulationWorkerSnapshot Snapshot(long generation, long sequence) =>
-        new(generation, 4, 3, 16, sequence, SimulationWorkerState.Paused,
-            new SimulationMetrics(0, 0, 0), Array.Empty<double>(), new byte[48]);
+        new(generation, 4, 3, 16, sequence,
+            new RunConfiguration(1, 1, 4, 3, 1, 1, 1, DateTimeOffset.UtcNow),
+            SimulationWorkerState.Paused, new SimulationMetrics(0, 0, 0),
+            Array.Empty<double>(), new byte[48]);
 
     private static void Check(string name, bool passed, ref int failures)
     {

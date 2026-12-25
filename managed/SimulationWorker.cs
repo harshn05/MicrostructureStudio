@@ -12,6 +12,7 @@ internal sealed record SimulationWorkerSnapshot(
     int Height,
     int Stride,
     long Sequence,
+    RunConfiguration Configuration,
     SimulationWorkerState State,
     SimulationMetrics Metrics,
     IReadOnlyList<double> TimeSteps,
@@ -62,6 +63,7 @@ internal sealed class SimulationWorker : IDisposable
     private readonly int _width;
     private readonly int _height;
     private readonly long _generation;
+    private RunConfiguration _configuration;
     private readonly List<double> _timeSteps = [];
     private ILiveSimulationSession? _session;
     private volatile SimulationWorkerState _state = SimulationWorkerState.Paused;
@@ -87,6 +89,7 @@ internal sealed class SimulationWorker : IDisposable
         _width = width;
         _height = height;
         _generation = generation;
+        _configuration = new RunConfiguration(1, seed, width, height, nucleationRate, minimumVelocity, maximumVelocity, DateTimeOffset.UtcNow);
         _thread = new Thread(() => Run(seed, nucleationRate, minimumVelocity, maximumVelocity))
         {
             IsBackground = true,
@@ -114,9 +117,24 @@ internal sealed class SimulationWorker : IDisposable
         worker.PublishSnapshot();
     });
 
-    internal Task ResetAsync(uint seed) => Enqueue(worker =>
+    internal Task ResetAsync(uint seed) => ResetAsync(seed, _configuration with { Seed = seed, CreatedUtc = DateTimeOffset.UtcNow });
+
+    internal Task ResetAsync(uint seed, RunConfiguration configuration) => Enqueue(worker =>
     {
+        ArgumentNullException.ThrowIfNull(configuration);
         worker._session!.Reset(seed);
+        worker._configuration = configuration;
+        worker._timeSteps.Clear();
+        worker._state = SimulationWorkerState.Paused;
+        worker.PublishSnapshot();
+    });
+
+    internal Task ConfigureAndResetAsync(uint seed, double rate, double minimumVelocity, double maximumVelocity, RunConfiguration configuration) => Enqueue(worker =>
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        worker._session!.SetParameters(rate, minimumVelocity, maximumVelocity);
+        worker._session.Reset(seed);
+        worker._configuration = configuration;
         worker._timeSteps.Clear();
         worker._state = SimulationWorkerState.Paused;
         worker.PublishSnapshot();
@@ -226,26 +244,35 @@ internal sealed class SimulationWorker : IDisposable
     private void PublishSnapshot(SimulationMetrics? metrics = null, Exception? error = null)
     {
         SimulationWorkerSnapshot snapshot;
+        Exception? snapshotFailure = null;
         try
         {
             snapshot = CreateSnapshot(false, metrics, error);
         }
         catch (Exception ex)
         {
+            snapshotFailure = ex;
             snapshot = new SimulationWorkerSnapshot(
                 _generation, _width, _height, checked(_width * 4),
-                Interlocked.Increment(ref _sequence), _state,
+                Interlocked.Increment(ref _sequence), _configuration, _state,
                 metrics ?? default, Array.AsReadOnly(_timeSteps.ToArray()),
                 [], null, error ?? ex);
         }
 
         Action<SimulationWorkerSnapshot>? handlers = SnapshotPublished;
-        if (handlers is null) return;
-        foreach (Action<SimulationWorkerSnapshot> handler in handlers.GetInvocationList())
+        if (handlers is not null)
         {
-            try { handler(snapshot); }
-            catch { /* A UI subscriber must not fault the native simulation owner. */ }
+            foreach (Action<SimulationWorkerSnapshot> handler in handlers.GetInvocationList())
+            {
+                try { handler(snapshot); }
+                catch { /* A UI subscriber must not fault the native simulation owner. */ }
+            }
         }
+
+        // A failed frame/statistics capture is a worker failure, not a recoverable
+        // empty frame. Publish the diagnostic snapshot, then let Run() fault and stop.
+        if (snapshotFailure is not null && error is null)
+            throw snapshotFailure;
     }
 
     private SimulationWorkerSnapshot CreateSnapshot(
@@ -262,6 +289,7 @@ internal sealed class SimulationWorker : IDisposable
             _height,
             checked(_width * 4),
             Interlocked.Increment(ref _sequence),
+            _configuration,
             _state,
             metrics.Value,
             Array.AsReadOnly(_timeSteps.ToArray()),

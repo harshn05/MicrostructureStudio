@@ -25,16 +25,23 @@ internal static class SimulationWorkerTests
             SimulationWorkerSnapshot rendered = worker.CaptureSnapshotAsync(includeGrainAreas: true).GetAwaiter().GetResult();
             Check("render snapshot has expected RGBA dimensions",
                 rendered.RgbaFrame.Length == 64 * 64 * 4, ref failures);
-            Check("snapshot carries session generation and frame layout",
+            Check("snapshot carries session generation, frame layout and run identity",
                 rendered.Generation == 1 && rendered.Width == 64 && rendered.Height == 64 &&
-                rendered.Stride == 64 * 4, ref failures);
+                rendered.Stride == 64 * 4 && rendered.Configuration.Seed == 17 &&
+                rendered.Configuration.Width == 64 && rendered.Configuration.Height == 64 &&
+                rendered.Configuration.NucleationRate == 0.001, ref failures);
             Check("render snapshot is captured on owner thread",
                 factory.Session.RenderThreadId == factory.SessionThreadId, ref failures);
             Check("grain statistics snapshot is captured on owner thread",
                 factory.Session.GrainAreasThreadId == factory.SessionThreadId &&
                 rendered.GrainAreas is { Length: 0 }, ref failures);
 
-            worker.ResetAsync(18).GetAwaiter().GetResult();
+            worker.ConfigureAndResetAsync(18, 0.002, 2, 3,
+                new RunConfiguration(1, 18, 64, 64, 0.002, 2, 3, DateTimeOffset.UtcNow)).GetAwaiter().GetResult();
+            SimulationWorkerSnapshot resetSnapshot = worker.CaptureSnapshotAsync().GetAwaiter().GetResult();
+            Check("reset atomically replaces run identity with reset state",
+                resetSnapshot.Configuration.Seed == 18 && resetSnapshot.Configuration.NucleationRate == 0.002 &&
+                resetSnapshot.Configuration.MinimumVelocity == 2 && resetSnapshot.TimeSteps.Count == 0, ref failures);
             Check("reset is serialized on owner thread",
                 factory.Session.LastResetThreadId == factory.SessionThreadId, ref failures);
         }
@@ -52,6 +59,36 @@ internal static class SimulationWorkerTests
         Check("faulted session is disposed by owner",
             failingFactory.Session!.Disposed && failingFactory.Session.DisposeThreadId == failingFactory.SessionThreadId, ref failures);
 
+        var renderFailureFactory = new FakeFactory { ThrowOnRender = true };
+        using (var worker = new SimulationWorker(renderFailureFactory, 64, 64, 20, 0.001, 1, 2, 4))
+        {
+            Check("render failure faults and terminates worker",
+                SpinWait.SpinUntil(() => worker.State == SimulationWorkerState.Faulted &&
+                    worker.Completion.IsCompleted, TimeSpan.FromSeconds(2)), ref failures);
+        }
+        Check("render-faulted session is disposed by owner",
+            renderFailureFactory.Session is { Disposed: true } &&
+            renderFailureFactory.Session.DisposeThreadId == renderFailureFactory.SessionThreadId, ref failures);
+
+        var createFailureFactory = new FakeFactory { ThrowOnCreate = true };
+        bool createFailed = false;
+        try
+        {
+            _ = new SimulationWorker(createFailureFactory, 64, 64, 21, 0.001, 1, 2, 5);
+        }
+        catch (InvalidOperationException)
+        {
+            createFailed = true;
+        }
+        Check("worker initialization failure is reported to constructor", createFailed, ref failures);
+
+        var disposeFailureFactory = new FakeFactory { ThrowOnDispose = true };
+        var disposeFailureWorker = new SimulationWorker(disposeFailureFactory, 64, 64, 22, 0.001, 1, 2, 6);
+        disposeFailureWorker.StopAsync().GetAwaiter().GetResult();
+        Check("disposal failure leaves worker faulted and terminated",
+            disposeFailureWorker.State == SimulationWorkerState.Faulted &&
+            disposeFailureWorker.Completion.IsCompleted, ref failures);
+
         Check("resize resumes only a previously running simulation",
             SimulationResizePolicy.ShouldResume(SimulationWorkerState.Running) &&
             !SimulationResizePolicy.ShouldResume(SimulationWorkerState.Paused) &&
@@ -64,16 +101,25 @@ internal static class SimulationWorkerTests
         Check("blocking fake entered native step",
             blockingFactory.Session.StepEntered.Wait(TimeSpan.FromSeconds(2)), ref failures);
 
-        Task reset = blockingWorker.ResetAsync(24);
+        RunConfiguration exportConfiguration = new(1, 24, 64, 64, 0.004, 2, 5, DateTimeOffset.UtcNow);
+        Task reset = blockingWorker.ResetAsync(24, exportConfiguration);
         Task parameters = blockingWorker.SetParametersAsync(0.002, 2, 3);
-        Check("reset and parameter commands wait behind in-progress step",
-            !reset.IsCompleted && !parameters.IsCompleted, ref failures);
+        Task<SimulationWorkerSnapshot> exportCapture = blockingWorker.CaptureSnapshotAsync(includeGrainAreas: true);
+        Check("reset, parameters and export capture wait behind in-progress step",
+            !reset.IsCompleted && !parameters.IsCompleted && !exportCapture.IsCompleted, ref failures);
         blockingFactory.Session.AllowStep.Set();
-        Task.WhenAll(reset, parameters).GetAwaiter().GetResult();
+        Task.WhenAll(reset, parameters, exportCapture).GetAwaiter().GetResult();
+        SimulationWorkerSnapshot capturedAfterReset = exportCapture.GetAwaiter().GetResult();
         Check("reset and parameter barriers execute on owner thread in order",
             blockingFactory.Session.ResetThreadId == blockingFactory.Session.OwnerThreadId &&
             blockingFactory.Session.ParametersThreadId == blockingFactory.Session.OwnerThreadId &&
             blockingFactory.Session.ResetCount == 1 && blockingFactory.Session.ParameterCount == 2, ref failures);
+        Check("queued export captures one consistent post-reset worker snapshot",
+            capturedAfterReset.Configuration == exportConfiguration &&
+            capturedAfterReset.TimeSteps.Count == 0 &&
+            capturedAfterReset.Metrics.NucleusCount == 1 &&
+            capturedAfterReset.GrainAreas is { Length: 0 } &&
+            capturedAfterReset.RgbaFrame.Length == 64 * 64 * 4, ref failures);
 
         blockingFactory.Session.BlockNextStep = true;
         blockingWorker.StartAsync().GetAwaiter().GetResult();
@@ -120,17 +166,21 @@ internal static class SimulationWorkerTests
         internal int CreatedThreadId { get; private set; }
         internal int SessionThreadId => Session?.OwnerThreadId ?? -1;
         internal bool ThrowOnStep { get; init; }
+        internal bool ThrowOnRender { get; init; }
+        internal bool ThrowOnCreate { get; init; }
+        internal bool ThrowOnDispose { get; init; }
 
         public ILiveSimulationSession Create(int width, int height, uint seed)
         {
+            if (ThrowOnCreate) throw new InvalidOperationException("Injected initialization failure.");
             CreatedThreadId = Environment.CurrentManagedThreadId;
-            Session = new FakeSession(ThrowOnStep);
+            Session = new FakeSession(ThrowOnStep, ThrowOnRender, ThrowOnDispose);
             SessionCreated.Set();
             return Session;
         }
     }
 
-    private sealed class FakeSession(bool throwOnStep) : ILiveSimulationSession
+    private sealed class FakeSession(bool throwOnStep, bool throwOnRender, bool throwOnDispose) : ILiveSimulationSession
     {
         internal int OwnerThreadId { get; } = Environment.CurrentManagedThreadId;
         private int _stepCount;
@@ -164,6 +214,7 @@ internal static class SimulationWorkerTests
         public byte[] RenderRgba()
         {
             RenderThreadId = Environment.CurrentManagedThreadId;
+            if (throwOnRender) throw new InvalidOperationException("Injected render failure.");
             return new byte[64 * 64 * 4];
         }
         public ulong[] GetGrainAreas()
@@ -176,6 +227,7 @@ internal static class SimulationWorkerTests
             DisposeThreadId = Environment.CurrentManagedThreadId;
             DisposeCount++;
             Disposed = true;
+            if (throwOnDispose) throw new InvalidOperationException("Injected disposal failure.");
         }
     }
 
