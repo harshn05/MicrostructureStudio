@@ -281,6 +281,16 @@ struct Sim
             std::uint64_t localOwnershipUpdates = 0;
             const auto growthTraversalStart = std::chrono::steady_clock::now();
 #endif
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+            // Every y iteration owns a disjoint row in owner[] and arrival[].
+            // Keep grains serial; reduce shared scalar counters after this grain.
+            std::size_t localTransformedPixels = 0;
+#ifdef MICROSTRUCTURECORE_PROFILE
+#pragma omp parallel for schedule(static) reduction(+:localTransformedPixels, localRowsVisited, localRowsRejectedVertical, localRowsWithCandidateSpans, localRowScanPixels, localAnnulusPixels, localArrivalEvaluations, localOwnershipComparisons, localOwnershipUpdates)
+#else
+#pragma omp parallel for schedule(static) reduction(+:localTransformedPixels)
+#endif
+#endif
             for (int y = y0; y <= y1; ++y)
             {
 #ifdef MICROSTRUCTURECORE_PROFILE
@@ -344,13 +354,24 @@ struct Sim
                         ++localOwnershipUpdates;
 #endif
                         if (owner[pixel] == -1)
+                        {
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+                            ++localTransformedPixels;
+#else
                             ++transformedPixels;
+#endif
+                        }
 
                         arrival[pixel] = arrivalTime;
                         owner[pixel] = static_cast<int>(id);
                     }
                 }
             }
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+            // The per-row increments are private reduction values, avoiding
+            // races while preserving the existing monotonic transformed count.
+            transformedPixels += localTransformedPixels;
+#endif
 #ifdef MICROSTRUCTURECORE_PROFILE
             profile.rows_visited += localRowsVisited;
             profile.rows_rejected_vertical += localRowsRejectedVertical;
