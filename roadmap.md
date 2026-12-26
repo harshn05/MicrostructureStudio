@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 design was merged in PR #31; the standalone correctness foundation was merged in PR #32 and locally verified (1/1 focused CTest passed).
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 design was merged in PR #31; standalone kernels and deterministic update-fraction workloads were merged in PRs #32 and #33, each with user-confirmed 1/1 focused CTest pass. The interleaved measurement harness, raw CSV, validator and opt-in runner are in implementation PR #34; local Release capture is pending.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -311,7 +311,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-**Status:** Design merged in PR #31. Standalone arithmetic/ownership kernels, deterministic index-pattern helpers, and an opt-in CTest contract target were merged in [PR #32](https://github.com/harshn05/MicrostructureStudio/pull/32) and locally verified (1/1 focused CTest passed). Deterministic exact-fraction ownership workload generation is in implementation PR #33.
+**Status:** Design merged in PR #31. Standalone arithmetic/ownership kernels, deterministic index-pattern helpers, and an opt-in CTest contract target were merged in [PR #32](https://github.com/harshn05/MicrostructureStudio/pull/32) and locally verified (1/1 focused CTest passed). Deterministic exact-fraction ownership workload generation was merged in [PR #33](https://github.com/harshn05/MicrostructureStudio/pull/33) and locally verified (1/1 focused CTest passed). The interleaved measurement harness and raw CSV tooling are in implementation PR #34.
 
 **Goal:** Separate the relative costs of growth arithmetic, strict ownership updates and memory locality without profiling or modifying the production simulation core.
 
@@ -327,11 +327,11 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Implement standalone squared-distance, square-root, arrival, combined eligibility, compare-only and strict ownership-update kernels under `tests/kernels/`, independent of `native/MicrostructureCore.cpp`.
 - [x] Add deterministic contiguous, row-span and seeded-permutation index helpers, plus scalar-reference tests for arithmetic results, exact owner/arrival updates, strict ties, index validity and permutation reproducibility.
 - [x] Add deterministic ownership workload generation for exact 0%, 25%, 50% and 100% update fractions, with unique/in-domain targets, full-domain initial arrays, seeded winner selection and exact state/count tests.
-- [ ] Add interleaved, deterministically randomized measurement blocks with raw order metadata; no per-element timers or timed input preparation.
-- [ ] Export a versioned raw CSV with compiler, build, machine and workload metadata; add an independent validator for raw observations and summaries.
-- [x] Add an opt-in, `EXCLUDE_FROM_ALL` CMake contract-test target that compiles independently of the production core.
-- [ ] Add the isolated benchmark executable and CMD entry point invoking the PowerShell runner.
-- [ ] Run correctness tests and the Release benchmark; document relative kernel findings and limitations.
+- [x] Add 3 warm-up and 11 measured blocks per comparison group, with deterministic per-block variant shuffling, recorded order seeds/positions, batch-level `steady_clock` timing and one pass per sample.
+- [x] Export raw schema `2C2-kernel-v1` with compiler, build, host, source-revision, workload, update-count and timing metadata; the independent validator checks case/block/order coverage and derives median/min/max/MAD summaries without modifying raw observations.
+- [x] Add an opt-in, `EXCLUDE_FROM_ALL` benchmark executable that compiles independently of the production core, plus CMD and PowerShell runners that build only the benchmark/test targets, run CTest, capture Release observations and validate the CSV.
+- [x] Use 25% of domain pixels as unique candidates for each 256², 512² and 1024² case; contiguous, row-span and permuted row-span patterns share the same candidate count. Ownership rows report touched indices and the full separate owner/arrival array working set (12 bytes per pixel).
+- [ ] Run correctness tests and the Release benchmark locally; inspect raw observations, summaries and limitations before documenting performance findings.
 
 ### Constraints and acceptance criteria
 
