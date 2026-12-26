@@ -145,8 +145,6 @@ HostMetadata collect_metadata()
         environment_or("MICROSTRUCTURECORE_ARCHITECTURE", default_architecture);
     metadata.cpu_model = environment_or("MICROSTRUCTURECORE_CPU_MODEL", "unavailable");
     metadata.machine_name = environment_or("MICROSTRUCTURECORE_MACHINE_NAME", "unavailable");
-    if (metadata.hardware_threads == 0)
-        metadata.hardware_threads = 1;
     return metadata;
 }
 
@@ -469,10 +467,10 @@ void run_ownership_benchmarks(
         "compare_only",
         "compare_update"
     };
-    const std::vector<std::pair<std::string, int>> patterns = {
-        {"contiguous", 0},
-        {"row_span", 1},
-        {"permuted_row_span", 2}
+    const std::vector<std::string> patterns = {
+        "contiguous",
+        "row_span",
+        "permuted_row_span"
     };
     const std::vector<unsigned int> fractions = {0, 25, 50, 100};
 
@@ -488,7 +486,7 @@ void run_ownership_benchmarks(
         const auto row_span = make_row_span_indices(
             width, height, candidate_count, width / 4, width * 3 / 4);
         const auto permuted_row_span =
-            make_permuted_indices(row_span, InputSeed + 1);
+            make_permuted_indices(row_span, InputSeed);
 
         const std::vector<std::vector<std::size_t>> index_sets = {
             contiguous, row_span, permuted_row_span
@@ -551,7 +549,7 @@ void run_ownership_benchmarks(
                 run_group(
                     "ownership", variants, width, height, candidate_count,
                     pixel_count * (sizeof(int) + sizeof(double)), candidate_count,
-                    patterns[pattern_index].first, static_cast<int>(fraction),
+                    patterns[pattern_index], static_cast<int>(fraction),
                     group_index++, prepare, run, consume, samples);
             }
         }
