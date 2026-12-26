@@ -49,55 +49,67 @@ void compare_case_once(const std::string& name, int width, int height,
     }
     check(injected, name + ": deterministic event injection");
 
+    auto compare_current_state = [&](double currentTime, int stepIndex)
+    {
+        const std::string stepLabel = name + " [step=" +
+            std::to_string(stepIndex) + ", time=" + std::to_string(currentTime) + "]";
+        const auto expected = reference::solve(width, height, events, currentTime);
+        int actual_transformed = 0;
+
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const std::size_t index = static_cast<std::size_t>(y) * width + x;
+                const int actual_owner = ms_test_get_owner(sim, x, y);
+                const double actual_arrival = ms_test_get_arrival(sim, x, y);
+                const auto& reference_pixel = expected.pixels[index];
+
+                check(actual_owner == reference_pixel.owner,
+                      stepLabel + ": owner mismatch at (" + std::to_string(x) +
+                      "," + std::to_string(y) + ")");
+
+                if (reference_pixel.owner >= 0)
+                {
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+                    check(actual_arrival == reference_pixel.arrival,
+                          stepLabel + ": exact arrival mismatch at (" + std::to_string(x) +
+                          "," + std::to_string(y) + ")");
+#endif
+                    ++actual_transformed;
+                    check(std::isfinite(actual_arrival) &&
+                          std::abs(actual_arrival - reference_pixel.arrival) <= 1e-12,
+                          stepLabel + ": arrival mismatch at (" + std::to_string(x) +
+                          "," + std::to_string(y) + ")");
+                }
+                else
+                {
+                    check(std::isinf(actual_arrival),
+                          stepLabel + ": untransformed pixel must retain infinite arrival");
+                }
+            }
+        }
+
+        check(actual_transformed == expected.transformed_pixels,
+              stepLabel + ": transformed pixel count");
+        check(ms_test_get_transformed_pixels(sim) == expected.transformed_pixels,
+              stepLabel + ": historical transformed pixel count");
+        const double expectedCoverage = static_cast<double>(expected.transformed_pixels) /
+            static_cast<double>(width * height);
+        check(ms_get_coverage(sim) == expectedCoverage,
+              stepLabel + ": coverage");
+    };
+
     double remaining = observation_time;
+    int stepIndex = 0;
     while (remaining > 0.0)
     {
         const double interval = remaining > 0.25 ? 0.25 : remaining;
         ms_step(sim, interval);
+        ++stepIndex;
+        compare_current_state(ms_get_simulation_time(sim), stepIndex);
         remaining -= interval;
     }
-
-    const auto expected = reference::solve(width, height, events, observation_time);
-    int actual_transformed = 0;
-
-    for (int y = 0; y < height; ++y)
-    {
-        for (int x = 0; x < width; ++x)
-        {
-            const std::size_t index = static_cast<std::size_t>(y) * width + x;
-            const int actual_owner = ms_test_get_owner(sim, x, y);
-            const double actual_arrival = ms_test_get_arrival(sim, x, y);
-            const auto& reference_pixel = expected.pixels[index];
-
-            check(actual_owner == reference_pixel.owner,
-                  name + ": owner mismatch at (" + std::to_string(x) +
-                  "," + std::to_string(y) + ")");
-
-            if (reference_pixel.owner >= 0)
-            {
-#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
-                check(actual_arrival == reference_pixel.arrival,
-                      name + ": exact arrival mismatch at (" + std::to_string(x) +
-                      "," + std::to_string(y) + ")");
-#endif
-                ++actual_transformed;
-                check(std::isfinite(actual_arrival) &&
-                      std::abs(actual_arrival - reference_pixel.arrival) <= 1e-12,
-                      name + ": arrival mismatch at (" + std::to_string(x) +
-                      "," + std::to_string(y) + ")");
-            }
-            else
-            {
-                check(std::isinf(actual_arrival),
-                      name + ": untransformed pixel must retain infinite arrival");
-            }
-        }
-    }
-
-    check(actual_transformed == expected.transformed_pixels,
-          name + ": transformed pixel count");
-    check(ms_test_get_transformed_pixels(sim) == expected.transformed_pixels,
-          name + ": production historical coverage count");
 
     ms_destroy(sim);
 }
