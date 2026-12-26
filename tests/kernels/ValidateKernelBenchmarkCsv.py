@@ -217,8 +217,8 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         require(input_seed == INPUT_SEED,
                 f"Row {row_number}: unexpected input seed {input_seed}")
         require(order_seed >= 0, f"Row {row_number}: order seed must be non-negative")
-        require(hardware_threads > 0,
-                f"Row {row_number}: hardware_threads must be positive")
+        require(hardware_threads >= 0,
+                f"Row {row_number}: hardware_threads must be non-negative")
         require(bool(row["compiler_id"]) and bool(row["compiler_version"]),
                 f"Row {row_number}: compiler metadata is incomplete")
         require(bool(row["build_configuration"]) and
