@@ -74,6 +74,8 @@ struct RawSample
     std::size_t width = 0;
     std::size_t height = 0;
     std::size_t candidate_count = 0;
+    std::size_t owner_arrival_working_set_bytes = 0;
+    std::size_t touched_index_count = 0;
     std::string access_pattern;
     int update_fraction_percent = -1;
     std::size_t block_index = 0;
@@ -143,6 +145,8 @@ HostMetadata collect_metadata()
         environment_or("MICROSTRUCTURECORE_ARCHITECTURE", default_architecture);
     metadata.cpu_model = environment_or("MICROSTRUCTURECORE_CPU_MODEL", "unavailable");
     metadata.machine_name = environment_or("MICROSTRUCTURECORE_MACHINE_NAME", "unavailable");
+    if (metadata.hardware_threads == 0)
+        metadata.hardware_threads = 1;
     return metadata;
 }
 
@@ -168,7 +172,8 @@ std::string csv_escape(const std::string& value)
 void write_header(std::ostream& output)
 {
     output
-        << "schema_version,family,variant,width,height,candidate_count,access_pattern,"
+        << "schema_version,family,variant,width,height,candidate_count,"
+        << "owner_arrival_working_set_bytes,touched_index_count,access_pattern,"
         << "update_fraction_percent,block_index,order_position,inner_repetitions,"
         << "elapsed_ns,ns_per_candidate,candidates_per_second,checksum_value,"
         << "successful_update_count,input_seed,order_seed,compiler_id,compiler_version,"
@@ -187,6 +192,8 @@ void write_sample(
            << sample.width << ','
            << sample.height << ','
            << sample.candidate_count << ','
+           << sample.owner_arrival_working_set_bytes << ','
+           << sample.touched_index_count << ','
            << csv_escape(sample.access_pattern) << ',';
 
     if (sample.update_fraction_percent >= 0)
@@ -231,6 +238,8 @@ void run_group(
     std::size_t width,
     std::size_t height,
     std::size_t candidate_count,
+    std::size_t owner_arrival_working_set_bytes,
+    std::size_t touched_index_count,
     const std::string& access_pattern,
     int update_fraction_percent,
     std::size_t group_index,
@@ -283,6 +292,8 @@ void run_group(
             sample.width = width;
             sample.height = height;
             sample.candidate_count = candidate_count;
+            sample.owner_arrival_working_set_bytes = owner_arrival_working_set_bytes;
+            sample.touched_index_count = touched_index_count;
             sample.access_pattern = access_pattern;
             sample.update_fraction_percent = update_fraction_percent;
             sample.block_index = block;
@@ -445,7 +456,7 @@ void run_arithmetic_benchmarks(
 
         run_group(
             "arithmetic", variants, width, height, candidate_count,
-            "sequential", -1, group_index++,
+            0, 0, "sequential", -1, group_index++,
             prepare, run, consume, samples);
     }
 }
@@ -539,6 +550,7 @@ void run_ownership_benchmarks(
 
                 run_group(
                     "ownership", variants, width, height, candidate_count,
+                    pixel_count * (sizeof(int) + sizeof(double)), candidate_count,
                     patterns[pattern_index].first, static_cast<int>(fraction),
                     group_index++, prepare, run, consume, samples);
             }
