@@ -1,6 +1,6 @@
 # Phase 2D — Deterministic row-parallel growth experiment
 
-**Status:** Proposed design only; no implementation or production solver changes.  
+**Status:** Stage 1 correctness prototype is in [draft PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release validation is pending. The production solver remains unchanged.  
 **Scope:** Evaluate an opt-in row-parallel implementation of the existing grain-growth traversal while retaining serial grain order and exact per-pixel ownership semantics.
 
 ## 1. Evidence and motivation
@@ -139,3 +139,28 @@ Include small workloads to expose parallel overhead, not only the largest worklo
 7. Decide whether to reject the prototype, refine the scheduling strategy, or propose a separate production integration PR.
 
 **Decision rule:** Phase 2D is an experiment, not a commitment to parallelize the shipped solver. If exact equivalence is not maintained or representative workloads do not show repeatable benefit, retain the serial implementation.
+
+## 10. Stage 1 implementation and local verification
+
+The first opt-in implementation is isolated behind `MS_ENABLE_PHASE_2D_EXPERIMENT=ON` and the compile definition `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL`. It compiles a separate standalone test executable from the native implementation and deterministic-reference tests. The normal `MicrostructureCore` shared-library target does not link OpenMP or define the experimental macro.
+
+The prototype parallelizes only the y-row loop for the current grain with a static schedule. The outer grain loop remains serial. Newly transformed pixels and all profile counters updated from the row loop use OpenMP reductions. The experiment target also enables the existing profile test API so reduction counts can be compared directly with a one-thread run.
+
+The correctness suite checks owner IDs, exact arrival values, transformed-pixel count and coverage after every simulation step against the exhaustive reference solver. It repeats deterministic cases at 1, 2, 4, 8 and 16 threads, checks the actual OpenMP team size, compares fixed-seed stochastic output across thread counts, and compares row-loop profile counters against a one-thread capture. It does not impose elapsed-time thresholds.
+
+Run from repository-root CMD:
+
+```cmd
+tests\run-native-phase-2d-experiment.cmd
+```
+
+The runner configures the opt-in target, builds the normal serial library and both serial/experimental correctness executables, then runs:
+
+- `MicrostructureCore.DeterministicReference`
+- `MicrostructureCore.Phase2DParallelReference`
+
+This stage establishes correctness only. No performance result or production integration is claimed. The PR remains draft until the owner confirms the OpenMP Release build and both CTest cases pass locally.
+
+## 11. Performance-stage entry criteria
+
+Only after Stage 1 correctness is confirmed should a separate implementation stage add interleaved serial-versus-parallel Release measurements. That benchmark must use uninstrumented builds, identical seeded workloads, randomized block order, raw observations, and 1/2/4/8/16-thread variants. The profile-enabled executable must not be used for absolute speedup claims.
