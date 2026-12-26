@@ -647,6 +647,8 @@ void check_grain_area_statistics()
     ms_destroy(sim);
 }
 
+} // namespace
+
 int main()
 {
 #ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
