@@ -311,4 +311,29 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME MicrostructureCore.KernelBenchmarkContracts
              COMMAND MicrostructureCoreKernelBenchmarkTests)
+
+    # The Phase 2C.2 benchmark compiles only standalone test kernels. It does
+    # not link or compile the production MicrostructureCore library.
+    add_executable(MicrostructureCoreKernelBenchmarks EXCLUDE_FROM_ALL
+        ${CMAKE_SOURCE_DIR}/tests/kernels/KernelBenchmarkKernels.cpp
+        ${CMAKE_SOURCE_DIR}/tests/kernels/KernelBenchmarkMain.cpp
+    )
+    target_include_directories(MicrostructureCoreKernelBenchmarks
+        PRIVATE ${CMAKE_SOURCE_DIR}/tests/kernels
+    )
+    target_compile_definitions(MicrostructureCoreKernelBenchmarks
+        PRIVATE
+            MICROSTRUCTURECORE_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}"
+            MICROSTRUCTURECORE_COMPILER_VERSION="${CMAKE_CXX_COMPILER_VERSION}"
+            MICROSTRUCTURECORE_CXX_STANDARD="${CMAKE_CXX_STANDARD}"
+            MICROSTRUCTURECORE_BUILD_CONFIG="$<CONFIG>"
+            MICROSTRUCTURECORE_SOURCE_REVISION="${MICROSTRUCTURECORE_SOURCE_REVISION}"
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreKernelBenchmarks
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreKernelBenchmarks
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
 endif()
