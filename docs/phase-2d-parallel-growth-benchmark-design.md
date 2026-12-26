@@ -1,6 +1,6 @@
 # Phase 2D Stage 2 — Interleaved serial/OpenMP growth benchmark
 
-**Status:** Implementation candidate is in the draft Phase 2D Stage 2 PR. Owner-run Release build, contract test, capture, and raw-data validation are pending. No performance result is claimed.  
+**Status:** Implementation candidate is in [draft PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38). Owner-run Release build, contract test, capture, and raw-data validation are pending. No performance result is claimed.  
 **Base:** Phase 2D Stage 1 correctness prototype, merged in PR #37.  
 **Scope:** Measure complete four-step native simulation workloads using an uninstrumented serial engine and the isolated OpenMP row-parallel engine. Production remains serial.
 
