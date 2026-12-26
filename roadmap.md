@@ -350,7 +350,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 
 ## Phase 2D — Deterministic parallel execution
 
-**Status:** Design merged in PR #36. Stage 1 opt-in row-parallel correctness prototype is implemented in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37), and owner-run Windows Release validation passed on 2026-12-26. PR #37 is ready for review, not yet merged. Production remains serial.
+**Status:** Design merged in PR #36. Stage 1 correctness prototype was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37) on 2026-12-26 after owner-run Windows Release tests passed. Stage 2 uninstrumented serial/OpenMP benchmark implementation is in [draft PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38); owner-run Release build, state-equivalence contract test, capture and CSV validation are pending. Production remains serial.
 
 **Evidence-based focus:** Phase 2C.1 indicates that row/chord plus candidate traversal dominates the measured growth stage in representative 1024² workloads. The first experiment will evaluate parallelizing rows within one grain while retaining serial grain order. This avoids concurrent updates to the same pixel across different grains and preserves the per-pixel candidate order, provided shared counters are reduced correctly.
 
@@ -360,8 +360,10 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 - [x] Reduce transformed-pixel and diagnostic counters safely after each grain's row work.
 - [x] Verify exact owner/arrival state, tie handling, coverage, rendering and fixed-seed reproducibility against the serial reference.
 - [x] Evaluate OpenMP only for the experimental target; normal builds must not require it.
+- [ ] Build the separate uninstrumented serial and OpenMP benchmark libraries and run the state-equivalence contract test.
 - [ ] Compare serial and 1/2/4/8/16-thread Release timings with randomized interleaved measurement blocks.
-- [ ] Report speedup, efficiency, synchronization overhead and small-workload regressions.
+- [ ] Validate all raw observations and derive paired speedup, efficiency, spread and small-workload regression summaries.
+- [ ] Report scaling, synchronization overhead and the decision about whether any further production experiment is justified.
 
 ### Acceptance criteria
 
@@ -458,6 +460,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Review and merge Phase 2D Stage 1, then prepare the performance experiment.**
+**Run the Phase 2D Stage 2 benchmark contract and Release capture.**
 
-Owner-run Windows Release validation passed on 2026-12-26: the serial `MicrostructureCore.DeterministicReference` and parallel `MicrostructureCore.Phase2DParallelReference` CTest cases both passed (1/1 each), and all requested native targets built successfully. [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37) is ready for review but has not been merged. After it is merged, the next separate stage will add interleaved, uninstrumented Release measurements for the serial baseline and 1/2/4/8/16-thread variants. Production remains serial until the performance evidence is reviewed.
+Phase 2D Stage 1 was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release serial and parallel correctness tests both passed (1/1 each). Stage 2 is in [draft PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38). After syncing the branch, run `tests\\run-native-phase-2d-benchmarks.cmd` from repository-root CMD. The runner builds the isolated true-serial and OpenMP libraries, checks exact state equivalence, captures 1,188 interleaved Release observations, and independently validates the raw CSV before deriving summaries. Production remains serial until the performance evidence is reviewed.
