@@ -337,3 +337,55 @@ if(BUILD_TESTING)
             PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
+
+# Phase 2D: explicitly enabled experimental row-parallel growth correctness build.
+# The shipped MicrostructureCore target above never links OpenMP or defines the
+# experimental macro. This target compiles its own test-only engine executable.
+option(MS_ENABLE_PHASE_2D_EXPERIMENT
+       "Build the opt-in Phase 2D experimental row-parallel correctness target" OFF)
+if(MS_ENABLE_PHASE_2D_EXPERIMENT)
+    if(NOT BUILD_TESTING)
+        message(FATAL_ERROR
+            "MS_ENABLE_PHASE_2D_EXPERIMENT requires BUILD_TESTING=ON")
+    endif()
+
+    find_package(OpenMP COMPONENTS CXX)
+    if(NOT OpenMP_CXX_FOUND)
+        message(FATAL_ERROR
+            "Phase 2D experiment requested, but this C++ toolchain has no usable OpenMP support. "
+            "Normal MicrostructureCore builds remain available with MS_ENABLE_PHASE_2D_EXPERIMENT=OFF.")
+    endif()
+
+    add_executable(MicrostructureCoreParallelTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+    target_compile_definitions(MicrostructureCoreParallelTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_PROFILE
+            MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    )
+    target_include_directories(MicrostructureCoreParallelTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_SOURCE_DIR}/tests/reference
+    )
+    target_link_libraries(MicrostructureCoreParallelTests
+        PRIVATE OpenMP::OpenMP_CXX
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreParallelTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreParallelTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME MicrostructureCore.Phase2DParallelReference
+             COMMAND MicrostructureCoreParallelTests)
+    set_tests_properties(MicrostructureCore.Phase2DParallelReference
+        PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=1")
+endif()
