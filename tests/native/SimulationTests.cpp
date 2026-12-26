@@ -537,8 +537,8 @@ void check_growth_profile_counters()
         ms_step(serialCounterSim, 0.25);
         MS_ProfileMetrics serialMetrics{};
         ms_profile_get(serialCounterSim, &serialMetrics);
-#define CHECK_PROFILE_COUNT_EQUAL(field) \\
-        check(parallelMetrics.field == serialMetrics.field, \\
+#define CHECK_PROFILE_COUNT_EQUAL(field) \
+        check(parallelMetrics.field == serialMetrics.field, \
               "growth profile: parallel reduction mismatch for " #field)
         CHECK_PROFILE_COUNT_EQUAL(grains_visited);
         CHECK_PROFILE_COUNT_EQUAL(grains_skipped_before_birth);
