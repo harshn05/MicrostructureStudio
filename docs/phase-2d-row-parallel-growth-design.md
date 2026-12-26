@@ -1,6 +1,6 @@
 # Phase 2D — Deterministic row-parallel growth experiment
 
-**Status:** Stage 1 correctness prototype is implemented in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release validation passed on 2026-12-26, and the PR is ready for review. The production solver remains unchanged.  
+**Status:** Stage 1 correctness prototype was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37) on 2026-12-26 after owner-run Windows Release validation passed. Stage 2 serial/OpenMP performance benchmark protocol is documented in [the Stage 2 design](phase-2d-parallel-growth-benchmark-design.md); owner-run benchmark validation and capture are pending. The production solver remains unchanged.  
 **Scope:** Evaluate an opt-in row-parallel implementation of the existing grain-growth traversal while retaining serial grain order and exact per-pixel ownership semantics.
 
 ## 1. Evidence and motivation
@@ -163,4 +163,4 @@ Owner-run Windows Release validation passed on 2026-12-26 with MSVC 19.52.37029.
 
 ## 11. Performance-stage entry criteria
 
-Only after Stage 1 correctness is confirmed should a separate implementation stage add interleaved serial-versus-parallel Release measurements. That benchmark must use uninstrumented builds, identical seeded workloads, randomized block order, raw observations, and 1/2/4/8/16-thread variants. The profile-enabled executable must not be used for absolute speedup claims.
+Stage 1 correctness was confirmed by owner-run Windows Release validation and merged in PR #37. Stage 2 is specified separately in [the Phase 2D Stage 2 benchmark design](phase-2d-parallel-growth-benchmark-design.md). It compares a true serial library against the uninstrumented OpenMP candidate using the same seeded workloads, randomized interleaved blocks, full-state post-sample verification, raw observations, and 1/2/4/8/16-thread variants. No performance result or production integration is implied by the benchmark implementation itself.

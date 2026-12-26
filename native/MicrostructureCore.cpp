@@ -717,8 +717,8 @@ uint64_t MS_CALL ms_get_grain_area_pixels(MS_Simulation p,
 
 
 #ifdef MICROSTRUCTURECORE_TESTING
-// Test-only deterministic seam. These symbols are compiled only into the
-// standalone native test executable, never into the shipped shared library.
+// Test-only deterministic seams and state snapshots. These symbols are compiled
+// only into opt-in native test/benchmark targets, never the shipped shared library.
 MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
                                      double birth, double velocity)
 {
@@ -779,6 +779,24 @@ MS_API double MS_CALL ms_test_get_arrival(MS_Simulation p, int x, int y)
     if (x < 0 || y < 0 || x >= sim.w || y >= sim.h)
         return std::numeric_limits<double>::infinity();
     return sim.arrival[static_cast<std::size_t>(y) * sim.w + x];
+}
+
+MS_API int MS_CALL ms_test_copy_state(MS_Simulation p,
+                                      int* ownerDestination,
+                                      double* arrivalDestination,
+                                      std::uint64_t capacity)
+{
+    if (!p || !ownerDestination || !arrivalDestination)
+        return 0;
+
+    const auto& sim = *static_cast<Sim*>(p);
+    if (capacity < static_cast<std::uint64_t>(sim.owner.size()) ||
+        sim.owner.size() != sim.arrival.size())
+        return 0;
+
+    std::copy(sim.owner.begin(), sim.owner.end(), ownerDestination);
+    std::copy(sim.arrival.begin(), sim.arrival.end(), arrivalDestination);
+    return 1;
 }
 
 MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation p)

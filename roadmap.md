@@ -350,7 +350,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 
 ## Phase 2D — Deterministic parallel execution
 
-**Status:** Design merged in PR #36. Stage 1 opt-in row-parallel correctness prototype is implemented in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37), and owner-run Windows Release validation passed on 2026-12-26. PR #37 is ready for review, not yet merged. Production remains serial.
+**Status:** Design merged in PR #36. Stage 1 correctness prototype was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37). Stage 2 benchmark implementation and owner-run Windows Release capture are complete in [PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38); the 1,188-row capture and 108-row derived summary were independently validated, and results are documented in [the Phase 2D benchmark results report](docs/phase-2d-parallel-growth-benchmark-results.md). Exact state equivalence passed for all 198 measured blocks. The measured row-parallel candidate did not provide broad speedups, so production remains serial. Memory-use and race-detector evidence remain open.
 
 **Evidence-based focus:** Phase 2C.1 indicates that row/chord plus candidate traversal dominates the measured growth stage in representative 1024² workloads. The first experiment will evaluate parallelizing rows within one grain while retaining serial grain order. This avoids concurrent updates to the same pixel across different grains and preserves the per-pixel candidate order, provided shared counters are reduced correctly.
 
@@ -360,16 +360,20 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 - [x] Reduce transformed-pixel and diagnostic counters safely after each grain's row work.
 - [x] Verify exact owner/arrival state, tie handling, coverage, rendering and fixed-seed reproducibility against the serial reference.
 - [x] Evaluate OpenMP only for the experimental target; normal builds must not require it.
-- [ ] Compare serial and 1/2/4/8/16-thread Release timings with randomized interleaved measurement blocks.
-- [ ] Report speedup, efficiency, synchronization overhead and small-workload regressions.
+- [x] Build the separate uninstrumented serial and OpenMP benchmark libraries and pass the dynamic-loading/state-equivalence contract test (1/1).
+- [x] Capture serial and 1/2/4/8/16-thread Release timings with randomized interleaved measurement blocks: 18 workloads, 11 measured blocks per workload, 1,188 raw observations.
+- [x] Independently validate all raw observations and derive 108 summary rows with paired speedup, efficiency, spread and small-workload regression summaries.
+- [x] Document workload-level scaling, observed regressions, measurement limitations and the decision to retain the production serial solver in [the results report](docs/phase-2d-parallel-growth-benchmark-results.md).
+- [ ] Measure benchmark process memory use; installed host RAM is not a substitute for process memory measurements.
+- [ ] Run a suitable race-detector/sanitizer check where supported, or document the available toolchain limitation.
 
 ### Acceptance criteria
 
-- [ ] No data races or undefined behaviour.
-- [x] Deterministic output and exact serial-reference equivalence for all tested thread counts.
+- [ ] No data races or undefined behaviour (no dedicated race-detector/sanitizer result is available yet).
+- [x] Deterministic output and exact serial-reference equivalence for all tested thread counts and all 198 measured blocks.
 - [x] Default production library, C ABI, UI and physics remain unchanged.
-- [ ] Scaling, memory use, measurement spread and overhead are reported.
-- [ ] Production integration is proposed only if exact equivalence and repeatable representative gains are demonstrated.
+- [x] Scaling, paired measurement spread and workload regressions are reported; [process memory measurement](docs/phase-2d-parallel-growth-benchmark-results.md#6-memory-and-safety-evidence-limitations) remains open.
+- [x] Production integration was evaluated against the measured results and rejected for this candidate; production remains serial.
 
 ## Phase 3A — Alternative growth physics
 
@@ -437,7 +441,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 | 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
 | 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
 | 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Complete and merged in PR #34; findings documented |
-| 15 | **2D** | Deterministic parallel execution | Stage 1 correctness validated on Windows; PR #37 ready for review |
+| 15 | **2D** | Deterministic parallel execution | Stage 1 merged; Stage 2 capture and results documented in PR #38; memory/race evidence pending |
 | 16 | **3A** | Alternative selectable growth physics | Planned |
 | 17 | **3B** | 3D feasibility and prototype | Planned |
 
@@ -458,6 +462,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Review and merge Phase 2D Stage 1, then prepare the performance experiment.**
+**Complete the remaining Phase 2D resource and safety evidence; keep production serial.**
 
-Owner-run Windows Release validation passed on 2026-12-26: the serial `MicrostructureCore.DeterministicReference` and parallel `MicrostructureCore.Phase2DParallelReference` CTest cases both passed (1/1 each), and all requested native targets built successfully. [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37) is ready for review but has not been merged. After it is merged, the next separate stage will add interleaved, uninstrumented Release measurements for the serial baseline and 1/2/4/8/16-thread variants. Production remains serial until the performance evidence is reviewed.
+The Stage 2 Release capture and independent CSV validation are complete in [PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38), with findings in [the Phase 2D results report](docs/phase-2d-parallel-growth-benchmark-results.md). The experiment passed exact state equivalence but showed broad performance regressions, so no production integration is justified. The remaining Phase 2D work is process-memory measurement and suitable race-detector/sanitizer evidence. Do not enable the experimental OpenMP path in the shipped solver.
