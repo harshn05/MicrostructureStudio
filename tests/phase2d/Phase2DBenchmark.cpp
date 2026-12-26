@@ -135,7 +135,10 @@ struct RawSample
     double elapsedNs = 0.0;
     double nsPerStep = 0.0;
     double stepsPerSecond = 0.0;
-    Snapshot snapshot;
+    double finalTime = 0.0;
+    double coverage = 0.0;
+    int nucleusCount = 0;
+    std::string stateHash;
 };
 
 std::string environment_or(const char* name, const std::string& fallback)
@@ -580,10 +583,10 @@ void write_sample(std::ostream& output, const RawSample& sample,
            << sample.elapsedNs << ','
            << sample.nsPerStep << ','
            << sample.stepsPerSecond << ','
-           << sample.snapshot.finalTime << ','
-           << sample.snapshot.coverage << ','
-           << sample.snapshot.nucleusCount << ','
-           << sample.snapshot.hash << ','
+           << sample.finalTime << ','
+           << sample.coverage << ','
+           << sample.nucleusCount << ','
+           << sample.stateHash << ','
            << "true" << ','
            << csv_escape(metadata.compilerId) << ','
            << csv_escape(metadata.compilerVersion) << ','
@@ -637,7 +640,10 @@ void run_workload(EngineApi& serialEngine, EngineApi& parallelEngine,
                 sample.nsPerStep = result.elapsedNs / kStepsPerSample;
                 sample.stepsPerSecond =
                     static_cast<double>(kStepsPerSample) * 1.0e9 / result.elapsedNs;
-                sample.snapshot = result.snapshot;
+                sample.finalTime = result.snapshot.finalTime;
+                sample.coverage = result.snapshot.coverage;
+                sample.nucleusCount = result.snapshot.nucleusCount;
+                sample.stateHash = result.snapshot.hash;
                 write_sample(output, sample, metadata);
             }
             output.flush();
