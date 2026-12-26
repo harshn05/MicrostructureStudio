@@ -33,11 +33,19 @@ Invoke-Checked $cmake.Source @(
 )
 
 $ctest = Get-Command ctest -ErrorAction Stop
-Write-Host "Running serial and parallel deterministic-reference tests."
+Write-Host "Running the serial deterministic-reference test."
 Invoke-Checked $ctest.Source @(
     "--test-dir", $buildPath,
     "-C", $Configuration,
-    "-R", "MicrostructureCore\.(DeterministicReference|Phase2DParallelReference)$",
+    "-R", "MicrostructureCore[.]DeterministicReference",
+    "--output-on-failure"
+)
+
+Write-Host "Running the parallel deterministic-reference test."
+Invoke-Checked $ctest.Source @(
+    "--test-dir", $buildPath,
+    "-C", $Configuration,
+    "-R", "MicrostructureCore[.]Phase2DParallelReference",
     "--output-on-failure"
 )
 
