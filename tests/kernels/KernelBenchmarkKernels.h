@@ -109,4 +109,25 @@ std::vector<std::size_t> make_permuted_indices(
     const std::vector<std::size_t>& indices,
     std::uint64_t seed);
 
+// Prepares a deterministic ownership workload outside the timed region.
+// pixel_count is the full owner/arrival array length. indices must be
+// non-empty, unique, in-domain, and have a count divisible by four.
+// update_fraction_percent must be exactly 0, 25, 50, or 100. The seed
+// selects which candidate positions improve the initial arrival values.
+// Initial owner/arrival values are -1/1.0; improving candidates use 0.5,
+// non-improving candidates use 1.5. Candidate order matches indices order.
+struct OwnershipWorkload
+{
+    std::vector<int> initial_owner;
+    std::vector<double> initial_arrival;
+    std::vector<OwnershipCandidate> candidates;
+    std::size_t expected_updates;
+};
+
+OwnershipWorkload make_ownership_workload(
+    std::size_t pixel_count,
+    const std::vector<std::size_t>& indices,
+    unsigned int update_fraction_percent,
+    std::uint64_t seed);
+
 } // namespace kernel_benchmarks
