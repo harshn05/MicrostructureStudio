@@ -350,7 +350,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 
 ## Phase 2D — Deterministic parallel execution
 
-**Status:** Design proposed in [Phase 2D row-parallel growth experiment](docs/phase-2d-row-parallel-growth-design.md). Production remains serial; no parallel solver implementation is authorized by this design alone.
+**Status:** Design merged in PR #36. Stage 1 opt-in row-parallel correctness prototype is in [draft PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release validation is pending. Production remains serial.
 
 **Evidence-based focus:** Phase 2C.1 indicates that row/chord plus candidate traversal dominates the measured growth stage in representative 1024² workloads. The first experiment will evaluate parallelizing rows within one grain while retaining serial grain order. This avoids concurrent updates to the same pixel across different grains and preserves the per-pixel candidate order, provided shared counters are reduced correctly.
 
@@ -437,7 +437,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 | 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
 | 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
 | 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Complete and merged in PR #34; findings documented |
-| 15 | **2D** | Deterministic parallel execution | Design proposed; implementation not started |
+| 15 | **2D** | Deterministic parallel execution | Stage 1 correctness prototype in draft PR #37; local validation pending |
 | 16 | **3A** | Alternative selectable growth physics | Planned |
 | 17 | **3B** | 3D feasibility and prototype | Planned |
 
@@ -458,6 +458,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Review the Phase 2D row-parallel growth experiment design.**
+**Run the Phase 2D Stage 1 correctness gate.**
 
-Phase 2C.1 identifies growth traversal as the dominant measured stage in representative large workloads. The proposed Phase 2D experiment parallelizes rows within one grain while preserving serial grain order and exact per-pixel ownership semantics. Review [the design](docs/phase-2d-row-parallel-growth-design.md) before implementation. The production solver remains serial unless a separate implementation proves exact equivalence and repeatable gains.
+The isolated row-parallel prototype is in [draft PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37). From repository-root CMD run `tests\\run-native-phase-2d-experiment.cmd`. Both the serial reference suite and the OpenMP experiment suite must pass before the PR is marked ready. Performance benchmarking is deliberately deferred until exact state equivalence is confirmed.
