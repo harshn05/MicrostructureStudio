@@ -437,7 +437,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 | 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
 | 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
 | 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Complete and merged in PR #34; findings documented |
-| 15 | **2D** | Deterministic parallel execution | Planned |
+| 15 | **2D** | Deterministic parallel execution | Design proposed; implementation not started |
 | 16 | **3A** | Alternative selectable growth physics | Planned |
 | 17 | **3B** | 3D feasibility and prototype | Planned |
 
