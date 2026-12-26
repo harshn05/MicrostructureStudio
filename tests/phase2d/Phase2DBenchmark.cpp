@@ -148,13 +148,26 @@ struct RawSample
 
 std::string environment_or(const char* name, const std::string& fallback)
 {
+#if defined(_MSC_VER)
+    char* value = nullptr;
+    std::size_t length = 0;
+    if (_dupenv_s(&value, &length, name) != 0 || value == nullptr)
+        return fallback;
+
+    const std::string result = length > 1 ? value : fallback;
+    std::free(value);
+    return result;
+#else
     const char* value = std::getenv(name);
     return value != nullptr && value[0] != '\0' ? value : fallback;
+#endif
 }
 
 HostMetadata collect_metadata()
 {
     HostMetadata metadata;
+    metadata.buildConfiguration = environment_or(
+        "MICROSTRUCTURECORE_BUILD_CONFIGURATION", metadata.buildConfiguration);
 #if defined(_WIN32)
     const std::string defaultOs = "Windows";
 #elif defined(__APPLE__)
@@ -471,8 +484,7 @@ std::vector<std::size_t> shuffled_variant_order(std::uint64_t seed)
 }
 
 BlockResult run_variant(EngineApi& engine, const Workload& workload,
-                        std::size_t variantIndex, std::size_t orderPosition,
-                        int blockIndex)
+                        std::size_t variantIndex, std::size_t orderPosition)
 {
     const Variant& variant = kVariants.at(variantIndex);
     int actualThreads = 1;
@@ -623,7 +635,7 @@ void run_workload(EngineApi& serialEngine, EngineApi& parallelEngine,
             EngineApi& engine = kVariants[variantIndex].parallel
                 ? parallelEngine : serialEngine;
             results.push_back(run_variant(engine, workload, variantIndex,
-                                           position, blockIndex));
+                                           position));
         }
 
         verify_block(results, workload, blockIndex);
@@ -719,13 +731,13 @@ void run_self_test(EngineApi& serialEngine, EngineApi& parallelEngine)
     omp_set_dynamic(0);
     const Workload smoke{"smoke_injected_32_4", "injected", 32, 4, false};
 
-    const BlockResult serial = run_variant(serialEngine, smoke, 0, 0, 1);
+    const BlockResult serial = run_variant(serialEngine, smoke, 0, 0);
     for (const int threads : {1, 2, 4})
     {
         const std::size_t variantIndex =
             threads == 1 ? 1U : (threads == 2 ? 2U : 3U);
         const BlockResult parallel =
-            run_variant(parallelEngine, smoke, variantIndex, 1, 1);
+            run_variant(parallelEngine, smoke, variantIndex, 1);
         verify_same_snapshot(serial.snapshot, parallel.snapshot,
                              smoke, kVariants[variantIndex].name, 1);
     }
