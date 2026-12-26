@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$BuildDirectory = "build_phase_2d_benchmark",
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    [switch]$ContractOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -82,6 +83,13 @@ $outputDataDirectory = Join-Path $buildPath "phase2d-benchmark-output"
 New-Item -ItemType Directory -Force -Path $outputDataDirectory | Out-Null
 $rawCsv = Join-Path $outputDataDirectory "phase2d-growth-raw.csv"
 $summaryCsv = Join-Path $outputDataDirectory "phase2d-growth-summary.csv"
+
+if ($ContractOnly) {
+    Write-Host "=== PHASE 2D CONTRACT-ONLY CHECK COMPLETE ==="
+    Write-Host "The benchmark binaries loaded and the serial/parallel smoke states matched."
+    Write-Host "Run this script again without -ContractOnly to start the full Release capture."
+    return
+}
 
 Write-Host "=== RUNNING INTERLEAVED UNINSTRUMENTED RELEASE CAPTURE ==="
 Write-Host "Raw observations: $rawCsv"
