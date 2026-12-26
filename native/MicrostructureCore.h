@@ -87,7 +87,7 @@ MS_API void MS_CALL ms_profile_get(MS_Simulation simulation,
 #endif
 
 #ifdef MICROSTRUCTURECORE_TESTING
-/* Internal test hooks. Compiled only into standalone test executables. */
+/* Internal test hooks. Compiled only into opt-in native test/benchmark targets, never the shipped library. */
 #ifdef __cplusplus
 extern "C" {
 #endif
