@@ -31,6 +31,12 @@ bool close(double actual, double expected, double tolerance = 1e-13)
         tolerance * std::max({1.0, std::abs(actual), std::abs(expected)});
 }
 
+bool close_relative(double actual, double expected, double tolerance = 1e-13)
+{
+    const double scale = std::max(std::abs(actual), std::abs(expected));
+    return scale == 0.0 || std::abs(actual - expected) <= tolerance * scale;
+}
+
 template <typename Function>
 void check_throws_invalid_argument(Function&& function, const std::string& message)
 {
@@ -72,7 +78,9 @@ void check_arithmetic_kernels()
     }
     check(close(distances[0], 0.5), "squared distance includes diagonal pixel-centre offset");
     check(close(distances[1], 13.0), "squared distance uses both coordinate components");
-    check(distances[3] > 0.0 && close(distances[3] / 1.0e-20, 1.0),
+    const double near_zero_dx = geometry[3].pixel_x - geometry[3].grain_x;
+    const double near_zero_expected = near_zero_dx * near_zero_dx;
+    check(distances[3] > 0.0 && close_relative(distances[3], near_zero_expected),
           "squared distance retains a near-zero displacement");
 
     std::vector<double> roots(distances.size(), -1.0);
