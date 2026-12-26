@@ -5,6 +5,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Configuration -ne "Release") {
+    throw "Phase 2C.2 kernel measurements must run with -Configuration Release."
+}
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $buildPath = Join-Path $repoRoot $BuildDirectory
 
