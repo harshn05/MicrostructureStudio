@@ -278,6 +278,8 @@ void run_group(
             run(variant_index);
             const auto stop = Clock::now();
 
+            // Consume written results only after the timed kernel call. The
+            // checksum/control variant is reported separately, never subtracted.
             const KernelResult result = consume(variant_index);
             const double elapsed_ns =
                 std::chrono::duration<double, std::nano>(stop - start).count();
