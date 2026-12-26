@@ -290,3 +290,25 @@ if(BUILD_TESTING)
     add_test(NAME MicrostructureCore.TilePruningSupport
              COMMAND MicrostructureCoreTilePruningSupportTests)
 endif()
+
+
+# Phase 2C.2: standalone kernel contract tests. These compile independently
+# of MicrostructureCore.cpp and remain excluded from normal builds.
+if(BUILD_TESTING)
+    add_executable(MicrostructureCoreKernelBenchmarkTests EXCLUDE_FROM_ALL
+        ${CMAKE_SOURCE_DIR}/tests/kernels/KernelBenchmarkKernels.cpp
+        ${CMAKE_SOURCE_DIR}/tests/kernels/KernelBenchmarkTests.cpp
+    )
+    target_include_directories(MicrostructureCoreKernelBenchmarkTests
+        PRIVATE ${CMAKE_SOURCE_DIR}/tests/kernels
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreKernelBenchmarkTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreKernelBenchmarkTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.KernelBenchmarkContracts
+             COMMAND MicrostructureCoreKernelBenchmarkTests)
+endif()
