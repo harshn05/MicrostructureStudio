@@ -1,6 +1,6 @@
 # Phase 2D — Deterministic row-parallel growth experiment
 
-**Status:** Stage 1 correctness prototype is in [draft PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release validation is pending. The production solver remains unchanged.  
+**Status:** Stage 1 correctness prototype is implemented in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37); owner-run Windows Release validation passed on 2026-12-26, and the PR is ready for review. The production solver remains unchanged.  
 **Scope:** Evaluate an opt-in row-parallel implementation of the existing grain-growth traversal while retaining serial grain order and exact per-pixel ownership semantics.
 
 ## 1. Evidence and motivation
@@ -159,7 +159,7 @@ The runner configures the opt-in target, builds the normal serial library and bo
 - `MicrostructureCore.DeterministicReference`
 - `MicrostructureCore.Phase2DParallelReference`
 
-This stage establishes correctness only. No performance result or production integration is claimed. The PR remains draft until the owner confirms the OpenMP Release build and both CTest cases pass locally.
+Owner-run Windows Release validation passed on 2026-12-26 with MSVC 19.52.37029.0 and OpenMP enabled. The serial `MicrostructureCore.DeterministicReference` test passed (1/1), and the parallel `MicrostructureCore.Phase2DParallelReference` test passed (1/1). The normal shared library, serial test executable, parallel test executable, and C ABI header check all built successfully. This stage establishes correctness only; no performance result or production integration is claimed. Sanitizer/race-detector validation has not been performed.
 
 ## 11. Performance-stage entry criteria
 
