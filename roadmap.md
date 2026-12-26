@@ -350,22 +350,26 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 
 ## Phase 2D — Deterministic parallel execution
 
-**Goal:** Explore multicore acceleration after the serial algorithm and ownership semantics are stable.
+**Status:** Design proposed in [Phase 2D row-parallel growth experiment](docs/phase-2d-row-parallel-growth-design.md). Production remains serial; no parallel solver implementation is authorized by this design alone.
+
+**Evidence-based focus:** Phase 2C.1 indicates that row/chord plus candidate traversal dominates the measured growth stage in representative 1024² workloads. The first experiment will evaluate parallelizing rows within one grain while retaining serial grain order. This avoids concurrent updates to the same pixel across different grains and preserves the per-pixel candidate order, provided shared counters are reduced correctly.
 
 ### Work
 
-- [ ] Profile whether nucleation, growth, ownership reduction or rendering is the limiting stage.
-- [ ] Design a race-free ownership update/reduction strategy.
-- [ ] Define deterministic tie handling and grain ordering.
-- [ ] Evaluate OpenMP or another portable parallel approach.
-- [ ] Compare one-thread and multi-thread outputs over fixed seeds and workloads.
+- [ ] Implement an opt-in, test-only row-parallel growth candidate; keep the shipped library serial.
+- [ ] Reduce transformed-pixel and diagnostic counters safely after each grain's row work.
+- [ ] Verify exact owner/arrival state, tie handling, coverage, rendering and fixed-seed reproducibility against the serial reference.
+- [ ] Evaluate OpenMP only for the experimental target; normal builds must not require it.
+- [ ] Compare serial and 1/2/4/8/16-thread Release timings with randomized interleaved measurement blocks.
+- [ ] Report speedup, efficiency, synchronization overhead and small-workload regressions.
 
 ### Acceptance criteria
 
 - [ ] No data races or undefined behaviour.
-- [ ] Deterministic output within the documented build/runtime boundary.
-- [ ] One-thread output matches the serial reference exactly.
-- [ ] Scaling, memory use and overhead are reported across thread counts.
+- [ ] Deterministic output and exact serial-reference equivalence for all tested thread counts.
+- [ ] Default production library, C ABI, UI and physics remain unchanged.
+- [ ] Scaling, memory use, measurement spread and overhead are reported.
+- [ ] Production integration is proposed only if exact equivalence and repeatable representative gains are demonstrated.
 
 ## Phase 3A — Alternative growth physics
 
@@ -433,7 +437,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 | 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
 | 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
 | 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Complete and merged in PR #34; findings documented |
-| 15 | **2D** | Deterministic parallel execution | Planned |
+| 15 | **2D** | Deterministic parallel execution | Design proposed; implementation not started |
 | 16 | **3A** | Alternative selectable growth physics | Planned |
 | 17 | **3B** | 3D feasibility and prototype | Planned |
 
@@ -454,6 +458,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**No production optimization is justified by the Phase 2C.2 microbenchmark alone.**
+**Review the Phase 2D row-parallel growth experiment design.**
 
-Phase 2C.2 is complete. The isolated measurements show a clear target-index ordering effect, but they do not establish a whole-solver bottleneck or predict application-level speedup. Keep the production solver unchanged. Before starting Phase 2D or another optimization, identify a production-level bottleneck with the existing profiler, state a testable hypothesis, and define exact correctness/equivalence criteria in a separate design.
+Phase 2C.1 identifies growth traversal as the dominant measured stage in representative large workloads. The proposed Phase 2D experiment parallelizes rows within one grain while preserving serial grain order and exact per-pixel ownership semantics. Review [the design](docs/phase-2d-row-parallel-growth-design.md) before implementation. The production solver remains serial unless a separate implementation proves exact equivalence and repeatable gains.
