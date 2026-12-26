@@ -717,8 +717,8 @@ uint64_t MS_CALL ms_get_grain_area_pixels(MS_Simulation p,
 
 
 #ifdef MICROSTRUCTURECORE_TESTING
-// Test-only deterministic seam. These symbols are compiled only into the
-// standalone native test executable, never into the shipped shared library.
+// Test-only deterministic seams and state snapshots. These symbols are compiled
+// only into opt-in native test/benchmark targets, never the shipped shared library.
 MS_API int MS_CALL ms_test_add_grain(MS_Simulation p, double x, double y,
                                      double birth, double velocity)
 {
