@@ -781,6 +781,24 @@ MS_API double MS_CALL ms_test_get_arrival(MS_Simulation p, int x, int y)
     return sim.arrival[static_cast<std::size_t>(y) * sim.w + x];
 }
 
+MS_API int MS_CALL ms_test_copy_state(MS_Simulation p,
+                                      int* ownerDestination,
+                                      double* arrivalDestination,
+                                      std::uint64_t capacity)
+{
+    if (!p || !ownerDestination || !arrivalDestination)
+        return 0;
+
+    const auto& sim = *static_cast<Sim*>(p);
+    if (capacity < static_cast<std::uint64_t>(sim.owner.size()) ||
+        sim.owner.size() != sim.arrival.size())
+        return 0;
+
+    std::copy(sim.owner.begin(), sim.owner.end(), ownerDestination);
+    std::copy(sim.arrival.begin(), sim.arrival.end(), arrivalDestination);
+    return 1;
+}
+
 MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation p)
 {
     if (!p)
