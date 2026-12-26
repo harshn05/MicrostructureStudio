@@ -549,8 +549,9 @@ void write_header(std::ostream& output)
     output
         << "schema_version,workload,workload_type,size,grains_or_expected_nuclei,"
         << "seed,block_index,variant,requested_threads,actual_threads,order_seed,"
-        << "order_position,steps_per_sample,delta_time,elapsed_ns,ns_per_step,"
-        << "steps_per_second,final_time,coverage,nucleus_count,state_hash,state_verified,"
+        << "order_position,warmup_blocks,measured_blocks,steps_per_sample,delta_time,"
+        << "elapsed_ns,ns_per_step,steps_per_second,final_time,coverage,nucleus_count,"
+        << "state_hash,state_verified,"
         << "compiler_id,compiler_version,cxx_standard,build_configuration,host_os,"
         << "architecture,hardware_threads,cpu_model,machine_name,source_revision,"
         << "openmp_version\n";
@@ -572,6 +573,8 @@ void write_sample(std::ostream& output, const RawSample& sample,
            << sample.actualThreads << ','
            << sample.orderSeed << ','
            << sample.orderPosition << ','
+           << kWarmupBlocks << ','
+           << kMeasuredBlocks << ','
            << kStepsPerSample << ','
            << std::setprecision(17) << kDeltaTime << ','
            << sample.elapsedNs << ','
