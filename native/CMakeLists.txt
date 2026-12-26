@@ -389,3 +389,119 @@ if(MS_ENABLE_PHASE_2D_EXPERIMENT)
     set_tests_properties(MicrostructureCore.Phase2DParallelReference
         PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=1")
 endif()
+
+
+# Phase 2D Stage 2: opt-in, uninstrumented serial/OpenMP solver comparison.
+# Both engine variants are isolated shared libraries loaded by one benchmark
+# process, allowing randomized interleaving without process-startup timing bias.
+option(MS_ENABLE_PHASE_2D_BENCHMARK
+       "Build the opt-in Phase 2D serial versus OpenMP growth benchmark" OFF)
+if(MS_ENABLE_PHASE_2D_BENCHMARK)
+    if(NOT BUILD_TESTING)
+        message(FATAL_ERROR
+            "MS_ENABLE_PHASE_2D_BENCHMARK requires BUILD_TESTING=ON")
+    endif()
+
+    find_package(OpenMP COMPONENTS CXX)
+    if(NOT OpenMP_CXX_FOUND)
+        message(FATAL_ERROR
+            "Phase 2D benchmark requested, but this C++ toolchain has no usable OpenMP support.")
+    endif()
+
+    set(PHASE_2D_BENCHMARK_OUTPUT_DIR
+        "${CMAKE_BINARY_DIR}/phase2d-benchmark-bin")
+
+    add_library(MicrostructureCorePhase2DSerial SHARED
+        MicrostructureCore.cpp
+        MicrostructureCore.h
+    )
+    target_compile_definitions(MicrostructureCorePhase2DSerial
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCorePhase2DSerial
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCorePhase2DSerial
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    set_target_properties(MicrostructureCorePhase2DSerial PROPERTIES
+        PREFIX ""
+        OUTPUT_NAME "MicrostructureCorePhase2DSerial"
+        RUNTIME_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+        LIBRARY_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+        ARCHIVE_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+    )
+
+    add_library(MicrostructureCorePhase2DParallel SHARED
+        MicrostructureCore.cpp
+        MicrostructureCore.h
+    )
+    target_compile_definitions(MicrostructureCorePhase2DParallel
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    )
+    target_link_libraries(MicrostructureCorePhase2DParallel
+        PRIVATE OpenMP::OpenMP_CXX
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCorePhase2DParallel
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCorePhase2DParallel
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    set_target_properties(MicrostructureCorePhase2DParallel PROPERTIES
+        PREFIX ""
+        OUTPUT_NAME "MicrostructureCorePhase2DParallel"
+        RUNTIME_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+        LIBRARY_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+        ARCHIVE_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+    )
+
+    add_executable(MicrostructureCorePhase2DBenchmarks EXCLUDE_FROM_ALL
+        ${CMAKE_SOURCE_DIR}/tests/phase2d/Phase2DBenchmark.cpp
+    )
+    target_include_directories(MicrostructureCorePhase2DBenchmarks
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    target_compile_definitions(MicrostructureCorePhase2DBenchmarks
+        PRIVATE
+            MICROSTRUCTURECORE_TESTING
+            "MICROSTRUCTURECORE_PHASE2D_SERIAL_LIBRARY=\\"$<TARGET_FILE_NAME:MicrostructureCorePhase2DSerial>\\""
+            "MICROSTRUCTURECORE_PHASE2D_PARALLEL_LIBRARY=\\"$<TARGET_FILE_NAME:MicrostructureCorePhase2DParallel>\\""
+            "MICROSTRUCTURECORE_COMPILER_ID=\\"${CMAKE_CXX_COMPILER_ID}\\""
+            "MICROSTRUCTURECORE_COMPILER_VERSION=\\"${CMAKE_CXX_COMPILER_VERSION}\\""
+            "MICROSTRUCTURECORE_CXX_STANDARD=\\"${CMAKE_CXX_STANDARD}\\""
+            "MICROSTRUCTURECORE_BUILD_CONFIG=\\"$<CONFIG>\\""
+            "MICROSTRUCTURECORE_SOURCE_REVISION=\\"${MICROSTRUCTURECORE_SOURCE_REVISION}\\""
+    )
+    target_link_libraries(MicrostructureCorePhase2DBenchmarks
+        PRIVATE
+            OpenMP::OpenMP_CXX
+            ${CMAKE_DL_LIBS}
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCorePhase2DBenchmarks
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCorePhase2DBenchmarks
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    set_target_properties(MicrostructureCorePhase2DBenchmarks PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${PHASE_2D_BENCHMARK_OUTPUT_DIR}"
+    )
+    add_dependencies(MicrostructureCorePhase2DBenchmarks
+        MicrostructureCorePhase2DSerial
+        MicrostructureCorePhase2DParallel
+    )
+
+    add_test(NAME MicrostructureCore.Phase2DBenchmarkContracts
+        COMMAND MicrostructureCorePhase2DBenchmarks --self-test)
+    set_tests_properties(MicrostructureCore.Phase2DBenchmarkContracts
+        PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=1")
+endif()
