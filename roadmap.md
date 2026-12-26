@@ -1,6 +1,6 @@
 # Microstructure Studio Roadmap
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 design was merged in PR #31; standalone kernels and deterministic update-fraction workloads were merged in PRs #32 and #33, each with user-confirmed 1/1 focused CTest pass. The interleaved measurement harness, raw CSV, validator and opt-in runner are in implementation PR #34; local Release capture is pending.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking was completed and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The 957-observation Release capture was independently validated and documented in [the Phase 2C.2 results report](docs/phase-2c-2-kernel-benchmark-results.md); no production solver changes were made.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -311,7 +311,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-**Status:** Design merged in PR #31. Standalone arithmetic/ownership kernels, deterministic index-pattern helpers, and an opt-in CTest contract target were merged in [PR #32](https://github.com/harshn05/MicrostructureStudio/pull/32) and locally verified (1/1 focused CTest passed). Deterministic exact-fraction ownership workload generation was merged in [PR #33](https://github.com/harshn05/MicrostructureStudio/pull/33) and locally verified (1/1 focused CTest passed). The interleaved measurement harness and raw CSV tooling are in implementation PR #34.
+**Status:** Complete and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The standalone kernels and deterministic workload foundation were merged in PRs #32 and #33, each with user-confirmed 1/1 focused CTest pass. The interleaved harness, raw CSV schema, independent validator and opt-in runner were merged in PR #34. The Release capture was independently reviewed; findings and measurement limitations are recorded in [the results report](docs/phase-2c-2-kernel-benchmark-results.md).
 
 **Goal:** Separate the relative costs of growth arithmetic, strict ownership updates and memory locality without profiling or modifying the production simulation core.
 
@@ -331,7 +331,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Export raw schema `2C2-kernel-v1` with compiler, build, host, source-revision, workload, update-count and timing metadata; the independent validator checks case/block/order coverage and derives median/min/max/MAD summaries without modifying raw observations.
 - [x] Add an opt-in, `EXCLUDE_FROM_ALL` benchmark executable that compiles independently of the production core, plus CMD and PowerShell runners that build only the benchmark/test targets, run CTest, capture Release observations and validate the CSV.
 - [x] Use 25% of domain pixels as unique candidates for each 256², 512² and 1024² case; contiguous, row-span and permuted row-span patterns share the same candidate count. Ownership rows report touched indices and the full separate owner/arrival array working set (12 bytes per pixel).
-- [ ] Run correctness tests and the Release benchmark locally; inspect raw observations, summaries and limitations before documenting performance findings.
+- [x] Run the opt-in correctness/benchmark workflow and capture the complete Release matrix; independently validate all 957 raw observations and 87 summary groups, then document findings and measurement limitations in [the results report](docs/phase-2c-2-kernel-benchmark-results.md).
+
+### Observed results
+
+The supplied capture contains 957 raw observations across 87 variants, with 11 measured samples per variant. Raw-to-summary recomputation matched all 87 rows exactly. On the 1024² compare-and-update workload at 100% updates, the permuted row-span median was 9.02 ns/candidate versus 2.24 for ordered row-span (about 4.0×). The result demonstrates access-order sensitivity in this isolated kernel only. Intermediate update fractions were often slower than 100%; branch predictability is a possible explanation but was not measured directly. The 512² arithmetic results were noisy.
+
+See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-results.md) for the capture environment, detailed medians, validation, and limitations.
 
 ### Constraints and acceptance criteria
 
@@ -426,7 +432,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 | 11 | **2B-2 P5.4** | Reproducible workload baseline | Complete and merged in PR #25 |
 | 12 | **2C** | Tile-pruning experiment | Rejected for production use; evidence retained |
 | 13 | **2C.1** | Profile production row/chord growth path | Complete and merged in PR #30 |
-| 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Design proposed |
+| 14 | **2C.2** | Isolated arithmetic and ownership kernel benchmarking | Complete and merged in PR #34; findings documented |
 | 15 | **2D** | Deterministic parallel execution | Planned |
 | 16 | **3A** | Alternative selectable growth physics | Planned |
 | 17 | **3B** | 3D feasibility and prototype | Planned |
@@ -448,6 +454,6 @@ A phase is complete only when:
 
 ## Immediate next milestone
 
-**Implement Phase 2C.2 isolated kernel benchmarks.**
+**No production optimization is justified by the Phase 2C.2 microbenchmark alone.**
 
-The design in [Phase 2C.2](docs/phase-2c-2-isolated-kernel-benchmark-design.md) defines standalone arithmetic, ownership-update and memory-locality kernels, deterministic pre-generated inputs, scalar-reference tests, interleaved randomized measurement blocks, versioned raw CSV output, and opt-in build/runner targets. The implementation must not compile or modify the production simulation core. The next PR should implement the design in small, testable steps, run the correctness suite, then collect and review Release measurements before proposing any production change.
+Phase 2C.2 is complete. The isolated measurements show a clear target-index ordering effect, but they do not establish a whole-solver bottleneck or predict application-level speedup. Keep the production solver unchanged. Before starting Phase 2D or another optimization, identify a production-level bottleneck with the existing profiler, state a testable hypothesis, and define exact correctness/equivalence criteria in a separate design.

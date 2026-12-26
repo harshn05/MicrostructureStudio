@@ -1,7 +1,7 @@
 # Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-**Status:** Design proposed  
-**Branch:** `phase-2c-2/isolated-kernel-benchmark-design`  
+**Status:** Implemented, measured and complete in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). See [Phase 2C.2 kernel benchmark results](phase-2c-2-kernel-benchmark-results.md) for the validated capture and interpretation.  
+**Design branch:** `phase-2c-2/isolated-kernel-benchmark-design`  
 **Scope:** Standalone, benchmark-only C++ kernels. No production solver, C ABI, UI, or simulation-physics changes.
 
 ## 1. Context
@@ -149,18 +149,18 @@ Names and file boundaries may be adjusted during implementation if the same sepa
 
 ## 9. Acceptance criteria
 
-- [ ] Arithmetic kernels preserve the documented production expression order and pass scalar-reference checks.
-- [ ] Ownership kernels preserve the strict `candidate_arrival < arrival[pixel_index]` rule and exact owner/arrival updates.
-- [ ] The 0%, 25%, 50%, and 100% update cases are generated and validated exactly.
-- [ ] Contiguous, row-span, and permuted patterns use validated in-domain indices and report their working sets.
-- [ ] All timed inputs are pre-generated; timed regions contain no allocation, RNG, formatting, file I/O, or per-element timers.
-- [ ] Compared variants are interleaved in deterministic randomized blocks and raw order positions are retained.
-- [ ] Release metadata and versioned raw observations are exported; the validator independently recomputes summaries.
-- [ ] Correctness tests are registered with CTest and contain no machine-dependent timing thresholds.
-- [ ] Benchmark and test targets are opt-in and excluded from normal builds.
-- [ ] The benchmark compiles independently of the production simulation core and does not change the shipped library or C ABI.
-- [ ] Results are interpreted as relative kernel evidence only, not as predicted whole-solver speedups.
-- [ ] No production algorithm, physics, or rendering change is included in this phase.
+- [x] Arithmetic kernels preserve the documented production expression order and pass scalar-reference checks.
+- [x] Ownership kernels preserve the strict `candidate_arrival < arrival[pixel_index]` rule and exact owner/arrival updates.
+- [x] The 0%, 25%, 50%, and 100% update cases are generated and validated exactly.
+- [x] Contiguous, row-span, and permuted patterns use validated in-domain indices and report their working sets.
+- [x] All timed inputs are pre-generated; timed regions contain no allocation, RNG, formatting, file I/O, or per-element timers.
+- [x] Compared variants are interleaved in deterministic randomized blocks and raw order positions are retained.
+- [x] Release metadata and versioned raw observations are exported; the validator independently recomputes summaries.
+- [x] Correctness tests are registered with CTest and contain no machine-dependent timing thresholds.
+- [x] Benchmark and test targets are opt-in and excluded from normal builds.
+- [x] The benchmark compiles independently of the production simulation core and does not change the shipped library or C ABI.
+- [x] Results are interpreted as relative kernel evidence only, not as predicted whole-solver speedups.
+- [x] No production algorithm, physics, or rendering change is included in this phase.
 
 ## 10. Non-goals
 
@@ -170,14 +170,23 @@ Names and file boundaries may be adjusted during implementation if the same sepa
 - No end-to-end simulation benchmark or Avalonia/UI measurement.
 - No claims that a microbenchmark result guarantees an application-level speedup.
 
-## 11. Local verification after implementation
+## 11. Local verification
 
-The implementation PR will provide the exact commands after its runner and CMake target names are finalized. The intended workflow is:
+The implementation is available on `main` through [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). From a repository-root CMD session, run:
 
 ```cmd
-cmake --build build_msvc --config Release --target MicrostructureCoreKernelBenchmarkTests
-ctest --test-dir build_msvc -C Release -R "MicrostructureCore.KernelBenchmarkContracts" -V
-tests\run-native-kernel-benchmarks.cmd -BuildDirectory build_msvc -Configuration Release
+tests\run-native-kernel-benchmarks.cmd
 ```
 
-This design PR itself changes documentation only. No build or benchmark run is required for this document-only proposal.
+The runner configures/builds the focused kernel test and benchmark targets, executes CTest, captures the Release matrix, and validates the raw CSV. The reviewed outputs are:
+
+```text
+build_msvc\kernel-benchmark-output\kernel-benchmark-raw.csv
+build_msvc\kernel-benchmark-output\kernel-benchmark-summary.csv
+```
+
+The raw and summary outputs are the primary measurement evidence. Retain the full runner console transcript with future captures for a complete verification archive.
+
+## 12. Results
+
+See [Phase 2C.2 kernel benchmark results](phase-2c-2-kernel-benchmark-results.md) for the machine/compiler metadata, validated sample counts, median/MAD tables, locality observations, and limitations. The results are diagnostic microbenchmark evidence only; no production algorithm or physics change is warranted by this capture alone.
