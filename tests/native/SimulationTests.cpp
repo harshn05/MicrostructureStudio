@@ -26,6 +26,19 @@ void check(bool condition, const std::string& message)
     }
 }
 
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+int actual_openmp_team_size()
+{
+    int teamSize = 0;
+#pragma omp parallel
+    {
+#pragma omp single
+        teamSize = omp_get_num_threads();
+    }
+    return teamSize;
+}
+#endif
+
 void compare_case_once(const std::string& name, int width, int height,
                        const std::vector<reference::GrainEvent>& events,
                        double observation_time)
@@ -124,6 +137,9 @@ void compare_case(const std::string& name, int width, int height,
     for (const int threadCount : threadCounts)
     {
         omp_set_num_threads(threadCount);
+        check(actual_openmp_team_size() == threadCount,
+              name + ": OpenMP runtime did not create the requested " +
+                  std::to_string(threadCount) + "-thread team");
         compare_case_once(name + " [threads=" + std::to_string(threadCount) + "]",
                           width, height, events, observation_time);
     }
@@ -196,6 +212,8 @@ void check_parallel_stochastic_thread_determinism()
     for (const int threadCount : {2, 4, 8, 16})
     {
         omp_set_num_threads(threadCount);
+        check(actual_openmp_team_size() == threadCount,
+              "parallel determinism: requested OpenMP team size was not created");
         MS_Simulation parallel = ms_create(width, height, seed);
         check(parallel != nullptr,
               "parallel determinism: multi-thread simulation allocation");
@@ -503,6 +521,42 @@ void check_growth_profile_counters()
     check(metrics.grain_setup_nanoseconds > 0 &&
           metrics.growth_traversal_nanoseconds > 0,
           "growth profile: active stages accumulate timing");
+
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    const MS_ProfileMetrics parallelMetrics = metrics;
+    MS_Simulation serialCounterSim = ms_create(16, 12, 19);
+    check(serialCounterSim != nullptr,
+          "growth profile: serial counter comparison allocation");
+    if (serialCounterSim)
+    {
+        omp_set_num_threads(1);
+        ms_set_parameters(serialCounterSim, 0.0, 1.0, 1.0);
+        check(ms_test_add_grain(serialCounterSim, 7.25, 5.75, 0.0, 2.0) == 0,
+              "growth profile: serial counter comparison grain insertion");
+        ms_profile_reset(serialCounterSim);
+        ms_step(serialCounterSim, 0.25);
+        MS_ProfileMetrics serialMetrics{};
+        ms_profile_get(serialCounterSim, &serialMetrics);
+#define CHECK_PROFILE_COUNT_EQUAL(field) \\
+        check(parallelMetrics.field == serialMetrics.field, \\
+              "growth profile: parallel reduction mismatch for " #field)
+        CHECK_PROFILE_COUNT_EQUAL(grains_visited);
+        CHECK_PROFILE_COUNT_EQUAL(grains_skipped_before_birth);
+        CHECK_PROFILE_COUNT_EQUAL(nonempty_bounding_boxes);
+        CHECK_PROFILE_COUNT_EQUAL(bounding_box_pixels);
+        CHECK_PROFILE_COUNT_EQUAL(row_scan_pixels);
+        CHECK_PROFILE_COUNT_EQUAL(annulus_pixels);
+        CHECK_PROFILE_COUNT_EQUAL(arrival_evaluations);
+        CHECK_PROFILE_COUNT_EQUAL(ownership_comparisons);
+        CHECK_PROFILE_COUNT_EQUAL(ownership_updates);
+        CHECK_PROFILE_COUNT_EQUAL(rows_visited);
+        CHECK_PROFILE_COUNT_EQUAL(rows_rejected_vertical);
+        CHECK_PROFILE_COUNT_EQUAL(rows_with_candidate_spans);
+#undef CHECK_PROFILE_COUNT_EQUAL
+        ms_destroy(serialCounterSim);
+    }
+    omp_set_num_threads(1);
+#endif
 
     ms_profile_reset(sim);
     ms_profile_get(sim, &metrics);
