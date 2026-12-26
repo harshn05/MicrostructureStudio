@@ -1,4 +1,3 @@
-#define MICROSTRUCTURECORE_TESTING
 #include "../../native/MicrostructureCore.h"
 
 #include <omp.h>
