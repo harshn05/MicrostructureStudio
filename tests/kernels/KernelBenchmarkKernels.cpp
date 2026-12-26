@@ -213,4 +213,82 @@ std::vector<std::size_t> make_permuted_indices(
     return result;
 }
 
+OwnershipWorkload make_ownership_workload(
+    std::size_t pixel_count,
+    const std::vector<std::size_t>& indices,
+    unsigned int update_fraction_percent,
+    std::uint64_t seed)
+{
+    if (pixel_count == 0)
+        throw std::invalid_argument("Ownership workload pixel count must be positive.");
+
+    if (indices.empty())
+        throw std::invalid_argument("Ownership workload requires at least one candidate.");
+
+    if (indices.size() % 4 != 0)
+    {
+        throw std::invalid_argument(
+            "Ownership workload candidate count must be divisible by four.");
+    }
+
+    if (indices.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("Ownership workload exceeds the owner ID range.");
+
+    std::size_t expected_updates = 0;
+    switch (update_fraction_percent)
+    {
+    case 0:
+        expected_updates = 0;
+        break;
+    case 25:
+        expected_updates = indices.size() / 4;
+        break;
+    case 50:
+        expected_updates = indices.size() / 2;
+        break;
+    case 100:
+        expected_updates = indices.size();
+        break;
+    default:
+        throw std::invalid_argument(
+            "Ownership update fraction must be 0, 25, 50, or 100 percent.");
+    }
+
+    std::vector<std::uint8_t> seen(pixel_count, 0);
+    for (const std::size_t index : indices)
+    {
+        if (index >= pixel_count)
+            throw std::invalid_argument("Ownership workload index is outside the domain.");
+        if (seen[index] != 0)
+            throw std::invalid_argument("Ownership workload indices must be unique.");
+        seen[index] = 1;
+    }
+
+    std::vector<std::size_t> positions(indices.size());
+    std::iota(positions.begin(), positions.end(), std::size_t{0});
+    const std::vector<std::size_t> shuffled_positions =
+        make_permuted_indices(positions, seed);
+
+    std::vector<std::uint8_t> will_update(indices.size(), 0);
+    for (std::size_t i = 0; i < expected_updates; ++i)
+        will_update[shuffled_positions[i]] = 1;
+
+    OwnershipWorkload workload;
+    workload.initial_owner.assign(pixel_count, -1);
+    workload.initial_arrival.assign(pixel_count, 1.0);
+    workload.candidates.reserve(indices.size());
+    workload.expected_updates = expected_updates;
+
+    for (std::size_t i = 0; i < indices.size(); ++i)
+    {
+        workload.candidates.push_back({
+            indices[i],
+            will_update[i] != 0 ? 0.5 : 1.5,
+            static_cast<int>(i + 1)
+        });
+    }
+
+    return workload;
+}
+
 } // namespace kernel_benchmarks
