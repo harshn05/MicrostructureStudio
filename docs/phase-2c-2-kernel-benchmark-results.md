@@ -57,7 +57,7 @@ The following are 1024² median nanoseconds per candidate. All three access patt
 | Compare-and-update, 25% updates | 3.03 | 3.33 | 5.45 |
 | Compare-and-update, 50% updates | 4.33 | 4.67 | 12.31 |
 | Compare-and-update, 100% updates | 1.83 | 2.24 | 9.02 |
-| Compare-only, 100% update workload | 1.44 | 1.52 | 4.82 |
+| Compare-only (candidate set from 100% workload) | 1.44 | 1.52 | 4.82 |
 
 Key observations:
 
