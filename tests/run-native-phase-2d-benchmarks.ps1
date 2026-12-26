@@ -42,6 +42,7 @@ catch {
 
 $env:MICROSTRUCTURECORE_ARCHITECTURE = $env:PROCESSOR_ARCHITECTURE
 $env:MICROSTRUCTURECORE_MACHINE_NAME = $env:COMPUTERNAME
+$env:MICROSTRUCTURECORE_BUILD_CONFIGURATION = $Configuration
 $env:OMP_DYNAMIC = "FALSE"
 $env:OMP_NUM_THREADS = "1"
 
@@ -49,6 +50,7 @@ Write-Host "=== CONFIGURING OPT-IN PHASE 2D BENCHMARK ==="
 Invoke-Checked $cmake.Source @(
     "-S", $repoRoot,
     "-B", $buildPath,
+    "-DCMAKE_BUILD_TYPE=$Configuration",
     "-DBUILD_TESTING=ON",
     "-DMS_ENABLE_PHASE_2D_BENCHMARK=ON"
 )
