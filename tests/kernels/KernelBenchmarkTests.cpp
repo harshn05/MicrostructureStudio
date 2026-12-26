@@ -297,6 +297,125 @@ void check_index_generators()
         "zero span width is rejected");
 }
 
+void check_ownership_workload_generation()
+{
+    using namespace kernel_benchmarks;
+
+    constexpr std::size_t pixel_count = 256;
+    constexpr std::size_t candidate_count = 64;
+    constexpr std::uint64_t seed = 12345;
+    const auto indices = make_row_span_indices(16, 16, candidate_count, 4, 4);
+
+    const std::vector<unsigned int> fractions = {0, 25, 50, 100};
+    for (const unsigned int fraction : fractions)
+    {
+        const OwnershipWorkload workload =
+            make_ownership_workload(pixel_count, indices, fraction, seed);
+        const OwnershipWorkload repeated =
+            make_ownership_workload(pixel_count, indices, fraction, seed);
+
+        const std::size_t expected =
+            candidate_count * static_cast<std::size_t>(fraction) / 100;
+        check(workload.expected_updates == expected,
+              "workload reports the exact requested update count");
+        check(workload.candidates.size() == candidate_count,
+              "workload preserves candidate count");
+        check(workload.initial_owner.size() == pixel_count &&
+              workload.initial_arrival.size() == pixel_count,
+              "workload allocates full-domain owner and arrival arrays");
+        check(workload.candidates.size() == repeated.candidates.size(),
+              "fixed-seed workload preserves candidate count");
+
+        std::vector<double> compare_arrival = workload.initial_arrival;
+        const std::size_t compare_matches = count_ownership_matches(
+            compare_arrival.data(), workload.candidates.data(),
+            workload.candidates.size());
+        check(compare_matches == expected,
+              "compare-only kernel observes the exact requested update fraction");
+        check(compare_arrival == workload.initial_arrival,
+              "compare-only workload measurement leaves initial arrivals unchanged");
+
+        std::vector<int> actual_owner = workload.initial_owner;
+        std::vector<double> actual_arrival = workload.initial_arrival;
+        const std::size_t actual_updates = apply_ownership_updates(
+            actual_owner.data(), actual_arrival.data(),
+            workload.candidates.data(), workload.candidates.size());
+        check(actual_updates == expected,
+              "sequential update kernel performs the exact requested update count");
+
+        std::vector<std::uint8_t> touched(pixel_count, 0);
+        for (std::size_t i = 0; i < workload.candidates.size(); ++i)
+        {
+            const auto& candidate = workload.candidates[i];
+            touched[candidate.pixel_index] = 1;
+            const bool should_update = candidate.arrival_time == 0.5;
+            check(candidate.pixel_index == indices[i],
+                  "workload preserves input candidate traversal order");
+            check(candidate.owner_id == static_cast<int>(i + 1),
+                  "workload assigns deterministic candidate owner IDs");
+            check(actual_arrival[candidate.pixel_index] ==
+                      (should_update ? 0.5 : 1.0),
+                  "workload produces the expected final arrival value");
+            check(actual_owner[candidate.pixel_index] ==
+                      (should_update ? candidate.owner_id : -1),
+                  "workload produces the expected final owner ID");
+
+            check(candidate.pixel_index == repeated.candidates[i].pixel_index &&
+                  candidate.arrival_time == repeated.candidates[i].arrival_time &&
+                  candidate.owner_id == repeated.candidates[i].owner_id,
+                  "fixed seed reproduces the exact candidate workload");
+        }
+
+        for (std::size_t i = 0; i < pixel_count; ++i)
+        {
+            if (touched[i] == 0)
+            {
+                check(actual_owner[i] == -1 && actual_arrival[i] == 1.0,
+                      "untouched domain pixels retain initial owner and arrival");
+            }
+        }
+    }
+
+    const auto half_a = make_ownership_workload(pixel_count, indices, 50, seed);
+    const auto half_b = make_ownership_workload(pixel_count, indices, 50, seed + 1);
+    bool different_selection = false;
+    for (std::size_t i = 0; i < candidate_count; ++i)
+    {
+        if (half_a.candidates[i].arrival_time != half_b.candidates[i].arrival_time)
+            different_selection = true;
+    }
+    check(different_selection,
+          "different seeds change the selected update positions");
+
+    check_throws_invalid_argument(
+        [&] { (void)make_ownership_workload(0, indices, 25, seed); },
+        "zero-sized ownership domain is rejected");
+    check_throws_invalid_argument(
+        [&] { (void)make_ownership_workload(pixel_count, {}, 25, seed); },
+        "empty ownership candidate set is rejected");
+    check_throws_invalid_argument(
+        [&] {
+            (void)make_ownership_workload(
+                pixel_count, make_contiguous_indices(16, 16, 62), 25, seed);
+        },
+        "candidate count not divisible by four is rejected");
+    check_throws_invalid_argument(
+        [&] { (void)make_ownership_workload(pixel_count, indices, 10, seed); },
+        "unsupported update fraction is rejected");
+    check_throws_invalid_argument(
+        [&] {
+            (void)make_ownership_workload(
+                pixel_count, std::vector<std::size_t>{1, 1, 2, 3}, 25, seed);
+        },
+        "duplicate ownership target indices are rejected");
+    check_throws_invalid_argument(
+        [&] {
+            (void)make_ownership_workload(
+                pixel_count, std::vector<std::size_t>{1, 2, 3, 256}, 25, seed);
+        },
+        "out-of-domain ownership target index is rejected");
+}
+
 } // namespace
 
 int main()
@@ -304,6 +423,7 @@ int main()
     check_arithmetic_kernels();
     check_ownership_kernels();
     check_index_generators();
+    check_ownership_workload_generation();
 
     if (failures == 0)
     {
