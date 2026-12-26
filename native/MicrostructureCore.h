@@ -99,6 +99,11 @@ MS_API int MS_CALL ms_test_get_grain(MS_Simulation simulation, int grain_id,
                                      double* birth, double* velocity);
 MS_API int MS_CALL ms_test_get_owner(MS_Simulation simulation, int x, int y);
 MS_API double MS_CALL ms_test_get_arrival(MS_Simulation simulation, int x, int y);
+/* Copies the complete owner/arrival arrays into caller-owned buffers. */
+MS_API int MS_CALL ms_test_copy_state(MS_Simulation simulation,
+                                      int* owner_destination,
+                                      double* arrival_destination,
+                                      uint64_t capacity);
 MS_API int MS_CALL ms_test_get_transformed_pixels(MS_Simulation simulation);
 MS_API void MS_CALL ms_test_render_reference(MS_Simulation simulation,
                                              uint8_t* destination,
