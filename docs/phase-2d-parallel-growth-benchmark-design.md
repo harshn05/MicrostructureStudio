@@ -92,11 +92,15 @@ The summary reports median/minimum/maximum/MAD elapsed time, median throughput, 
 
 ## 6. CMD workflow
 
-From repository-root CMD:
+From repository-root CMD, first run the build and dynamic-loading/state-equivalence contract test only:
+
+    tests\run-native-phase-2d-benchmarks.cmd -ContractOnly
+
+After that passes, start the full Release capture and independent CSV validation:
 
     tests\run-native-phase-2d-benchmarks.cmd
 
-The runner configures only the opt-in benchmark option, builds the two benchmark libraries and the benchmark executable, runs the dynamic-loading/state-equivalence contract test, captures Release observations, and invokes the independent validator.
+The runner configures only the opt-in benchmark option and builds the two benchmark libraries plus the benchmark executable. The `-ContractOnly` switch stops after the smoke state-equivalence test; without it, the runner continues through the full interleaved capture and independent validator.
 
 Default build directory: build_phase_2d_benchmark. Output files:
 
