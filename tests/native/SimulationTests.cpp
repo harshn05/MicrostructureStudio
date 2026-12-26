@@ -33,7 +33,9 @@ int actual_openmp_team_size()
 #pragma omp parallel
     {
 #pragma omp single
-        teamSize = omp_get_num_threads();
+        {
+            teamSize = omp_get_num_threads();
+        }
     }
     return teamSize;
 }
