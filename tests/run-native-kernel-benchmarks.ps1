@@ -23,8 +23,7 @@ $python = Get-Command python -ErrorAction Stop
 try {
     $operatingSystem = Get-CimInstance Win32_OperatingSystem
     $processor = Get-CimInstance Win32_Processor | Select-Object -First 1
-    $env:MICROSTRUCTURECORE_HOST_OS =
-        "$($operatingSystem.Caption) $($operatingSystem.Version) (Build $($operatingSystem.BuildNumber))"
+    $env:MICROSTRUCTURECORE_HOST_OS = "$($operatingSystem.Caption) $($operatingSystem.Version) (Build $($operatingSystem.BuildNumber))"
     $env:MICROSTRUCTURECORE_CPU_MODEL = $processor.Name.Trim()
 }
 catch {
