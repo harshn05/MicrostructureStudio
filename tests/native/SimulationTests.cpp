@@ -9,6 +9,9 @@
 #include <limits>
 #include <string>
 #include <vector>
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+#include <omp.h>
+#endif
 
 namespace
 {
@@ -23,9 +26,9 @@ void check(bool condition, const std::string& message)
     }
 }
 
-void compare_case(const std::string& name, int width, int height,
-                  const std::vector<reference::GrainEvent>& events,
-                  double observation_time)
+void compare_case_once(const std::string& name, int width, int height,
+                       const std::vector<reference::GrainEvent>& events,
+                       double observation_time)
 {
     MS_Simulation sim = ms_create(width, height, 1234);
     check(sim != nullptr, name + ": simulation allocation");
@@ -72,6 +75,11 @@ void compare_case(const std::string& name, int width, int height,
 
             if (reference_pixel.owner >= 0)
             {
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+                check(actual_arrival == reference_pixel.arrival,
+                      name + ": exact arrival mismatch at (" + std::to_string(x) +
+                      "," + std::to_string(y) + ")");
+#endif
                 ++actual_transformed;
                 check(std::isfinite(actual_arrival) &&
                       std::abs(actual_arrival - reference_pixel.arrival) <= 1e-12,
@@ -93,6 +101,24 @@ void compare_case(const std::string& name, int width, int height,
 
     ms_destroy(sim);
 }
+
+void compare_case(const std::string& name, int width, int height,
+                  const std::vector<reference::GrainEvent>& events,
+                  double observation_time)
+{
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    constexpr int threadCounts[] = {1, 2, 4, 8, 16};
+    omp_set_dynamic(0);
+    for (const int threadCount : threadCounts)
+    {
+        omp_set_num_threads(threadCount);
+        compare_case_once(name + " [threads=" + std::to_string(threadCount) + "]",
+                          width, height, events, observation_time);
+    }
+    omp_set_num_threads(1);
+#else
+    compare_case_once(name, width, height, events, observation_time);
+#endif
 }
 
 
@@ -134,6 +160,49 @@ void compare_generated_runs(const std::string& label, MS_Simulation a, MS_Simula
         }
     }
 }
+
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+void check_parallel_stochastic_thread_determinism()
+{
+    constexpr int width = 32;
+    constexpr int height = 28;
+    constexpr std::uint32_t seed = 0x2D2026;
+    constexpr double rate = 0.0008;
+    constexpr int steps = 24;
+
+    omp_set_dynamic(0);
+    omp_set_num_threads(1);
+    MS_Simulation serialThreadCount = ms_create(width, height, seed);
+    check(serialThreadCount != nullptr,
+          "parallel determinism: one-thread simulation allocation");
+    if (!serialThreadCount)
+        return;
+
+    ms_set_parameters(serialThreadCount, rate, 15.0, 25.0);
+    advance_partition(serialThreadCount, 0.25, steps);
+
+    for (const int threadCount : {2, 4, 8, 16})
+    {
+        omp_set_num_threads(threadCount);
+        MS_Simulation parallel = ms_create(width, height, seed);
+        check(parallel != nullptr,
+              "parallel determinism: multi-thread simulation allocation");
+        if (!parallel)
+            continue;
+
+        ms_set_parameters(parallel, rate, 15.0, 25.0);
+        advance_partition(parallel, 0.25, steps);
+        compare_generated_runs(
+            "parallel fixed-seed thread-count determinism [" +
+                std::to_string(threadCount) + " threads]",
+            serialThreadCount, parallel, width, height);
+        ms_destroy(parallel);
+    }
+
+    ms_destroy(serialThreadCount);
+    omp_set_num_threads(1);
+}
+#endif
 
 void check_event_stream_is_partition_independent()
 {
@@ -387,8 +456,14 @@ void check_growth_profile_counters()
     ms_set_parameters(sim, 0.0, 1.0, 1.0);
     check(ms_test_add_grain(sim, 7.25, 5.75, 0.0, 2.0) == 0,
           "growth profile: deterministic grain insertion");
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    omp_set_num_threads(8);
+#endif
     ms_profile_reset(sim);
     ms_step(sim, 0.25);
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    omp_set_num_threads(1);
+#endif
     ms_profile_get(sim, &metrics);
 
     check(metrics.grains_visited == 1,
@@ -506,6 +581,13 @@ void check_grain_area_statistics()
 
 int main()
 {
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    omp_set_dynamic(0);
+    omp_set_num_threads(1);
+    std::cerr << "[INFO] Phase 2D experimental row-parallel build; "
+                 "reference cases run at 1, 2, 4, 8 and 16 threads."
+              << std::endl;
+#endif
     std::cerr << "[RUN] C ABI null and invalid-input contract" << std::endl;
     check(ms_create(0, 4, 1) == nullptr, "zero width must be rejected");
     check(ms_create(4, 0, 1) == nullptr, "zero height must be rejected");
@@ -597,6 +679,11 @@ int main()
 
     std::cerr << "[RUN] grain pixel-area statistics" << std::endl;
     check_grain_area_statistics();
+
+#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+    std::cerr << "[RUN] stochastic thread-count determinism" << std::endl;
+    check_parallel_stochastic_thread_determinism();
+#endif
 
     std::cerr << "[RUN] event stream partition independence" << std::endl;
     check_event_stream_is_partition_independent();
