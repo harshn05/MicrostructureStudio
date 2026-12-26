@@ -80,6 +80,8 @@ SUMMARY_FIELDS = [
     "width",
     "height",
     "candidate_count",
+    "owner_arrival_working_set_bytes",
+    "touched_index_count",
     "access_pattern",
     "update_fraction_percent",
     "sample_count",
@@ -302,6 +304,7 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
             require(len(update_values) == 1,
                     f"Case {key}, variant {variant}: update count changes between blocks")
 
+    order_seeds_by_case: dict[tuple, set[int]] = defaultdict(set)
     for key, block_rows in blocks.items():
         case = key[:-1]
         expected_variants = ARITHMETIC_VARIANTS if case[0] == "arithmetic" else OWNERSHIP_VARIANTS
@@ -312,8 +315,14 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
                 f"Case/block {key}: order positions are missing or duplicated")
         require({row["variant"] for row in block_rows} == expected_variants,
                 f"Case/block {key}: variant coverage is incomplete")
-        require(len({row["order_seed"] for row in block_rows}) == 1,
+        block_seeds = {parse_int(row, "order_seed", 0) for row in block_rows}
+        require(len(block_seeds) == 1,
                 f"Case/block {key}: variants do not share one recorded order seed")
+        order_seeds_by_case[case].update(block_seeds)
+
+    for case, seeds in order_seeds_by_case.items():
+        require(len(seeds) == len(MEASURED_BLOCKS),
+                f"Case {case}: each measured block must use a distinct order seed")
 
 
 def derive_summaries(
@@ -343,6 +352,8 @@ def derive_summaries(
                 "width": width,
                 "height": height,
                 "candidate_count": count,
+                "owner_arrival_working_set_bytes": group[0]["owner_arrival_working_set_bytes"],
+                "touched_index_count": group[0]["touched_index_count"],
                 "access_pattern": pattern,
                 "update_fraction_percent": "" if fraction is None else fraction,
                 "sample_count": len(group),
