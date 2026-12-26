@@ -33,6 +33,8 @@ RAW_FIELDS = [
     "width",
     "height",
     "candidate_count",
+    "owner_arrival_working_set_bytes",
+    "touched_index_count",
     "access_pattern",
     "update_fraction_percent",
     "block_index",
@@ -185,6 +187,10 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         width = parse_int(row, "width", row_number)
         height = parse_int(row, "height", row_number)
         candidate_count = parse_int(row, "candidate_count", row_number)
+        owner_arrival_working_set_bytes = parse_int(
+            row, "owner_arrival_working_set_bytes", row_number
+        )
+        touched_index_count = parse_int(row, "touched_index_count", row_number)
         block_index = parse_int(row, "block_index", row_number)
         order_position = parse_int(row, "order_position", row_number)
         inner_repetitions = parse_int(row, "inner_repetitions", row_number)
@@ -228,11 +234,19 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         ), f"Row {row_number}: candidates_per_second is inconsistent")
 
         if row["family"] == "arithmetic":
+            require(owner_arrival_working_set_bytes == 0 and touched_index_count == 0,
+                    f"Row {row_number}: arithmetic rows must not report ownership working-set data")
             require(row["access_pattern"] == "sequential",
                     f"Row {row_number}: arithmetic access pattern must be sequential")
             require(fraction is None and update_count is None,
                     f"Row {row_number}: arithmetic rows must not report update counts")
         elif row["family"] == "ownership":
+            require(
+                owner_arrival_working_set_bytes == width * height * 12,
+                f"Row {row_number}: owner/arrival working-set byte count is inconsistent",
+            )
+            require(touched_index_count == candidate_count,
+                    f"Row {row_number}: touched-index count must equal unique candidate count")
             require(row["access_pattern"] in ACCESS_PATTERNS,
                     f"Row {row_number}: unknown ownership access pattern")
             require(fraction in (0, 25, 50, 100),
