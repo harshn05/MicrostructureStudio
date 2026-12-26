@@ -290,6 +290,8 @@ def validate(raw_path: Path, summary_path: Path) -> None:
             by_block[int(row["block_index"])].append(row)
 
         serial_elapsed: dict[int, float] = {}
+        order_signatures: set[tuple[str, ...]] = set()
+        order_seeds: set[str] = set()
         for block in MEASURED_BLOCKS:
             block_rows = by_block.get(block, [])
             require(len(block_rows) == len(VARIANTS),
@@ -301,6 +303,14 @@ def validate(raw_path: Path, summary_path: Path) -> None:
                     f"{workload}, block {block}: order positions are incomplete")
             require(len({row["order_seed"] for row in block_rows}) == 1,
                     f"{workload}, block {block}: order seed differs across variants")
+            block_order_seed = block_rows[0]["order_seed"]
+            require(block_order_seed not in order_seeds,
+                    f"{workload}: order seed was reused across measured blocks")
+            order_seeds.add(block_order_seed)
+            order_signatures.add(tuple(
+                row["variant"] for row in
+                sorted(block_rows, key=lambda item: int(item["order_position"]))
+            ))
             require(len({row["state_hash"] for row in block_rows}) == 1,
                     f"{workload}, block {block}: exact state hashes differ")
             require(len({row["coverage"] for row in block_rows}) == 1,
@@ -309,6 +319,11 @@ def validate(raw_path: Path, summary_path: Path) -> None:
                     f"{workload}, block {block}: nucleus count differs")
             serial_row = next(row for row in block_rows if row["variant"] == "serial")
             serial_elapsed[block] = float(serial_row["elapsed_ns"])
+
+        require(len(order_seeds) == len(MEASURED_BLOCKS),
+                f"{workload}: measured blocks did not use distinct order seeds")
+        require(len(order_signatures) >= 3,
+                f"{workload}: variant execution order was not sufficiently shuffled")
 
         workload_state_hashes = {row["state_hash"] for row in samples}
         require(len(workload_state_hashes) == 1,
