@@ -343,13 +343,7 @@
                             BorderThickness="1"
                             CornerRadius="6">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Button
-                                    x:Name="HandToolButton"
-                                    Content="✋"
-                                    Padding="9,5"
-                                    MinWidth="32"
-                                    ToolTip.Tip="Pan tool: drag to move the zoomed image"/>
-                                <Button
+<Button
                                     x:Name="ZoomOutButton"
                                     Content="−"
                                     Padding="9,5"
