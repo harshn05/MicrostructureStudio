@@ -154,9 +154,9 @@ public partial class MainWindow : Window
         HandToolButton.Background = _isHandToolActive
             ? new SolidColorBrush(Color.Parse("#3978D5"))
             : new SolidColorBrush(Color.Parse("#273449"));
-        HandToolButton.ToolTip.Tip = _isHandToolActive
+        ToolTip.SetTip(HandToolButton, _isHandToolActive
             ? "Pan tool active: drag the image to move it"
-            : "Pan tool: drag to move the zoomed image";
+            : "Pan tool: drag to move the zoomed image");
         Viewport.Cursor = new Avalonia.Input.Cursor(
             _isHandToolActive
                 ? Avalonia.Input.StandardCursorType.Hand
