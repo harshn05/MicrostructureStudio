@@ -323,11 +323,55 @@
                     BorderBrush="#293445"
                     BorderThickness="1"
                     CornerRadius="8"
-                    Padding="10">
+                    Padding="10"
+                    ClipToBounds="True">
 
-                    <Image
-                        x:Name="Viewport"
-                        Stretch="Uniform"/>
+                    <Grid ClipToBounds="True">
+                        <Image
+                            x:Name="Viewport"
+                            Stretch="Uniform"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+
+                        <Border
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="8"
+                            Padding="5"
+                            Background="#D9171E29"
+                            BorderBrush="#354153"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button
+                                    x:Name="ZoomOutButton"
+                                    Content="−"
+                                    Padding="9,5"
+                                    MinWidth="32"
+                                    ToolTip.Tip="Zoom out"/>
+                                <TextBlock
+                                    x:Name="ZoomLevelText"
+                                    Text="100%"
+                                    MinWidth="48"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    TextAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="#E6EAF0"/>
+                                <Button
+                                    x:Name="ZoomInButton"
+                                    Content="+"
+                                    Padding="9,5"
+                                    MinWidth="32"
+                                    ToolTip.Tip="Zoom in"/>
+                                <Button
+                                    x:Name="ResetViewButton"
+                                    Content="Reset view"
+                                    Padding="9,5"
+                                    ToolTip.Tip="Reset canvas zoom"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
 
                 </Border>
 
