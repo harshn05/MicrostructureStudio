@@ -186,7 +186,7 @@ public partial class MainWindow : Window
 
     private void OnViewportPointerWheelChanged(object? sender, Avalonia.Input.PointerWheelEventArgs e)
     {
-        if (_isHandToolActive || e.Delta.Y == 0)
+        if (e.Delta.Y == 0)
             return;
 
         Point pointerPosition = e.GetPosition(Viewport);
