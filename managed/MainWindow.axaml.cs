@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     private double _viewportZoom = 1.0;
     private bool _isHandToolActive;
     private bool _isPanning;
-    private Avalonia.Input.Pointer? _panPointer;
+    private Avalonia.Input.IPointer? _panPointer;
     private Point _panStartPointer;
     private Vector _panStartOffset;
     private Vector _viewportPanOffset;
