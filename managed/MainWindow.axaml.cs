@@ -22,7 +22,6 @@ public partial class MainWindow : Window
     private const double MaximumViewportZoom = 8.0;
     private const double ViewportZoomStep = 1.25;
     private double _viewportZoom = 1.0;
-    private bool _isHandToolActive;
     private bool _isPanning;
     private Avalonia.Input.IPointer? _panPointer;
     private Point _panStartPointer;
@@ -99,7 +98,6 @@ public partial class MainWindow : Window
         ZoomInButton.Click += (_, _) => ChangeViewportZoom(ViewportZoomStep);
         ZoomOutButton.Click += (_, _) => ChangeViewportZoom(1.0 / ViewportZoomStep);
         ResetViewButton.Click += (_, _) => ResetViewportZoom();
-        HandToolButton.Click += (_, _) => ToggleHandTool();
         Viewport.PointerPressed += OnViewportPointerPressed;
         Viewport.PointerWheelChanged += OnViewportPointerWheelChanged;
         Viewport.PointerMoved += OnViewportPointerMoved;
@@ -149,27 +147,9 @@ public partial class MainWindow : Window
         UpdateViewportZoom();
     }
 
-    private void ToggleHandTool()
-    {
-        _isHandToolActive = !_isHandToolActive;
-        if (!_isHandToolActive && _isPanning)
-            _panPointer?.Capture(null);
-
-        HandToolButton.Background = _isHandToolActive
-            ? new SolidColorBrush(Color.Parse("#3978D5"))
-            : new SolidColorBrush(Color.Parse("#273449"));
-        ToolTip.SetTip(HandToolButton, _isHandToolActive
-            ? "Pan tool active: drag the image to move it"
-            : "Pan tool: drag to move the zoomed image");
-        Viewport.Cursor = new Avalonia.Input.Cursor(
-            _isHandToolActive
-                ? Avalonia.Input.StandardCursorType.Hand
-                : Avalonia.Input.StandardCursorType.Arrow);
-    }
-
     private void OnViewportPointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
     {
-        if (!_isHandToolActive || _viewportZoom <= MinimumViewportZoom)
+        if (_viewportZoom <= MinimumViewportZoom)
             return;
 
         if (!e.GetCurrentPoint(Viewport).Properties.IsLeftButtonPressed)
@@ -254,7 +234,7 @@ public partial class MainWindow : Window
         Viewport.Cursor = new Avalonia.Input.Cursor(
             _isPanning
                 ? Avalonia.Input.StandardCursorType.SizeAll
-                : _isHandToolActive
+                : _viewportZoom > MinimumViewportZoom
                     ? Avalonia.Input.StandardCursorType.Hand
                     : Avalonia.Input.StandardCursorType.Arrow);
     }
@@ -289,7 +269,6 @@ public partial class MainWindow : Window
         ZoomOutButton.IsEnabled = _viewportZoom > MinimumViewportZoom;
         ZoomInButton.IsEnabled = _viewportZoom < MaximumViewportZoom;
         ResetViewButton.IsEnabled = _viewportZoom != 1.0 || _viewportPanOffset != default;
-        HandToolButton.IsEnabled = _viewportZoom > MinimumViewportZoom;
     }
 
     private bool _controlPanelExpanded = true;
