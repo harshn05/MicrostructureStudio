@@ -157,7 +157,7 @@
 
                                 <TextBox
                                     x:Name="XPixelsBox"
-                                    Text="800"/>
+                                    Text="2400"/>
                             </StackPanel>
 
                             <StackPanel
@@ -170,7 +170,7 @@
 
                                 <TextBox
                                     x:Name="YPixelsBox"
-                                    Text="600"/>
+                                    Text="1400"/>
                             </StackPanel>
 
                         </Grid>
@@ -181,7 +181,7 @@
 
                         <TextBlock
                             x:Name="DimensionLabel"
-                            Text="800 × 600 px"
+                            Text="2400 × 1400 px"
                             FontSize="11"
                             Foreground="#91A0B4"/>
 
@@ -195,21 +195,21 @@
 
                         <TextBox
                             x:Name="RateBox"
-                            Text="0.000012"/>
+                            Text="0.00012"/>
 
                         <TextBlock
                             Text="Minimum growth velocity (px/s)"/>
 
                         <TextBox
                             x:Name="MinVelocityBox"
-                            Text="35"/>
+                            Text="30"/>
 
                         <TextBlock
                             Text="Maximum growth velocity (px/s)"/>
 
                         <TextBox
                             x:Name="MaxVelocityBox"
-                            Text="65"/>
+                            Text="60"/>
 
                         <Button
                             x:Name="ApplyButton"
