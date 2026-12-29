@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -17,6 +18,15 @@ public partial class MainWindow : Window
     private const int DefaultHeight = 600;
     private const int MaxDimension = 4096;
     private const double CompletionCoverage = 1.0;
+    private const double MinimumViewportZoom = 1.0;
+    private const double MaximumViewportZoom = 8.0;
+    private const double ViewportZoomStep = 1.25;
+    private double _viewportZoom = 1.0;
+    private bool _isPanning;
+    private Avalonia.Input.IPointer? _panPointer;
+    private Point _panStartPointer;
+    private Vector _panStartOffset;
+    private Vector _viewportPanOffset;
 
     private SimulationWorker? _worker;
     private WriteableBitmap? _bitmap;
@@ -85,6 +95,15 @@ public partial class MainWindow : Window
             }
         };
         ToggleControlPanelButton.Click += (_, _) => ToggleControlPanel();
+        ZoomInButton.Click += (_, _) => ChangeViewportZoom(ViewportZoomStep);
+        ZoomOutButton.Click += (_, _) => ChangeViewportZoom(1.0 / ViewportZoomStep);
+        ResetViewButton.Click += (_, _) => ResetViewportZoom();
+        Viewport.PointerPressed += OnViewportPointerPressed;
+        Viewport.PointerWheelChanged += OnViewportPointerWheelChanged;
+        Viewport.PointerMoved += OnViewportPointerMoved;
+        Viewport.PointerReleased += OnViewportPointerReleased;
+        Viewport.PointerCaptureLost += OnViewportPointerCaptureLost;
+        UpdateViewportZoom();
 
         if (Design.IsDesignMode)
         {
@@ -114,6 +133,142 @@ public partial class MainWindow : Window
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
         _uiResponsiveness.StartHeartbeatSchedule(System.Diagnostics.Stopwatch.GetTimestamp());
         _uiHeartbeatTimer.Start();
+    }
+
+    private void ChangeViewportZoom(double factor)
+    {
+        _viewportZoom = Math.Clamp(
+            _viewportZoom * factor,
+            MinimumViewportZoom,
+            MaximumViewportZoom);
+        if (_viewportZoom == MinimumViewportZoom)
+            _viewportPanOffset = default;
+        ClampViewportPanOffset();
+        UpdateViewportZoom();
+    }
+
+    private void OnViewportPointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        if (_viewportZoom <= MinimumViewportZoom)
+            return;
+
+        if (!e.GetCurrentPoint(Viewport).Properties.IsLeftButtonPressed)
+            return;
+
+        _isPanning = true;
+        _panPointer = e.Pointer;
+        _panStartPointer = e.GetPosition(Viewport);
+        _panStartOffset = _viewportPanOffset;
+        e.Pointer.Capture(Viewport);
+        Viewport.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.SizeAll);
+        e.Handled = true;
+    }
+
+    private void OnViewportPointerWheelChanged(object? sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (e.Delta.Y == 0)
+            return;
+
+        Point pointerPosition = e.GetPosition(Viewport);
+        double oldZoom = _viewportZoom;
+        double factor = Math.Pow(ViewportZoomStep, e.Delta.Y);
+        double newZoom = Math.Clamp(
+            oldZoom * factor,
+            MinimumViewportZoom,
+            MaximumViewportZoom);
+
+        if (Math.Abs(newZoom - oldZoom) < 0.0001)
+            return;
+
+        // Keep the image point beneath the pointer stationary while zooming.
+        Vector pointerFromCenter = pointerPosition - new Point(
+            Viewport.Bounds.Width / 2,
+            Viewport.Bounds.Height / 2);
+        Vector imagePointFromCenter = (pointerFromCenter - _viewportPanOffset) / oldZoom;
+
+        _viewportZoom = newZoom;
+        _viewportPanOffset = pointerFromCenter - imagePointFromCenter * newZoom;
+
+        if (_viewportZoom == MinimumViewportZoom)
+            _viewportPanOffset = default;
+
+        ClampViewportPanOffset();
+        UpdateViewportZoom();
+        e.Handled = true;
+    }
+
+    private void OnViewportPointerMoved(object? sender, Avalonia.Input.PointerEventArgs e)
+    {
+        if (!_isPanning || _panPointer != e.Pointer)
+            return;
+
+        Point current = e.GetPosition(Viewport);
+        Vector delta = current - _panStartPointer;
+        _viewportPanOffset = _panStartOffset + delta;
+        ClampViewportPanOffset();
+        UpdateViewportZoom();
+        e.Handled = true;
+    }
+
+    private void OnViewportPointerReleased(object? sender, Avalonia.Input.PointerReleasedEventArgs e)
+    {
+        if (!_isPanning || _panPointer != e.Pointer)
+            return;
+
+        _isPanning = false;
+        _panPointer = null;
+        e.Pointer.Capture(null);
+        UpdateViewportCursor();
+        e.Handled = true;
+    }
+
+    private void OnViewportPointerCaptureLost(object? sender, Avalonia.Input.PointerCaptureLostEventArgs e)
+    {
+        _isPanning = false;
+        _panPointer = null;
+        UpdateViewportCursor();
+    }
+
+    private void UpdateViewportCursor()
+    {
+        Viewport.Cursor = new Avalonia.Input.Cursor(
+            _isPanning
+                ? Avalonia.Input.StandardCursorType.SizeAll
+                : _viewportZoom > MinimumViewportZoom
+                    ? Avalonia.Input.StandardCursorType.Hand
+                    : Avalonia.Input.StandardCursorType.Arrow);
+    }
+
+    private void ClampViewportPanOffset()
+    {
+        if (Viewport.Parent is not Control viewportHost)
+            return;
+
+        double maxX = Math.Max(0, (Viewport.Bounds.Width * _viewportZoom - viewportHost.Bounds.Width) / 2);
+        double maxY = Math.Max(0, (Viewport.Bounds.Height * _viewportZoom - viewportHost.Bounds.Height) / 2);
+        _viewportPanOffset = new Vector(
+            Math.Clamp(_viewportPanOffset.X, -maxX, maxX),
+            Math.Clamp(_viewportPanOffset.Y, -maxY, maxY));
+    }
+
+    private void ResetViewportZoom()
+    {
+        _viewportZoom = 1.0;
+        _viewportPanOffset = default;
+        UpdateViewportZoom();
+    }
+
+    private void UpdateViewportZoom()
+    {
+        Viewport.RenderTransformOrigin = RelativePoint.Center;
+        var transform = new TransformGroup();
+        transform.Children.Add(new ScaleTransform(_viewportZoom, _viewportZoom));
+        transform.Children.Add(new TranslateTransform(_viewportPanOffset.X, _viewportPanOffset.Y));
+        Viewport.RenderTransform = transform;
+        ZoomLevelText.Text = $"{_viewportZoom * 100:0}%";
+        ZoomOutButton.IsEnabled = _viewportZoom > MinimumViewportZoom;
+        ZoomInButton.IsEnabled = _viewportZoom < MaximumViewportZoom;
+        ResetViewButton.IsEnabled = _viewportZoom != 1.0 || _viewportPanOffset != default;
     }
 
     private bool _controlPanelExpanded = true;
