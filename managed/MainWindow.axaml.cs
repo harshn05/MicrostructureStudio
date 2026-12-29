@@ -101,6 +101,7 @@ public partial class MainWindow : Window
         ResetViewButton.Click += (_, _) => ResetViewportZoom();
         HandToolButton.Click += (_, _) => ToggleHandTool();
         Viewport.PointerPressed += OnViewportPointerPressed;
+        Viewport.PointerWheelChanged += OnViewportPointerWheelChanged;
         Viewport.PointerMoved += OnViewportPointerMoved;
         Viewport.PointerReleased += OnViewportPointerReleased;
         Viewport.PointerCaptureLost += OnViewportPointerCaptureLost;
@@ -180,6 +181,39 @@ public partial class MainWindow : Window
         _panStartOffset = _viewportPanOffset;
         e.Pointer.Capture(Viewport);
         Viewport.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.SizeAll);
+        e.Handled = true;
+    }
+
+    private void OnViewportPointerWheelChanged(object? sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (_isHandToolActive || e.Delta.Y == 0)
+            return;
+
+        Point pointerPosition = e.GetPosition(Viewport);
+        double oldZoom = _viewportZoom;
+        double factor = Math.Pow(ViewportZoomStep, e.Delta.Y);
+        double newZoom = Math.Clamp(
+            oldZoom * factor,
+            MinimumViewportZoom,
+            MaximumViewportZoom);
+
+        if (Math.Abs(newZoom - oldZoom) < 0.0001)
+            return;
+
+        // Keep the image point beneath the pointer stationary while zooming.
+        Vector pointerFromCenter = pointerPosition - new Point(
+            Viewport.Bounds.Width / 2,
+            Viewport.Bounds.Height / 2);
+        Vector imagePointFromCenter = (pointerFromCenter - _viewportPanOffset) / oldZoom;
+
+        _viewportZoom = newZoom;
+        _viewportPanOffset = pointerFromCenter - imagePointFromCenter * newZoom;
+
+        if (_viewportZoom == MinimumViewportZoom)
+            _viewportPanOffset = default;
+
+        ClampViewportPanOffset();
+        UpdateViewportZoom();
         e.Handled = true;
     }
 
