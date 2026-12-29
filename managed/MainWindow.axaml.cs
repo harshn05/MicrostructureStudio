@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -17,6 +18,10 @@ public partial class MainWindow : Window
     private const int DefaultHeight = 600;
     private const int MaxDimension = 4096;
     private const double CompletionCoverage = 1.0;
+    private const double MinimumViewportZoom = 1.0;
+    private const double MaximumViewportZoom = 8.0;
+    private const double ViewportZoomStep = 1.25;
+    private double _viewportZoom = 1.0;
 
     private SimulationWorker? _worker;
     private WriteableBitmap? _bitmap;
@@ -85,6 +90,10 @@ public partial class MainWindow : Window
             }
         };
         ToggleControlPanelButton.Click += (_, _) => ToggleControlPanel();
+        ZoomInButton.Click += (_, _) => ChangeViewportZoom(ViewportZoomStep);
+        ZoomOutButton.Click += (_, _) => ChangeViewportZoom(1.0 / ViewportZoomStep);
+        ResetViewButton.Click += (_, _) => ResetViewportZoom();
+        UpdateViewportZoom();
 
         if (Design.IsDesignMode)
         {
@@ -114,6 +123,31 @@ public partial class MainWindow : Window
         StatusText.Text = $"Ready | Seed: {_currentSeed} | Domain: {_simulationWidth} × {_simulationHeight} px";
         _uiResponsiveness.StartHeartbeatSchedule(System.Diagnostics.Stopwatch.GetTimestamp());
         _uiHeartbeatTimer.Start();
+    }
+
+    private void ChangeViewportZoom(double factor)
+    {
+        _viewportZoom = Math.Clamp(
+            _viewportZoom * factor,
+            MinimumViewportZoom,
+            MaximumViewportZoom);
+        UpdateViewportZoom();
+    }
+
+    private void ResetViewportZoom()
+    {
+        _viewportZoom = 1.0;
+        UpdateViewportZoom();
+    }
+
+    private void UpdateViewportZoom()
+    {
+        Viewport.RenderTransformOrigin = RelativePoint.Center;
+        Viewport.RenderTransform = new ScaleTransform(_viewportZoom, _viewportZoom);
+        ZoomLevelText.Text = $"{_viewportZoom * 100:0}%";
+        ZoomOutButton.IsEnabled = _viewportZoom > MinimumViewportZoom;
+        ZoomInButton.IsEnabled = _viewportZoom < MaximumViewportZoom;
+        ResetViewButton.IsEnabled = _viewportZoom != 1.0;
     }
 
     private bool _controlPanelExpanded = true;
