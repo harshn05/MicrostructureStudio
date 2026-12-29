@@ -14,8 +14,8 @@ namespace MicrostructureStudio;
 
 public partial class MainWindow : Window
 {
-    private const int DefaultWidth = 800;
-    private const int DefaultHeight = 600;
+    private const int DefaultWidth = 2400;
+    private const int DefaultHeight = 1400;
     private const int MaxDimension = 4096;
     private const double CompletionCoverage = 1.0;
     private const double MinimumViewportZoom = 1.0;
@@ -112,9 +112,9 @@ public partial class MainWindow : Window
         }
 
         SeedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
-        _currentRate = 0.000012;
-        _currentMinimumVelocity = 35;
-        _currentMaximumVelocity = 65;
+        _currentRate = 0.00012;
+        _currentMinimumVelocity = 30;
+        _currentMaximumVelocity = 60;
 
         ApplyButton.Click += async (_, _) => await ApplyParametersAsync();
         CaptureBaselineButton.Click += (_, _) => StartManagedBaselineCapture();
