@@ -142,6 +142,9 @@ public partial class MainWindow : Window
             _viewportZoom * factor,
             MinimumViewportZoom,
             MaximumViewportZoom);
+        if (_viewportZoom == MinimumViewportZoom)
+            _viewportPanOffset = default;
+        ClampViewportPanOffset();
         UpdateViewportZoom();
     }
 
@@ -188,6 +191,7 @@ public partial class MainWindow : Window
         Point current = e.GetPosition(Viewport);
         Vector delta = current - _panStartPointer;
         _viewportPanOffset = _panStartOffset + delta;
+        ClampViewportPanOffset();
         UpdateViewportZoom();
         e.Handled = true;
     }
@@ -219,6 +223,18 @@ public partial class MainWindow : Window
                 : _isHandToolActive
                     ? Avalonia.Input.StandardCursorType.Hand
                     : Avalonia.Input.StandardCursorType.Arrow);
+    }
+
+    private void ClampViewportPanOffset()
+    {
+        if (Viewport.Parent is not Control viewportHost)
+            return;
+
+        double maxX = Math.Max(0, (Viewport.Bounds.Width * _viewportZoom - viewportHost.Bounds.Width) / 2);
+        double maxY = Math.Max(0, (Viewport.Bounds.Height * _viewportZoom - viewportHost.Bounds.Height) / 2);
+        _viewportPanOffset = new Vector(
+            Math.Clamp(_viewportPanOffset.X, -maxX, maxX),
+            Math.Clamp(_viewportPanOffset.Y, -maxY, maxY));
     }
 
     private void ResetViewportZoom()
