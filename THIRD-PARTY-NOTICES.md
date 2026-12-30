@@ -7,7 +7,7 @@ by those projects.
 | Component | Used by | Licence / notice source |
 |---|---|---|
 | Avalonia UI | Managed UI framework and controls | MIT; https://github.com/AvaloniaUI/Avalonia |
-| .NET 10 runtime | Self-contained managed application runtime | Microsoft .NET licence and third-party notices; retain the files supplied with the installed .NET runtime |
+| .NET 11 runtime | Self-contained managed application runtime | Microsoft .NET licence and third-party notices; retain the files supplied with the installed .NET runtime |
 | SkiaSharp | Avalonia rendering backend dependency | MIT; https://github.com/mono/SkiaSharp |
 | HarfBuzzSharp | Text shaping dependency | MIT; https://github.com/mono/SkiaSharp |
 | MicroCom.Runtime | Avalonia native interop dependency | Check the package's licence metadata and retain its notice |
