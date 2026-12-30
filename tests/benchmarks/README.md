@@ -7,7 +7,7 @@ The benchmark measures two parts of the native engine using repeatable workloads
 - **Simulation stepping**: time taken to advance a simulation through a fixed sequence of time steps, plus derived step throughput.
 - **RGBA rendering**: average time to render the final simulation state into an RGBA buffer.
 
-It is a performance measurement tool, not a correctness test. Use the native deterministic reference tests in [../native/](../native/) when checking numerical correctness. This benchmark records simulation metrics as context, but it does not compare the solver against the independent reference implementation.
+It is a performance measurement tool, not a correctness test. Use the native deterministic reference tests in [native deterministic tests](../native/README.md) when checking numerical correctness. This benchmark records simulation metrics as context, but it does not compare the solver against the independent reference implementation.
 
 ## Files
 
