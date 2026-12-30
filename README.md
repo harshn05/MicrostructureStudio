@@ -231,18 +231,9 @@ This runs the native deterministic-reference, rendering-equivalence, spatial-sup
 
 Build directories, bin/, obj/, PDB files, publish output and archives are excluded by .gitignore. Do not commit local paths, compiler installations, NuGet caches or generated binaries.
 
-## Roadmap
+## Project status
 
-- [x] Background simulation, worker-owned native-session lifecycle and bounded frame delivery.
-- [x] Grain statistics, histograms and scientific data export.
-- [x] Consistent export snapshots and worker fault recovery.
-- [ ] Responsiveness and throughput measurements (Phase 2B-2 P5).
-- [ ] Exact spatial acceleration for larger domains (Phase 2C).
-- [ ] Deterministic parallel execution (Phase 2D; OpenMP or another portable approach to be evaluated).
-- [ ] Alternative selectable growth physics, including anisotropic models (Phase 3A).
-- [ ] 3D engine and visualization feasibility (Phase 3B).
-
-See the [detailed roadmap](roadmap.md) for completed milestones, acceptance criteria and planned work.
+The core simulation engine, managed application, scientific data export and correctness-test infrastructure are implemented. Performance profiling and parallel execution approaches have also been evaluated. See the [detailed roadmap](roadmap.md) for completed engineering decisions and planned development.
 
 ## License
 
