@@ -64,9 +64,9 @@ def build():
     assets=ROOT/"assets"
     if assets.is_dir(): shutil.copytree(assets,DOCS/"assets",dirs_exist_ok=True)
     # MkDocs Exporter resolves PDF assets from docs_dir.
-    for relative in ("tools/docs/pdf.css","tools/docs/pdf-build.css","tools/docs/pdf-toc.css","tools/docs/pdf-justify.css","tools/docs/covers/front.html.j2","tools/docs/pdf-toc.html.j2","tools/docs/site.css","tools/docs/overrides/main.html"):
+    for relative in ("tools/docs/pdf.css","tools/docs/pdf-build.css","tools/docs/pdf-toc.css","tools/docs/pdf-justify.css","tools/docs/covers/front.html.j2","tools/docs/pdf-toc.html.j2","tools/docs/site.css","tools/docs/overrides/main.html","tools/docs/mathjax.js"):
         source=ROOT/relative
-        target=(DOCS/"stylesheets/site.css") if relative=="tools/docs/site.css" else DOCS/relative
+        target=(DOCS/"stylesheets/site.css") if relative=="tools/docs/site.css" else (DOCS/"javascripts/mathjax.js") if relative=="tools/docs/mathjax.js" else DOCS/relative
         target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(source,target)
     print(f"Staged {len(sources)} Markdown files, referenced assets and documentation tooling into docs/.")
     return 0
