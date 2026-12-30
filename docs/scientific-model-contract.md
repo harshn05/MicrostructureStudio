@@ -11,7 +11,7 @@ The model is kinetic and earliest-arrival based. It is not a phase-field model, 
 
 ## 2. Domain and pixel sampling
 
-The domain has integer width `w` and height `h`. Pixel `(x,y)`, with `0 <= x < w` and `0 <= y < h`, is represented by its centre:
+The domain has integer width `w` and height `h`. Pixel `(x, y)`, with `0 <= x < w` and `0 <= y < h`, is represented by its centre:
 
 $$
 \mathbf{x}_{xy}=(x+1/2,\ y+1/2).
@@ -29,9 +29,15 @@ This is distinct from the earlier homogeneous full-domain candidate-acceptance r
 
 ## 4. Growth and ownership
 
-Each grain has a birth position, birth time, and constant positive scalar radial velocity. Its ideal radius is $$R_i(t)=v_i(t-t_i)$$. Its analytical arrival time at a point is
+Each grain has a birth position, birth time, and constant positive scalar radial velocity. Its ideal radius is
 
-$$
+$
+R_i(t)=v_i(t-t_i)
+$
+
+Its analytical arrival time at a point is
+
+$
 \tau_i(\mathbf{x})=t_i+\frac{\|\mathbf{x}-\mathbf{x}_i\|_2}{v_i}.
 $$
 
