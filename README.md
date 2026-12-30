@@ -19,7 +19,8 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 - Consistent run-record and scientific export snapshots, with worker fault recovery.
 - Native C++ engine exposed through a small C ABI and consumed through C# P/Invoke.
 - CMake build support for MSVC and MinGW-w64.
-- Self-contained .NET publishing for Windows x64.
+- Self-contained, single-file .NET publishing for Windows x64.
+- Release output excludes PDB debugging-symbol files.
 - Static compiler runtime linking options for native Windows deployment.
 
 **OpenMP is not implemented in this version.** The simulation and renderer currently run serially in the native engine. The managed worker provides background execution; it does not imply native parallelism.
@@ -28,10 +29,9 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ![Microstructure Studio Screenshot](docs/screenshot.png)
 
-
 ## Architecture
 
-```text
+~~~text
 Avalonia UI / C# / .NET 11
         |
         | commands / immutable snapshots
@@ -52,12 +52,13 @@ Worker snapshot -> capacity-one latest-frame mailbox
         |
         v
 Avalonia WriteableBitmap
-```
+~~~
 
-- `managed/` — Avalonia desktop application, worker orchestration and P/Invoke declarations.
-- `native/` — independent C++ simulation engine.
-- `docs/` — architecture and mathematical model.
-- `scripts/` — build and run helpers for both compiler toolchains.
+- **managed/** — Avalonia desktop application, worker orchestration and P/Invoke declarations.
+- **native/** — independent C++ simulation engine.
+- **docs/** — architecture and mathematical model.
+- **scripts/** — build and run helpers for both compiler toolchains.
+- **cmake/** — CMake helper scripts used by the build and publish targets.
 
 The worker exclusively owns each live native simulation session. Native calls and destruction are serialized on its owner thread. The UI consumes bounded, generation-tagged snapshots rather than accessing the live native session directly. Replay uses an isolated temporary native session.
 
@@ -67,10 +68,10 @@ The native library does not depend on Avalonia or .NET. This separation is inten
 
 The nucleation rate $J$ is defined per unit of currently available area and time. In this 2D pixel model, the instantaneous intensity is $J A_{\\mathrm{available}}(t)$, where available area counts pixel centres not yet reached by any grain:
 
-$
+$$
 N_{\\mathrm{new}} \\sim
 \\mathrm{Poisson}\\!\\left(J A_{\\mathrm{available}}(t)\\Delta t\\right)
-$
+$$
 
 The native engine uses candidate-event thinning to realize this state-dependent intensity. Candidate positions are sampled uniformly over the domain and accepted only when their pixel centre is still available at the candidate birth time. Thus, fully transformed regions cannot nucleate new grains.
 
@@ -109,61 +110,85 @@ The managed project currently references Avalonia 12.2.0.
 
 ## Build
 
-Open the appropriate WinDev terminal with the compiler, CMake, Ninja and `dotnet` available on `PATH`. Run commands from the repository root.
+Open the appropriate WinDev terminal with the compiler, CMake, Ninja and dotnet available on PATH. Run commands from the repository root.
+
+Both build scripts configure a Release build, compile the native engine, publish the managed application for win-x64, copy MicrostructureCore.dll beside the executable and remove PDB files from the publish directory.
 
 ### MSVC
 
-```bat
-scripts\\build-msvc.bat
-```
+Build:
 
-This configures `build_msvc/`, builds `MicrostructureCore.dll` with the static MSVC runtime (`/MT` for Release), publishes the managed application as self-contained `win-x64`, and copies the native DLL beside the executable.
+~~~bat
+scripts\build-msvc.bat
+~~~
 
 Run:
 
-```bat
-scripts\\run-msvc.bat
-```
+~~~bat
+scripts\run-msvc.bat
+~~~
+
+The MSVC build uses the static MSVC runtime for the native Release build. Its publish output is:
+
+~~~text
+build_msvc/dotnet_publish/
+~~~
 
 ### MinGW-w64
 
-```bat
-scripts\\build-mingw.bat
-```
+Build:
 
-This configures `build_mingw/`, builds the native DLL with static GCC / C++ runtime link options, publishes the managed application as self-contained `win-x64`, and copies the native DLL beside the executable.
+~~~bat
+scripts\build-mingw.bat
+~~~
 
 Run:
 
-```bat
-scripts\\run-mingw.bat
-```
+~~~bat
+scripts\run-mingw.bat
+~~~
+
+The MinGW build requests static GCC and C++ runtime linking for the native DLL. Its publish output is:
+
+~~~text
+build_mingw/dotnet_publish/
+~~~
 
 ### Direct CMake commands
 
+If you prefer to invoke CMake directly, use the matching build directory.
+
 MSVC:
 
-```bat
+~~~bat
 cmake -S . -B build_msvc -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build_msvc --config Release --target publish_dotnet
-```
+cmake --build build_msvc --config Release --target publish_dotnet --parallel
+~~~
 
-MinGW:
+MinGW-w64:
 
-```bat
+~~~bat
 cmake -S . -B build_mingw -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build_mingw --config Release --target publish_dotnet
-```
+cmake --build build_mingw --config Release --target publish_dotnet --parallel
+~~~
 
-The publish directory is:
+To rebuild after changing source files, run the corresponding cmake --build command again. CMake will rebuild the native target as needed and run the .NET publish step.
 
-```text
-build_<toolchain>/dotnet_publish/
-```
+### Publish output
 
-It contains `MicrostructureStudio.exe`, managed dependencies, the self-contained .NET runtime, and `MicrostructureCore.dll`.
+The publish directory is intentionally minimal:
 
-Self-contained publishing is enforced by the managed project and the CMake publish target. There is no framework-dependent publishing switch for this Windows x64 application.
+~~~text
+dotnet_publish/
+|-- MicrostructureStudio.exe
++-- MicrostructureCore.dll
+~~~
+
+- **MicrostructureStudio.exe** is the self-contained, single-file managed application. The .NET runtime and managed dependencies are bundled into the executable. Required bundled native/content components may be extracted to a temporary location at runtime.
+- **MicrostructureCore.dll** is the native C++ simulation engine loaded by the application through P/Invoke. It remains beside the executable.
+- PDB debugging-symbol files are removed automatically after publishing. They are not required to run the application.
+
+The build uses the official dotnet publish mechanism through the CMake publish_dotnet target. Single-file and self-contained publishing are configured in the managed project and reinforced by the CMake publish command. There is no framework-dependent publishing switch for this Windows x64 application.
 
 ## Simulation defaults
 
@@ -179,16 +204,19 @@ These are demonstration values, not calibrated material parameters.
 
 ## Deployment notes
 
-- The application is published for `win-x64`.
+- The application is published for win-x64.
 - Self-contained publishing bundles the .NET runtime; it does not bundle Windows itself.
+- Single-file publishing combines the managed application and its managed dependencies into MicrostructureStudio.exe. Some bundled native/content files may be extracted at runtime.
+- MicrostructureCore.dll is a separate native library and must remain in the same directory as the executable.
+- PDB files are intentionally excluded from the publish output. Keep local build symbols if source-level debugging is needed.
 - The MSVC native DLL uses the static MSVC runtime in Release configuration.
-- MinGW builds request static GCC and C++ runtimes. Verify actual dependencies for the chosen MinGW distribution with `objdump -p MicrostructureCore.dll`.
+- MinGW builds request static GCC and C++ runtimes. Verify actual dependencies for the chosen MinGW distribution with objdump -p MicrostructureCore.dll.
 - Windows system DLLs and API-set dependencies remain operating-system dependencies.
 - Before redistributing binaries, review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and include the full applicable third-party licence texts and runtime notices.
 
 ## Repository hygiene
 
-Build directories, `bin/`, `obj/`, PDB files, publish output and archives are excluded by `.gitignore`. Do not commit local WinDev paths, compiler installations, NuGet caches or generated binaries.
+Build directories, bin/, obj/, PDB files, publish output and archives are excluded by .gitignore. Do not commit local WinDev paths, compiler installations, NuGet caches or generated binaries.
 
 ## Roadmap
 
@@ -202,7 +230,6 @@ Build directories, `bin/`, `obj/`, PDB files, publish output and archives are ex
 - [ ] 3D engine and visualization feasibility (Phase 3B).
 
 See the [detailed roadmap](roadmap.md) for completed milestones, acceptance criteria and planned work.
-
 
 ## License
 
