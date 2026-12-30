@@ -96,7 +96,7 @@ def build() -> int:
         shutil.copytree(assets, DOCS / "assets", dirs_exist_ok=True)
 
     # MkDocs Exporter resolves print assets from the documentation root.
-    for relative in ("tools/docs/pdf.css", "tools/docs/pdf-toc.css", "tools/docs/pdf-justify.css", "tools/docs/covers/front.html.j2", "tools/docs/pdf-toc.html.j2"):
+    for relative in ("tools/docs/pdf.css", "tools/docs/pdf-build.css", "tools/docs/pdf-toc.css", "tools/docs/pdf-justify.css", "tools/docs/covers/front.html.j2", "tools/docs/pdf-toc.html.j2"):
         source = ROOT / relative
         target = DOCS / relative
         target.parent.mkdir(parents=True, exist_ok=True)
