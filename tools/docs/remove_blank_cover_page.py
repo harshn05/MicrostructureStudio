@@ -20,6 +20,9 @@ def _replace_span(page, span, text, dark_override=None):
 def _repair_pagination(doc):
     total=doc.page_count
     for index,page in enumerate(doc):
+        # Keep the branded cover clean: no printed page number on page one.
+        if index == 0:
+            continue
         # The exporter footer counter is disabled in mkdocs.yml. Paint one
         # authoritative counter after removing the accidental cover page.
         label=f"Page {index+1} of {total}"
