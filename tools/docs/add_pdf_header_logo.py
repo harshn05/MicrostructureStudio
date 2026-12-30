@@ -17,7 +17,10 @@ def add_logo(path: Path) -> int:
                 raise RuntimeError(f"Running header missing on page {page.number+1}.")
             rect=pymupdf.Rect(38.5,19.3,48.5,29.3)
             page.draw_rect(rect,color=(.153,.659,.835),fill=(.063,.102,.208),width=.8,overlay=True)
-            page.insert_textbox(pymupdf.Rect(39.0,20.2,48.0,28.7),"M",fontname="hebo",fontsize=7.4,color=(.439,.835,.898),align=1,overlay=True)
+            page.draw_line((40.5,27.0),(40.5,21.5),color=(.439,.835,.898),width=1.0,overlay=True)
+            page.draw_line((40.5,21.5),(43.5,25.0),color=(.439,.835,.898),width=1.0,overlay=True)
+            page.draw_line((43.5,25.0),(46.5,21.5),color=(.439,.835,.898),width=1.0,overlay=True)
+            page.draw_line((46.5,21.5),(46.5,27.0),color=(.439,.835,.898),width=1.0,overlay=True)
             count+=1
         fd,tmp=tempfile.mkstemp(suffix=".pdf",dir=path.parent); os.close(fd)
         doc.save(tmp,garbage=4,deflate=True)
