@@ -66,7 +66,7 @@ The suite includes a statistical multi-seed check for the available-area nucleat
 
 It runs many independent seeded simulations with an initial deterministic grain, then reconstructs the available-pixel-time from the accepted grain history. The observed number of subsequently accepted nuclei is compared with the expected intensity:
 
-`J \times \int A_{available}(t)\,dt`
+$J \times \int A_{\mathrm{available}}(t)\,dt$
 
 The test also checks that the scenario exercises meaningful thinning, rather than behaving like an unthinned constant-area process.
 
