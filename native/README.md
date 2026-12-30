@@ -258,24 +258,11 @@ The native CMake file deliberately separates shipped code from test and measurem
 
 The benchmark and profiling targets are not part of the normal production build. Keep their results distinct from production application measurements, and record build type, compiler, source revision, workload, dimensions, parameters, seed, timestep schedule, and measurement method.
 
-### Profiling instrumentation
+### Profiling instrumentation and test-only API
 
-When `MICROSTRUCTURECORE_PROFILE` is defined for a dedicated executable, the engine accumulates counters and nanosecond timings for areas such as:
+Profiling counters, stage timers, and deterministic test seams are conditionally compiled into dedicated verification and measurement targets. They are not enabled in the shipped `MicrostructureCore` shared library.
 
-- Nucleation and growth time.
-- Grain setup and growth traversal.
-- Bounding-box and row/chord candidate traversal.
-- Annulus/disk pixels and arrival-time evaluations.
-- Ownership comparisons and updates.
-- Renderer pixels and edge pixels.
-
-The profiling structure is conditionally declared in the header. These hooks are not enabled for the production shared-library target.
-
-### Test-only API
-
-When `MICROSTRUCTURECORE_TESTING` is defined, additional functions expose deterministic test seams and state inspection, including adding a grain with known parameters, reading grain data, inspecting pixel ownership and arrival times, copying complete owner/arrival arrays, reading transformed-pixel counts, and invoking the reference renderer.
-
-These symbols are deliberately compiled only into opt-in test/benchmark targets. They are not part of the shipped shared library's production API.
+The detailed profile metrics, paired baseline methodology, and profiling runner are documented in the [native profiling guide](../tests/profiling/README.md). The deterministic test seams and their use in solver verification are documented in the [native test guide](../tests/native/README.md).
 
 ## 8. Experimental Phase 2D parallel path
 
