@@ -73,20 +73,11 @@ For valid dimensions and observation time, it allocates one pixel state per doma
 
 Invalid individual events are skipped rather than causing the entire solve to fail. Events born after the observation time are also skipped.
 
-## How native tests use the oracle
+## Integration with native tests
 
-The native test helper `compare_case_once`:
-1. Creates a production simulation with deterministic event injection.
-2. Disables stochastic nucleation for that case.
-3. Inserts the supplied `GrainEvent` sequence in order.
-4. Advances the production engine in intervals no larger than 0.25.
-5. At every resulting simulation time, calls `reference::solve` with the complete event list.
-6. Compares every production pixel owner against the reference owner.
-7. Compares arrival values, transformed-pixel count, historical transformed count and coverage.
+The native deterministic suite calls `reference::solve` with the complete event list at successive observation times, then compares the production solver's pixel ownership and arrival state with the oracle. The oracle remains independent: it receives events and an observation time, and does not call into the production engine.
 
-For owned pixels, the test requires a finite production arrival and compares it with the reference value within the stated tolerance. For unowned pixels, the production engine must retain an infinite arrival value.
-
-When the experimental OpenMP build is enabled, the same deterministic reference cases are repeated with requested OpenMP team sizes of 1, 2, 4, 8 and 16. That test path checks exact arrival equality in addition to the owner and numerical comparisons.
+The native test guide documents the test harness, comparison responsibilities, optional profiling checks, and experimental OpenMP test configuration: [Native Simulation Tests](../native/README.md).
 
 ## Behaviour covered by the reference comparisons
 
