@@ -4,7 +4,7 @@ This directory contains isolated C++ kernels used to investigate the performance
 
 These are **standalone benchmark kernels**, not a second implementation of the complete simulation engine. They isolate small computational stages so that their arithmetic, memory access patterns, candidate density, and update behaviour can be tested and measured independently.
 
-The code in this directory does not compile or link `native/MicrostructureCore.cpp`. It therefore measures the selected kernel implementations in isolation, not the end-to-end production solver. A faster isolated kernel does not automatically imply a faster complete simulation.
+The code in this directory does not compile or link `native/MicrostructureCore.cpp`. It therefore measures the selected kernel implementations in isolation, not the end-to-end production solver. A faster isolated kernel does not automatically imply a faster complete simulation. These kernel contracts are separate from the [spatial test support](../spatial/README.md), which verifies discrete tile lower bounds and lazy arrival summaries without benchmarking production growth kernels.
 
 ## Files
 
