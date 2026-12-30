@@ -14,6 +14,7 @@
   }
 
   @top-right {
+    content: string(ms-running-section, start);
     color: #65738f;
     font-family: "DejaVu Sans", Arial, sans-serif;
     font-size: 7.5pt;
@@ -65,6 +66,7 @@
 
   /* Give each source document title a clear, restrained visual anchor. */
   .md-typeset h1 {
+    string-set: ms-running-section content();
     color: #1b3157;
     font-size: 22pt;
     font-weight: 700;
@@ -99,6 +101,13 @@
   }
 
   /* Improve long-form reading without changing the document font size. */
+  .md-typeset,
+  .md-typeset p,
+  .md-typeset li,
+  .md-typeset code {
+    hyphens: none;
+  }
+
   .md-typeset p {
     line-height: 1.55;
     margin-top: 0;
@@ -278,5 +287,14 @@
   .md-typeset details {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Keep a code sample with the heading that introduces it whenever possible. */
+  .md-typeset h2 + pre,
+  .md-typeset h3 + pre,
+  .md-typeset h2 + .highlight,
+  .md-typeset h3 + .highlight {
+    break-before: avoid;
+    page-break-before: avoid;
   }
 }
