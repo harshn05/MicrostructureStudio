@@ -2,7 +2,7 @@
 
 **Current release baseline:** The repository is preparing the Windows x64 v0.1.0 pre-alpha line. The shipped solver remains serial. Phase 2D is an experimental parallel candidate only; exact state equivalence has been demonstrated for the captured workloads, but broad speedups were not observed and process-memory/race-detector evidence remains incomplete.
 
-**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking was completed and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The 957-observation Release capture was independently validated and documented in [the Phase 2C.2 results report](docs/phase-2c-2-kernel-benchmark-results.md); no production solver changes were made.
+**Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking was completed and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The 957-observation Release capture was independently validated and documented in [the Phase 2C.2 benchmark methodology and validation guide](tests/kernels/README.md); no production solver changes were made.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
 This roadmap describes the intended evolution of Microstructure Studio. It is a planning document, not a claim that future capabilities are already implemented. Each phase should be delivered as a small, independently reviewable change with tests and recorded evidence.
@@ -138,12 +138,12 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ### Completed work
 
-- [x] **Phase 2A-1:** Expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [Phase 2A-1 design](docs/phase-2a-1-grain-statistics-design.md).
-- [x] **Phase 2A-2:** Define metric semantics and units; implement domain area fractions, owned-area shares, equivalent-circle radii and population summaries. See [Phase 2A-2 design](docs/phase-2a-2-derived-grain-metrics-design.md).
+- [x] **Phase 2A-1:** Expose current pixel area per grain from the owner array through a bulk C ABI API; preserve zero-area phantom grains and distinguish current ownership from historical transformed coverage. See [managed test and implementation guide](managed/README.md).
+- [x] **Phase 2A-2:** Define metric semantics and units; implement domain area fractions, owned-area shares, equivalent-circle radii and population summaries. See [managed test and implementation guide](managed/README.md).
 - [x] Report historical transformed coverage separately from current owned-domain fraction.
 - [x] Add mean, median and population standard deviation for area and equivalent radius.
-- [x] **Phase 2A-3:** Implement area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [Phase 2A-3 design](docs/phase-2a-3-grain-size-histograms-design.md).
-- [x] **Phase 2A-4:** Export per-grain CSV and self-describing analysis JSON with run metadata, aggregate statistics, distributions and metric definitions. See [Phase 2A-4 design](docs/phase-2a-4-scientific-data-export-design.md).
+- [x] **Phase 2A-3:** Implement area and equivalent-radius histograms with explicit binning, normalized frequency, probability density and separate phantom-grain accounting. See [managed test and implementation guide](managed/README.md).
+- [x] **Phase 2A-4:** Export per-grain CSV and self-describing analysis JSON with run metadata, aggregate statistics, distributions and metric definitions. See [managed test and implementation guide](managed/README.md).
 - [x] Preserve the existing replayable run-record JSON path as a separate schema and workflow.
 - [x] User locally verified native CTest, managed tests and Release build.
 - [x] User inspected application CSV and JSON exports: grain records, total owned area, area fractions, owned-area shares, phantom counts and histogram normalization were internally consistent.
@@ -264,7 +264,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ##### P5.4 — Reproducible workload baseline
 
-**Status:** Complete and merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25). See [P5.4 workload baseline design](docs/phase-2b-2-p5.4-workload-baseline-design.md).
+**Status:** Complete and merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25). See [native benchmark methodology](tests/benchmarks/README.md).
 
 - [x] Extend the existing opt-in native benchmark while retaining its 18 seeded workload cases.
 - [x] Report native step throughput and RGBA render cost separately, with raw repeated-run observations and median/min/max/MAD.
@@ -288,7 +288,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C — Conservative spatial acceleration
 
-**Status:** Tile-pruning experiment completed and rejected for production use. The isolated prototype passed exact owner/arrival equivalence across 27 workload configurations, but every tested tile size was slower than the existing production row/chord solver. No tile-pruning code was integrated into the production solver. The design and benchmark evidence are retained in [the Phase 2C experiment record](docs/phase-2c-conservative-tile-pruning-design.md); see closed [PR #28](https://github.com/harshn05/MicrostructureStudio/pull/28).
+**Status:** Tile-pruning experiment completed and rejected for production use. The isolated prototype passed exact owner/arrival equivalence across 27 workload configurations, but every tested tile size was slower than the existing production row/chord solver. No tile-pruning code was integrated into the production solver. The design and benchmark evidence are retained in [the retained tile-pruning test record](tests/spatial/README.md); see closed [PR #28](https://github.com/harshn05/MicrostructureStudio/pull/28).
 
 **Decision:** Do not integrate the tested tile-summary/pruning approach. Revisit spatial acceleration only if new profiling identifies a concrete opportunity and a new design demonstrates benefit against the production row/chord implementation.
 
@@ -313,7 +313,7 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 
 ## Phase 2C.2 — Isolated arithmetic and ownership kernel benchmarking
 
-**Status:** Complete and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The standalone kernels and deterministic workload foundation were merged in PRs #32 and #33, each with user-confirmed 1/1 focused CTest pass. The interleaved harness, raw CSV schema, independent validator and opt-in runner were merged in PR #34. The Release capture was independently reviewed; findings and measurement limitations are recorded in [the results report](docs/phase-2c-2-kernel-benchmark-results.md).
+**Status:** Complete and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The standalone kernels and deterministic workload foundation were merged in PRs #32 and #33, each with user-confirmed 1/1 focused CTest pass. The interleaved harness, raw CSV schema, independent validator and opt-in runner were merged in PR #34. The Release capture was independently reviewed; findings and measurement limitations are recorded in [the benchmark methodology and validation guide](tests/kernels/README.md).
 
 **Goal:** Separate the relative costs of growth arithmetic, strict ownership updates and memory locality without profiling or modifying the production simulation core.
 
@@ -333,13 +333,13 @@ For the 1024² stochastic expected-64 workload, the recorded growth-stage median
 - [x] Export raw schema `2C2-kernel-v1` with compiler, build, host, source-revision, workload, update-count and timing metadata; the independent validator checks case/block/order coverage and derives median/min/max/MAD summaries without modifying raw observations.
 - [x] Add an opt-in, `EXCLUDE_FROM_ALL` benchmark executable that compiles independently of the production core, plus CMD and PowerShell runners that build only the benchmark/test targets, run CTest, capture Release observations and validate the CSV.
 - [x] Use 25% of domain pixels as unique candidates for each 256², 512² and 1024² case; contiguous, row-span and permuted row-span patterns share the same candidate count. Ownership rows report touched indices and the full separate owner/arrival array working set (12 bytes per pixel).
-- [x] Run the opt-in correctness/benchmark workflow and capture the complete Release matrix; independently validate all 957 raw observations and 87 summary groups, then document findings and measurement limitations in [the results report](docs/phase-2c-2-kernel-benchmark-results.md).
+- [x] Run the opt-in correctness/benchmark workflow and capture the complete Release matrix; independently validate all 957 raw observations and 87 summary groups, then document findings and measurement limitations in [the benchmark methodology and validation guide](tests/kernels/README.md).
 
 ### Observed results
 
 The supplied capture contains 957 raw observations across 87 variants, with 11 measured samples per variant. Raw-to-summary recomputation matched all 87 rows exactly. On the 1024² compare-and-update workload at 100% updates, the permuted row-span median was 9.02 ns/candidate versus 2.24 for ordered row-span (about 4.0×). The result demonstrates access-order sensitivity in this isolated kernel only. Intermediate update fractions were often slower than 100%; branch predictability is a possible explanation but was not measured directly. The 512² arithmetic results were noisy.
 
-See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-results.md) for the capture environment, detailed medians, validation, and limitations.
+See [Phase 2C.2 kernel benchmark guide](tests/kernels/README.md) for the capture environment, detailed medians, validation, and limitations.
 
 ### Constraints and acceptance criteria
 
@@ -352,7 +352,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 
 ## Phase 2D — Deterministic parallel execution
 
-**Status:** Design merged in PR #36. Stage 1 correctness prototype was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37). Stage 2 benchmark implementation and owner-run Windows Release capture are complete in [PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38); the 1,188-row capture and 108-row derived summary were independently validated, and results are documented in [the Phase 2D benchmark results report](docs/phase-2d-parallel-growth-benchmark-results.md). Exact state equivalence passed for all 198 measured blocks. The measured row-parallel candidate did not provide broad speedups, so production remains serial. Memory-use and race-detector evidence remain open.
+**Status:** Design merged in PR #36. Stage 1 correctness prototype was merged in [PR #37](https://github.com/harshn05/MicrostructureStudio/pull/37). Stage 2 benchmark implementation and owner-run Windows Release capture are complete in [PR #38](https://github.com/harshn05/MicrostructureStudio/pull/38); the 1,188-row capture and 108-row derived summary were independently validated, and results are documented in [the Phase 2D benchmark methodology and validation guide](tests/phase2d/README.md). Exact state equivalence passed for all 198 measured blocks. The measured row-parallel candidate did not provide broad speedups, so production remains serial. Memory-use and race-detector evidence remain open.
 
 **Evidence-based focus:** Phase 2C.1 indicates that row/chord plus candidate traversal dominates the measured growth stage in representative 1024² workloads. The first experiment will evaluate parallelizing rows within one grain while retaining serial grain order. This avoids concurrent updates to the same pixel across different grains and preserves the per-pixel candidate order, provided shared counters are reduced correctly.
 
@@ -365,7 +365,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 - [x] Build the separate uninstrumented serial and OpenMP benchmark libraries and pass the dynamic-loading/state-equivalence contract test (1/1).
 - [x] Capture serial and 1/2/4/8/16-thread Release timings with randomized interleaved measurement blocks: 18 workloads, 11 measured blocks per workload, 1,188 raw observations.
 - [x] Independently validate all raw observations and derive 108 summary rows with paired speedup, efficiency, spread and small-workload regression summaries.
-- [x] Document workload-level scaling, observed regressions, measurement limitations and the decision to retain the production serial solver in [the results report](docs/phase-2d-parallel-growth-benchmark-results.md).
+- [x] Document workload-level scaling, observed regressions, measurement limitations and the decision to retain the production serial solver in [the Phase 2D benchmark methodology and validation guide](tests/phase2d/README.md).
 - [ ] Measure benchmark process memory use; installed host RAM is not a substitute for process memory measurements.
 - [ ] Run a suitable race-detector/sanitizer check where supported, or document the available toolchain limitation.
 
@@ -374,7 +374,7 @@ See [Phase 2C.2 kernel benchmark results](docs/phase-2c-2-kernel-benchmark-resul
 - [ ] No data races or undefined behaviour (no dedicated race-detector/sanitizer result is available yet).
 - [x] Deterministic output and exact serial-reference equivalence for all tested thread counts and all 198 measured blocks.
 - [x] Default production library, C ABI, UI and physics remain unchanged.
-- [x] Scaling, paired measurement spread and workload regressions are reported; [process memory measurement](docs/phase-2d-parallel-growth-benchmark-results.md#6-memory-and-safety-evidence-limitations) remains open.
+- [x] Scaling, paired measurement spread and workload regressions are reported; process-memory measurement remains open.
 - [x] Production integration was evaluated against the measured results and rejected for this candidate; production remains serial.
 
 ## Phase 3A — Alternative growth physics
