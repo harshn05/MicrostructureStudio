@@ -1,3 +1,5 @@
+> **Superseded historical checklist:** This TODO list predates major implementation work and contains tasks that are already completed, obsolete, or inconsistent with the current scientific model. Do not use it as an active task list. The maintained plan is [the project roadmap](../../roadmap.md). This file is retained only as review history.
+
 # Microstructure Studio — Actionable TODO List
 
 This checklist consolidates all scientific, performance, UI, ABI, and repository hygiene improvements identified during the code review. Items are ordered by priority and dependency.

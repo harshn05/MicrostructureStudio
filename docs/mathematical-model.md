@@ -1,68 +1,85 @@
+# Mathematical Model
 
-## Mathematical Model
+Microstructure Studio implements a two-dimensional stochastic nucleation and isotropic radial-growth model. The continuous model is sampled on a rectangular pixel grid. It is a kinetic, earliest-arrival construction, not a phase-field or curvature-driven grain-boundary migration model.
 
-### 1. Continuous Stochastic Nucleation
+## 1. Available-area stochastic nucleation
 
-The nucleation rate \(J\) is defined per unit of **currently available area** and per unit time:
+The nucleation rate `J` is defined per currently available pixel area and per unit time:
 
-$
-[J] = \frac{\text{nuclei}}{\text{pixel}^2\,\text{s}}
-$
+[
+[J] = \\frac{\\text{nuclei}}{\\text{pixel}^2\\,\\text{s}}.
+]
 
-For this 2D pixel model, let \(A_{\mathrm{available}}(t)\) be the number of pixel centres not yet reached by any grain at time \(t\). The instantaneous nucleation intensity is:
+Let `A_available(t)` be the number of pixel centres not yet reached by any grain at time `t`. The accepted-event intensity is
 
-$
-\Lambda(t) = J A_{\mathrm{available}}(t)
-$
+[
+\\Lambda(t) = J A_{\\mathrm{available}}(t).
+]
 
-Over a sufficiently small interval where availability is approximately constant:
+Over an interval in which availability is approximately constant,
 
-$
-N_{\mathrm{new}} \sim
-\mathrm{Poisson}\!\left(J A_{\mathrm{available}}(t)\Delta t\right)
-$
+[
+N_{\\mathrm{new}} \\sim
+\\operatorname{Poisson}\\!\\left(J A_{\\mathrm{available}}(t)\\Delta t\\right).
+]
 
-The implementation samples candidate events from a homogeneous upper-bound process with intensity \(J A_{\mathrm{total}}\), then rejects a candidate if its pixel centre has already been reached at the candidate birth time. This thinning procedure gives the required state-dependent accepted intensity \(J A_{\mathrm{available}}(t)\). Candidate positions are uniform over the domain, so accepted positions are uniform over currently available pixels.
+The implementation realizes this state-dependent intensity using Poisson thinning. Candidate events are generated from a homogeneous upper-bound process with intensity `J A_total`. A candidate is accepted only if its associated pixel centre has not already been reached at the candidate's birth time. Candidate positions are sampled uniformly over the domain, so accepted candidate pixel locations follow the available-area rule.
 
-Availability uses the same pixel-centre convention as grain ownership. Once a pixel centre has been reached, it is unavailable permanently. When no available pixels remain, the accepted nucleation intensity is zero. The simulation clock may continue advancing in the native engine, but no further nuclei are created.
+Availability uses the same pixel-centre convention as ownership. Once a pixel centre has been reached, it remains unavailable for subsequent nucleation. When no pixel centres remain available, no further nuclei are accepted, although the simulation clock may continue to advance.
 
-### 2. Isotropic Radial Growth
+## 2. Isotropic radial growth
 
-A nucleus born at position \((x_i, y_i)\) and time \(t_i\) grows radially at a constant velocity \(v_i\). Its radius at time \(t\) is:
+Grain `i` is born at position `(x_i,y_i)`, at time `t_i`, with constant positive radial velocity `v_i`. Its idealized radius is
 
-$$
-R_i(t) = v_i(t - t_i)
-$$
+[
+R_i(t)=v_i(t-t_i), \\qquad t\\ge t_i.
+]
 
-### 3. Grain Arrival Time
+The current model samples `v_i` from the configured velocity interval. It has no orientation dependence or curvature-dependent velocity.
 
-The arrival time of grain \(i\) at a point \((x,y)\) is:
+## 3. Arrival time and ownership
 
-$$
-\tau_i(x,y) =
-t_i +
-\frac{
-    \sqrt{(x-x_i)^2 + (y-y_i)^2}
-}{
-    v_i
-}
-$$
+The analytical arrival time of grain `i` at point `(x,y)` is
 
-### 4. Grain Ownership and Impingement
+[
+\\tau_i(x,y)=t_i+
+\\frac{\\sqrt{(x-x_i)^2+(y-y_i)^2}}{v_i}.
+]
 
-Each point in the simulation domain is assigned to the grain with the earliest arrival time:
+Pixel `(x,y)` is represented by its centre `(x+1/2,y+1/2)`. The pixel is owned by the grain with the earliest arrival time at that centre:
 
-$$
-G(x,y) = \arg\min_i \tau_i(x,y)
-$$
+[
+G(x,y,t)=\\underset{i:\\tau_i(x+1/2,y+1/2)\\le t}{\\operatorname{argmin}}
+\\;\\tau_i(x+1/2,y+1/2).
+]
 
-This determines grain ownership and naturally accounts for grain impingement.
+If no grain has reached the centre, the pixel remains unowned. The implementation updates an existing owner only when a candidate arrival time is strictly smaller than the stored arrival time. Exact ties therefore retain the previously stored owner; event and grain processing order is part of the numerical behaviour.
 
-### Model Characteristics
+## 4. Numerical and reproducibility semantics
 
-The resulting model is an **isotropic, constant-velocity, kinetic Voronoi-like growth model** with continuous stochastic nucleation and grain impingement.
+The engine processes finite time increments and updates pixels in the newly swept radial region. Candidate event generation, finite-precision arithmetic, pixel-centre sampling, boundary inclusion, and strict tie handling are part of the implementation contract.
 
-It is important to distinguish this approach from:
+The seeded event stream is designed to be independent of timestep partitioning within a compatible build/runtime: the same seed, configuration, and final accumulated simulation time produce the same event stream and microstructure. Bitwise identity across different compilers or standard-library implementations is not guaranteed.
 
-- Curvature-driven grain-boundary migration.
-- Phase-field models.
+Run records retain seed, dimensions, parameters, ordered timestep history, and final metrics. Replay uses the recorded event/time-step information in an isolated native session. The current public replay verification checks recorded metrics; it does not expose full pixel-state verification through the public C ABI.
+
+## 5. Coverage and grain statistics
+
+Historical transformed coverage and current grain ownership are distinct quantities. Historical coverage counts pixel centres reached at least once and is non-decreasing. A later grain may replace an earlier owner without reducing this historical count.
+
+Current per-grain owned area is computed separately from the owner array. Grains with zero currently owned pixels are retained and reported as zero-area/phantom grains; the available-area nucleation rule prevents new accepted events after all pixel centres have been reached but does not retroactively remove previously accepted grains.
+
+## 6. Model limitations
+
+The current implementation does not represent:
+
+- crystallographic orientation or texture evolution;
+- anisotropic growth;
+- curvature-driven grain-boundary migration;
+- phase-field kinetics;
+- solute diffusion or composition-dependent growth;
+- elastic interactions or stored-energy effects;
+- three-dimensional geometry;
+- calibrated material-specific kinetic parameters.
+
+These are possible future model families, not capabilities of the current application. Alternative physics must be specified as a separate selectable model and validated independently of performance optimizations.

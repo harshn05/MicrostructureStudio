@@ -1,3 +1,5 @@
+> **Historical archive:** This document records the project state as of 3 November 2026. It is not the current implementation guide. For current architecture and scientific behaviour, see [Architecture](../architecture.md), [Mathematical Model](../mathematical-model.md), [Scientific Model Contract](../scientific-model-contract.md), and the [Roadmap](../../roadmap.md).
+
 ---
 author: Technical Documentation
 date: 03 November 2026

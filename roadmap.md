@@ -1,5 +1,7 @@
 # Microstructure Studio Roadmap
 
+**Current release baseline:** The repository is preparing the Windows x64 v0.1.0 pre-alpha line. The shipped solver remains serial. Phase 2D is an experimental parallel candidate only; exact state equivalence has been demonstrated for the captured workloads, but broad speedups were not observed and process-memory/race-detector evidence remains incomplete.
+
 **Status:** Phases 0A–0E, 1A–1F, Phase 2A-1 through 2A-4, Phase 2B-1, and Phase 2B-2 P1–P5.4 are implemented and merged. P5.4 reproducible workload baselines were merged in [PR #25](https://github.com/harshn05/MicrostructureStudio/pull/25) on 2026-12-25. Phase 2C tile-pruning experiment was completed and rejected for production use. Phase 2C.1 production row/chord profiling was completed and merged in [PR #30](https://github.com/harshn05/MicrostructureStudio/pull/30); the production solver remains unchanged. Phase 2C.2 isolated kernel benchmarking was completed and merged in [PR #34](https://github.com/harshn05/MicrostructureStudio/pull/34). The 957-observation Release capture was independently validated and documented in [the Phase 2C.2 results report](docs/phase-2c-2-kernel-benchmark-results.md); no production solver changes were made.
 **Planning principle:** Preserve the scientific model and verified numerical behaviour before adding performance optimizations or new physics.
 
