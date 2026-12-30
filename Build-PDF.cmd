@@ -25,7 +25,12 @@ python tools\docs\build_docs.py
 if errorlevel 1 goto :error
 
 echo.
-echo [4/5] Building consolidated PDF...
+echo [4/6] Generating PDF build timestamp...
+python tools\\docs\\generate_pdf_timestamp.py
+if errorlevel 1 goto :error
+
+echo.
+echo [5/6] Building consolidated PDF...
 set "MKDOCS_EXPORTER_PDF=true"
 python -m mkdocs build --strict
 if errorlevel 1 goto :error
