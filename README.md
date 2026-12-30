@@ -174,16 +174,11 @@ The build uses the official `dotnet publish` mechanism through the CMake `publis
 
 The values above match the defaults initialized by the managed UI. The simulation worker uses a 33 ms command-wait timeout while running; this is not the UI timer interval. These are demonstration values, not calibrated material parameters.
 
-## Deployment notes
+## Runtime and redistribution notes
 
-- The application is published for win-x64.
-- Self-contained publishing bundles the .NET runtime; it does not bundle Windows itself.
-- Single-file publishing combines the managed application and its managed dependencies into MicrostructureStudio.exe. Some bundled native/content files may be extracted at runtime.
-- MicrostructureCore.dll is a separate native library and must remain in the same directory as the executable.
-- PDB files are intentionally excluded from the publish output. Keep local build symbols if source-level debugging is needed.
+- Windows system DLLs and API-set dependencies remain operating-system requirements.
 - The MSVC native DLL uses the static MSVC runtime in Release configuration.
-- MinGW builds request static GCC and C++ runtimes. Verify actual dependencies for the chosen MinGW distribution with objdump -p MicrostructureCore.dll.
-- Windows system DLLs and API-set dependencies remain operating-system dependencies.
+- MinGW builds request static GCC and C++ runtimes. Verify actual dependencies for the chosen MinGW distribution with `objdump -p MicrostructureCore.dll`.
 - Before redistributing binaries, review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and include the full applicable third-party licence texts and runtime notices.
 
 ## Tests
