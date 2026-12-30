@@ -11,7 +11,7 @@ The model is kinetic and earliest-arrival based. It is not a phase-field model, 
 
 ## 2. Domain and pixel sampling
 
-The domain has integer width \(w\) and height \(h\). Pixel \((x,y)\), with \(0 \le x < w\) and \(0 \le y < h\), is represented by its centre:
+The domain has integer width $w$ and height $h$. Pixel $(x,y)$, with $0 \le x < w$ and $0 \le y < h$, is represented by its centre:
 
 $$
 \mathbf{x}_{xy}=\left(x+\frac{1}{2},\ y+\frac{1}{2}\right).
@@ -21,9 +21,9 @@ Nucleus positions are sampled continuously over the domain. Distances are Euclid
 
 ## 3. Nucleation
 
-The nucleation rate \(J\) is defined per currently available pixel area and per unit time, with units of nuclei per pixel squared per second. Availability is based on pixel centres not yet reached by any grain.
+The nucleation rate $J$ is defined per currently available pixel area and per unit time, with units of nuclei per pixel squared per second. Availability is based on pixel centres not yet reached by any grain.
 
-Candidate nucleus coordinates \((x_c,y_c)\) are continuous and uniformly sampled over the domain. The candidate's containing pixel is determined by \((\lfloor x_c \rfloor,\lfloor y_c \rfloor)\); availability is checked at the centre of that pixel, not at the continuous candidate coordinate.
+Candidate nucleus coordinates $(x_c,y_c)$ are continuous and uniformly sampled over the domain. The candidate's containing pixel is determined by $(\lfloor x_c \rfloor,\lfloor y_c \rfloor)$; availability is checked at the centre of that pixel, not at the continuous candidate coordinate.
 
 The accepted-event intensity is
 
@@ -37,7 +37,7 @@ This is distinct from the earlier homogeneous full-domain candidate-acceptance r
 
 ## 4. Growth and ownership
 
-Each grain has a birth position, birth time, and constant positive scalar radial velocity. Velocity \(v_i\) is expressed in pixels per second, and simulation time \(t\) is measured in seconds. Its ideal radius is
+Each grain has a birth position, birth time, and constant positive scalar radial velocity. Velocity $v_i$ is expressed in pixels per second, and simulation time $t$ is measured in seconds. Its ideal radius is
 
 $$
 R_i(t)=v_i(t-t_i).
