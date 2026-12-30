@@ -20,8 +20,11 @@ The reference solver uses four small data structures in the `reference` namespac
 ### `GrainEvent`
 
 A grain event contains:
+
 - `x`, `y`: grain centre coordinates.
+
 - `birth`: time at which the grain becomes active.
+
 - `velocity`: radial growth velocity.
 
 Events are supplied in vector order. Their vector index is the owner ID stored in the result.
@@ -29,14 +32,19 @@ Events are supplied in vector order. Their vector index is the owner ID stored i
 ### `PixelState`
 
 Each pixel stores:
+
 - `owner`: index of the event that reaches the pixel first, or `-1` if the pixel has not transformed by the observation time.
+
 - `arrival`: calculated first-arrival time for an owned pixel. Unowned pixels retain the default value in the reference result.
 
 ### `Result`
 
 The result records:
+
 - Domain width and height.
+
 - A row-major vector of `PixelState` entries.
+
 - `transformed_pixels`: number of pixels assigned to an event at the observation time.
 
 The pixel index is `y * width + x`.
@@ -82,14 +90,23 @@ The native test guide documents the test harness, comparison responsibilities, o
 ## Behaviour covered by the reference comparisons
 
 The deterministic cases in [../native/SimulationTests.cpp](../native/SimulationTests.cpp) exercise:
+
 - No grain events.
+
 - A single nucleus.
+
 - An event born inside a simulation interval.
+
 - An event born after the observation time.
+
 - Overlapping grains with unequal velocities.
+
 - Domain edges and corners.
+
 - Conservative row-scan bounds, including sub-pixel centres, narrow radii and scanline tangencies.
+
 - A later, faster grain taking ownership when it has an earlier arrival time.
+
 - Exact arrival-time ties preserving the first event.
 
 These cases compare the optimized production growth path against the exhaustive calculation at intermediate simulation times, not only at the final state.
@@ -105,8 +122,11 @@ The reference solver also does not validate rendering. Rendering equivalence has
 ## Build integration
 
 The reference source is compiled into these native test executables when `BUILD_TESTING=ON`:
+
 - `MicrostructureCoreTests`: serial deterministic-reference suite.
+
 - `MicrostructureCoreProfileTests`: deterministic-reference suite with profile instrumentation enabled.
+
 - `MicrostructureCoreParallelTests`: opt-in experimental OpenMP deterministic-reference suite when `MS_ENABLE_PHASE_2D_EXPERIMENT=ON`.
 
 The reference solver is test support. It is not part of the shipped `MicrostructureCore` shared library or the managed application runtime.
@@ -114,11 +134,17 @@ The reference solver is test support. It is not part of the shipped `Microstruct
 ## Maintenance guidance
 
 When modifying the reference solver:
+
 1. Keep it exhaustive and independent of production spatial pruning and row traversal.
+
 2. Preserve event vector order and strict-less-than tie handling unless the model contract itself changes.
+
 3. Keep invalid-event and invalid-observation handling explicit.
+
 4. Update native comparison cases when adding or changing growth semantics.
+
 5. Do not silently make the oracle reuse production helper functions, since that would weaken its independence.
+
 6. Document any changed result semantics or comparison tolerances here.
 
 The reference solver is intended to be a straightforward mathematical check on the optimized growth implementation. It favours clarity and independence over performance.
