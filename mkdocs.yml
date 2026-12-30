@@ -8,8 +8,14 @@ edit_uri: ""
 docs_dir: docs
 site_dir: site
 
+extra_css:
+  - stylesheets/site.css
+
 theme:
   name: material
+  logo: assets/MicrostructureStudio-icon.svg
+  favicon: assets/MicrostructureStudio-icon.svg
+  custom_dir: tools/docs/overrides
   features:
     - navigation.instant
     - navigation.tracking
@@ -21,15 +27,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: teal
+      primary: blue grey
+      accent: cyan
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: teal
+      primary: blue grey
+      accent: cyan
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
@@ -68,7 +74,7 @@ plugins:
               covers: limits
               metadata:
                 title: "MicrostructureStudio Documentation"
-                author: "Harsh Kumar Narula"
+                author: "Dr. Harsh Kumar Narula"
                 subject: "Scientific and Technical Reference Manual"
               toc:
                 enabled: true
