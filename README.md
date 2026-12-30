@@ -31,7 +31,7 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ## Documentation
 
-Start with the [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), then read the component guides in [managed/](managed/README.md) and [native/](native/README.md). The [scripts guide](scripts/README.md) documents build, run and licence-audit helpers, while the [tests guide](tests/README.md) explains correctness suites, benchmarks, profiling and validation.
+Browse the [MicrostructureStudio Documentation website](https://harshn05.github.io/MicrostructureStudio/) for the organized technical reference, or download the [PDF documentation manual](https://harshn05.github.io/MicrostructureStudio/pdf/MicrostructureStudio-Documentation.pdf). The manual and website are generated from the Markdown sources maintained in this repository. To build the PDF locally, run [Build-PDF.cmd](Build-PDF.cmd); the [documentation tooling guide](tools/docs/README.md) describes the pipeline. The [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), [managed guide](managed/README.md), [native guide](native/README.md), [scripts guide](scripts/README.md), and [tests guide](tests/README.md) remain the source documents.
 
 ## Architecture
 
