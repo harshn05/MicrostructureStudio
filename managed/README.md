@@ -94,21 +94,11 @@ This grants the managed test assembly access to internal implementation types wi
 
 #### `MicrostructureStudio.csproj`
 
-Defines the managed application build and publish configuration.
+Defines the managed desktop application's .NET 11 target, Windows GUI output type, nullable/implicit-using settings, and Avalonia 12.2.0 package references.
 
-Key settings:
+The project does not globally set a runtime identifier or self-contained/single-file publish mode. Ordinary builds remain framework-dependent so the project can be referenced by the managed test harness. The CMake `publish_dotnet` target supplies the Windows RID and self-contained/single-file options at publish time. See the root [build and publish instructions](../README.md#build-and-run).
 
-- `OutputType=WinExe`: build a Windows GUI executable.
-- `TargetFramework=net11.0`: target .NET 11.
-- `RuntimeIdentifier=win-x64`: publish for 64-bit Windows.
-- `SelfContained=true`: include the .NET runtime in the deployment.
-- `PublishSingleFile=true`: bundle the managed application into a single-file executable.
-- `IncludeNativeLibrariesForSelfExtract` and `IncludeAllContentForSelfExtract`: include native libraries and required content in the single-file publish model.
-- `EnableCompressionInSingleFile=true`: enable single-file bundle compression.
-- Nullable reference types and implicit usings are enabled.
-- Avalonia, Avalonia.Desktop, and Avalonia.Themes.Fluent are package references, all pinned to 12.2.0.
-
-The native `MicrostructureCore.dll` remains a separately deployed application component beside the published executable; the project settings do not turn the C++ engine into managed code.
+The native `MicrostructureCore.dll` remains a separately deployed component beside the published executable.
 
 ### Main window and UI
 
