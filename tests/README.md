@@ -302,3 +302,30 @@ When adding a test, benchmark, profiler, validator, or runner:
 5. Update this README when files, runner names, CMake options, prerequisites, or output formats change.
 
 This README describes the test and measurement infrastructure currently present in the repository. It does not claim that every runner has been executed on every compiler or machine.
+
+
+### Run all correctness tests
+
+The central Windows entry point runs the repository's standard correctness suites in one command:
+
+```bat
+tests\run-all-tests.cmd
+```
+
+The runner configures a dedicated build directory (default: `build-all-tests`), builds the native shared library and the required native test executables, then runs these checks:
+
+- Native deterministic reference tests.
+- Rendering equivalence tests.
+- Spatial tile-pruning support tests.
+- Standalone kernel contract tests.
+- Managed application test harness, with the freshly built native DLL directory temporarily added to `PATH`.
+
+The runner prints an individual PASS/FAIL result for each suite and exits with code 1 if one or more suites fail. Configuration or native build failures stop execution because the test executables would not be reliable to run.
+
+You can override the build directory and configuration:
+
+```bat
+tests\run-all-tests.cmd -BuildDirectory build-all-tests -Configuration Release
+```
+
+The central runner intentionally excludes performance benchmarks, profiling captures, and the opt-in Phase 2D OpenMP experiment. Run those through their dedicated scripts described above. It also does not claim to execute every source file under `tests/`: it executes the registered standard correctness suites listed here. When adding a new correctness suite, add its target/build step and CTest entry to the orchestrator, then update this section.
