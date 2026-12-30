@@ -39,22 +39,11 @@ CMake also defines an object target named `MicrostructureCoreCAbiHeaderCheck`, c
 
 The test harness uses explicit checks and reports failures to standard error. Its final process exit code is non-zero when one or more checks fail.
 
-### 1. Deterministic solver versus independent reference
+### 1. Deterministic solver comparison
 
-The suite injects a known set of grain events into the native simulation through the test-only event seam. It then computes the expected state using `reference::solve`.
+The suite injects deterministic grain events into the production solver and compares its pixel-level state with the independent exhaustive oracle in [`../reference/`](../reference/README.md).
 
-At each observation step, it compares the native and reference results across the complete pixel domain:
-
-- Pixel owner/grain identity.
-- Pixel arrival time.
-- Whether an untransformed pixel retains an infinite arrival time.
-- Number of transformed pixels.
-- Historical transformed-pixel count.
-- Coverage.
-
-This is stronger than comparing only final nucleus count or coverage. It checks spatial ownership and arrival state at pixel level at intermediate observation times.
-
-The deterministic cases exercise different grain positions, birth times and velocities, including sub-pixel coordinates, domain edges, narrow growth radii and scanline tangencies.
+The oracle's data model, calculation, tie behaviour, validation rules and comparison procedure are documented in the reference guide. This section does not duplicate that implementation description; it records the other native test responsibilities below.
 
 ### 2. Step partition independence and reproducibility
 
