@@ -1,0 +1,19 @@
+{# MicrostructureStudio book table of contents: Parts > chapters > page headings. #}
+<div class="mkdocs-exporter-toc microstructurestudio-book-toc">
+  <h1 class="mkdocs-exporter-toc-title">{{ title }}</h1>
+  <ol class="mkdocs-exporter-toc-entries">
+    {% for entry in entries recursive %}
+    <li class="mkdocs-exporter-toc-entry mkdocs-exporter-toc-level-{{ loop.depth }}">
+      <a href="{{ entry.href }}">
+        <span class="mkdocs-exporter-toc-label">{{ entry.title }}</span>
+        {% if entry.page %}
+        <span class="mkdocs-exporter-toc-page">{{ entry.page }}</span>
+        {% endif %}
+      </a>
+      {% if entry.children %}
+      <ol>{{ loop(entry.children) }}</ol>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
