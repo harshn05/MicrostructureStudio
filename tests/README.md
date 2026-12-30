@@ -258,7 +258,15 @@ $env:PATH = "$(Resolve-Path .\build_msvc\native_bin);$env:PATH"
 dotnet run --project .\tests\managed\MicrostructureStudio.ManagedTests.csproj --configuration Release
 ```
 
-The managed project targets `net11.0` and references the production managed application project. The native DLL on `PATH` is needed for the managed checks that exercise real P/Invoke calls. If only managed checks that do not touch the native DLL are being investigated, remember that the complete harness still invokes the grain-statistics integration checks.
+The managed project targets `net11.0` and references the production managed application project. The application project is kept framework-dependent during ordinary build so it can be referenced by the managed test harness. Self-contained and single-file packaging are publish-time choices, not global project settings.
+
+For a self-contained single-file Windows release, pass the packaging options to `dotnet publish`:
+
+```powershell
+dotnet publish .\managed\MicrostructureStudio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
+```
+
+The native DLL on `PATH` is needed for the managed checks that exercise real P/Invoke calls. If only managed checks that do not touch the native DLL are being investigated, remember that the complete harness still invokes the grain-statistics integration checks.
 
 ## Build and output behaviour
 
