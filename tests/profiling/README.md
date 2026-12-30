@@ -5,6 +5,7 @@ This directory contains the native profiling harness used to inspect where the m
 The profiling setup builds two executables from the same native engine and workload harness:
 
 - **Instrumented profiler**: enables `MICROSTRUCTURECORE_PROFILE` and collects internal stage timers and operation counters.
+
 - **Uninstrumented baseline**: compiles the same code without the profiling definition, providing external timing measurements for the same workloads without profile-only counters and timers.
 
 The two captures are validated together. The purpose is both to understand solver work and to estimate the measurement perturbation introduced by instrumentation.
@@ -29,6 +30,7 @@ The harness measures the solver's nucleation, growth and rendering work, alongsi
 ### External timings
 
 - **`external_step_ms`**: wall-clock duration of the four `ms_step` calls in one sample.
+
 - **`external_render_ms`**: average wall-clock duration per render over 30 measured render iterations, after five render warm-ups.
 
 These measurements are made by the harness using `std::chrono::steady_clock`.
@@ -38,9 +40,13 @@ These measurements are made by the harness using `std::chrono::steady_clock`.
 When `MICROSTRUCTURECORE_PROFILE` is enabled, the engine reports:
 
 - Nucleation stage time.
+
 - Total growth stage time.
+
 - Growth traversal time.
+
 - Grain setup time.
+
 - Render time.
 
 The stage timers are accumulated inside the engine. The profiler explicitly notes that stage timers include timer-call overhead.
@@ -105,10 +111,15 @@ Both workload families use seed `12345`.
 Each workload is run with:
 
 - Two warm-up runs.
+
 - Seven measured runs.
+
 - Four simulation steps per run.
+
 - A timestep of `0.25` per step.
+
 - Five render warm-up iterations.
+
 - Thirty measured render iterations.
 
 The step timer encloses only the four `ms_step` calls. Grain setup happens before this external step timer. Rendering is measured separately.
@@ -138,12 +149,19 @@ Each executable receives exactly one argument: the path to its raw output CSV.
 The raw schema is `2C1-raw-v2`. It records:
 
 - Instrumentation enabled/disabled state.
+
 - Build configuration and source revision.
+
 - Compiler identifier and hardware thread count.
+
 - Fixed seed, warm-up count, measured run count, step count and render iteration count.
+
 - Workload type, domain size, target grain/nuclei count and run index.
+
 - External step/render timings.
+
 - Internal stage timings and operation counters.
+
 - Coverage and final nucleus count.
 
 Each capture contains:
@@ -157,19 +175,29 @@ The executable also prints metadata and a human-readable CSV-style summary to st
 The validator expects two files, in this order:
 
 1. Uninstrumented baseline raw CSV.
+
 2. Instrumented raw CSV.
 
 It checks both captures for:
 
 - Exact expected CSV fields.
+
 - Schema version `2C1-raw-v2`.
+
 - Correct instrumentation mode.
+
 - Release build configuration.
+
 - Consistent metadata within each capture.
+
 - Matching build configuration, source revision, compiler, host thread count and workload setup between the two captures.
+
 - Fixed seed, warm-up count, measured run count and steps per sample.
+
 - All 18 expected workload combinations.
+
 - Seven measured samples per workload with run indices 1 through 7.
+
 - Finite numeric values.
 
 After validation, it prints a workload-by-workload table of baseline median step time, instrumented median step time and estimated overhead percentage. It also prints an aggregate observation-median comparison and the source revision/compiler metadata.
@@ -189,10 +217,15 @@ The default build directory is `build-native-profiling`, and the default configu
 The runner:
 
 1. Reads CPU model and installed physical memory metadata.
+
 2. Configures CMake with `BUILD_TESTING=ON`.
+
 3. Builds `MicrostructureCoreProfiler` and `MicrostructureCoreProfilerBaseline`.
+
 4. Locates both executables under the generated native output directory.
+
 5. Runs the two captures in the selected order.
+
 6. Validates both raw CSV files together.
 
 Default execution order is baseline first, then instrumented.
@@ -241,6 +274,7 @@ The profiler emits its summary to standard output. The validator emits the paire
 Both profiler executables are opt-in targets created when `BUILD_TESTING=ON`:
 
 - `MicrostructureCoreProfiler` compiles the native engine with `MICROSTRUCTURECORE_PROFILE` and `MICROSTRUCTURECORE_TESTING`.
+
 - `MicrostructureCoreProfilerBaseline` compiles the same engine and harness with `MICROSTRUCTURECORE_TESTING`, but without `MICROSTRUCTURECORE_PROFILE`.
 
 Both targets are excluded from the normal build by `EXCLUDE_FROM_ALL` and are explicitly built by the profiling runner.
@@ -256,12 +290,19 @@ The [native solver benchmark guide](../benchmarks/README.md) measures 32 simulat
 ## Interpreting results
 
 - Start with the external step and render timings to understand end-to-end work inside the measured regions.
+
 - Use stage timings to see whether nucleation, growth or rendering dominates, while remembering that the timers add overhead.
+
 - Use traversal and ownership counters to understand how much candidate work is performed relative to successful ownership updates.
+
 - Compare injected and stochastic workloads separately. They exercise different event-generation paths.
+
 - Compare the instrumented and baseline external step medians before trusting the instrumented stage timings.
+
 - Keep source revision, compiler, configuration and host conditions fixed when comparing changes.
+
 - Treat seven measured runs as a small sample. Median/minimum/maximum describe this capture; repeated captures are useful when differences are small.
+
 - Do not interpret a counter reduction as a speedup by itself. Check the external timings as well.
 
 ## Maintenance guidance
@@ -269,10 +310,15 @@ The [native solver benchmark guide](../benchmarks/README.md) measures 32 simulat
 When changing the native profile metrics or harness:
 
 1. Update `MS_ProfileMetrics` in [../../native/MicrostructureCore.h](../../native/MicrostructureCore.h), the corresponding accounting in [../../native/MicrostructureCore.cpp](../../native/MicrostructureCore.cpp), this harness and the validator together.
+
 2. Keep the instrumented and uninstrumented workload definitions identical.
+
 3. Preserve the raw schema versioning when changing the CSV contract.
+
 4. Keep the paired validator strict about Release configuration and matching source/build metadata.
+
 5. Distinguish internal stage timers from external wall-clock measurements.
+
 6. Document any changes to workload dimensions, run counts, metric names or output paths here.
 
 This README describes the profiling code and runner contract. It does not claim that a profiling capture or benchmark has been executed as part of this documentation change.
