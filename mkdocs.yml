@@ -27,7 +27,7 @@ nav:
       - Reference Tests: tests/reference/README.md
       - Rendering: tests/rendering/README.md
       - Spatial Tests: tests/spatial/README.md
-  - Developer Tools: tools/docs/README.md
+  - Build and Developer Scripts: scripts/README.md
   - Project Information:
       - Changelog: CHANGELOG.md
       - Third-Party Notices: THIRD-PARTY-NOTICES.md
