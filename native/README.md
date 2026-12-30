@@ -53,110 +53,46 @@ The implementation keeps the simulation state in an internal `Sim` object. Exter
 
 One native handle represents one simulation session. Its state is mutated by calls such as reset, parameter update, and step. The managed `SimulationWorker` is the owner of the live handle and serializes those calls on its dedicated worker thread.
 
-## 3. Numerical model implemented here
+## 3. Numerical implementation notes
 
-### 3.1 Domain and pixel sampling
+The scientific definitions and numerical invariants are maintained in the [Scientific Model Contract](../SCIENTIFIC-MODEL-CONTRACT.md). This section records implementation details specific to the native engine.
 
-The engine stores an integer-width, integer-height rectangular domain. Each pixel is represented by its centre:
+### 3.1 Storage and traversal
 
-$$
-\mathbf{x}_{xy}=\left(x+\frac{1}{2},\ y+\frac{1}{2}\right).
-$$
-
-Grain positions are continuous coordinates in pixel-coordinate space. Distances are Euclidean, and growth is isotropic. Pixel ownership is decided at pixel centres rather than by testing pixel corners or pixel area overlap.
-
-The per-pixel state is stored in row-major arrays, with the pixel index:
+The engine stores per-pixel ownership and arrival data in row-major arrays. The pixel index is:
 
 ```cpp
 pixel = static_cast<std::size_t>(y) * w + x;
 ```
 
-- `owner[pixel]` is the ID of the grain that currently owns the pixel centre. `-1` means that no grain has reached it.
-- `arrival[pixel]` stores the earliest computed arrival time currently associated with that owner. Unreached pixels start at positive infinity.
+- `owner[pixel]` stores the current grain ID, or `-1` when no grain owns the pixel.
+- `arrival[pixel]` stores the current earliest arrival time; unreached pixels start at positive infinity.
+- The grain vector stores each accepted nucleus's position, birth time, velocity and display colour.
 
-The grain vector stores the continuous nucleus position, birth time, constant radial velocity, and RGB display colour for each accepted grain.
+Growth traversal first restricts work to a grain's clipped axis-aligned bounding region, then narrows each row to a conservative chord. The chord bounds include a safety margin. The exact squared-distance test remains authoritative, so the bounds may include extra candidate pixels but must not exclude valid pixels.
 
-### 3.2 Stochastic nucleation
+The implementation re-evaluates each grain's reached disk at the current observation time rather than relying only on an incrementally advanced thin annulus. This keeps the owner/arrival field tied to the event stream and observation time.
 
-The nucleation rate is stored as `rate` and is interpreted in nuclei per pixel² per second. Candidate positions are sampled uniformly over the continuous domain.
+### 3.2 Candidate-event implementation
 
-The implementation uses a homogeneous upper-bound Poisson candidate stream with rate
+Candidate event times are generated from a homogeneous upper-bound Poisson process over the full domain. Candidate positions are sampled uniformly; the containing pixel is checked for availability at the candidate birth time before the event is accepted.
 
-$$
-\lambda_{\mathrm{candidate}}=J A_{\mathrm{total}},
-\qquad A_{\mathrm{total}}=wh.
-$$
+The seeded random draw order is implementation-sensitive:
 
-Candidate inter-arrival times are sampled using an exponential distribution. For each candidate:
+1. Candidate inter-arrival time.
+2. Candidate x coordinate.
+3. Candidate y coordinate.
+4. For accepted candidates only, velocity followed by display hue.
 
-1. The candidate birth time is the next event time in the seeded event stream.
-2. Continuous x and y coordinates are sampled uniformly over the domain.
-3. The containing pixel is obtained by integer conversion of these non-negative coordinates, equivalent to `floor(x_c)` and `floor(y_c)`.
-4. Availability is tested at the containing pixel's centre at the candidate birth time.
-5. A candidate is accepted only if no existing grain has reached that pixel centre by that time.
-6. For an accepted candidate, velocity and display hue are sampled and a grain record is appended.
-7. The next candidate event time is generated from the same exponential inter-arrival distribution.
+Changing this order changes the seeded event stream. The absolute next-event time is retained across calls to `step()`, rather than restarting the candidate process at every step boundary.
 
-Rejected candidates do not create grains. This thinning process produces the accepted-event intensity based on currently available pixel-centre area, rather than accepting every candidate from the full-domain process.
+For the authoritative intensity, pixel sampling and acceptance semantics, see the [Scientific Model Contract](../SCIENTIFIC-MODEL-CONTRACT.md).
 
-The random draw order is intentionally documented in the implementation: inter-arrival time, x, y, and, only for an accepted candidate, velocity followed by hue. Changing this order changes the seeded event stream and therefore is a reproducibility-sensitive change.
+### 3.3 Coverage and rendering implementation
 
-The event clock is maintained across calls to `step()`. This is important for timestep-partition independence within a compatible build/runtime: splitting a total simulation interval into different step partitions should not itself change the candidate event stream.
+The engine maintains historical transformed-pixel count separately from current ownership. The public `ms_get_coverage` function reports the historical transformed fraction. Per-grain areas are computed from the current owner array when queried; grains with zero currently owned pixels remain in the grain list and are included in area results.
 
-### 3.3 Grain growth
-
-Each grain has:
-
-- Continuous birth position \((x_i,y_i)\).
-- Birth time \(t_i\).
-- Constant positive scalar radial velocity \(v_i\), in pixels per second.
-
-At observation time \(t\), its ideal radius is
-
-$$
-R_i(t)=v_i(t-t_i).
-$$
-
-Its analytical arrival time at a point \(\mathbf{x}\) is
-
-$$
-\tau_i(\mathbf{x})=t_i+\frac{\lVert\mathbf{x}-\mathbf{x}_i\rVert_2}{v_i}.
-$$
-
-The implementation re-evaluates each grain's reached disk at the current observation time. It does not rely on incrementally advancing only a thin annulus between time steps. This avoids gaps at annulus boundaries and makes the owner/arrival field a direct function of the event stream and observation time.
-
-For efficiency, the solver first restricts work to a grain's clipped axis-aligned bounding region and then narrows each row to a conservative chord of the disk. The chord bounds include a safety margin. The exact squared-distance test remains authoritative, so conservative bounds may examine extra candidate pixels but must not exclude valid pixels.
-
-For pixels inside the reached disk, the solver computes the analytical arrival time and updates ownership only when the newly computed arrival is strictly earlier than the stored arrival. Exact computed ties therefore keep the previously stored owner. No explicit near-equality tolerance is used.
-
-### 3.4 Coverage and grain ownership
-
-The engine tracks two related but different concepts:
-
-- **Current ownership:** the grain ID currently stored in `owner[]` for each pixel centre. A later-processed grain can replace an existing owner if it has an earlier analytical arrival time.
-- **Historical transformed coverage:** `transformedPixels` counts pixel centres that have been assigned at least once. This count is monotonic and does not decrease when ownership changes.
-
-The public `ms_get_coverage` function returns
-
-$$
-C_{\mathrm{transformed}}=
-\frac{N_{\mathrm{ever\ reached}}}{wh}.
-$$
-
-It is not the fraction of the domain currently owned by grains. Current per-grain areas are computed from the present `owner[]` assignments when queried.
-
-Grains are not removed merely because they end up with zero currently owned pixels. The area-query API returns one entry per grain, including zero-area grains.
-
-### 3.5 Rendering
-
-The renderer converts the current owner field into a row-major RGBA buffer supplied by the caller.
-
-- Unreached pixels receive the background colour.
-- Grain-boundary pixels receive a dark edge colour.
-- Interior pixels receive the stored RGB colour of their current owner grain.
-- Alpha is set to 255.
-
-The production path uses the optimized row-pointer renderer. A separate reference renderer remains available only in test-enabled builds for byte-exact equivalence checks. The rendering test target compares the two on identical states; the reference renderer is not the production rendering path.
+The production renderer uses an optimized row-pointer implementation to write a caller-provided RGBA buffer. A reference renderer is available only in test-enabled builds for byte-exact comparison. Rendering colour and boundary semantics are covered by the [rendering test guide](../tests/rendering/README.md).
 
 ## 4. Internal state and lifecycle
 
