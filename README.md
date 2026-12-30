@@ -194,13 +194,13 @@ The build uses the official dotnet publish mechanism through the CMake publish_d
 
 | Parameter | Default |
 |---|---:|
-| Domain | 800 × 600 pixels |
-| Nucleation rate | 0.000012 nuclei / pixel² / second |
-| Minimum growth velocity | 35 pixels / second |
-| Maximum growth velocity | 65 pixels / second |
-| UI timer interval | approximately 33 ms |
+| Domain | 2400 × 1400 pixels |
+| Nucleation rate | 0.00012 nuclei / pixel² / second |
+| Minimum growth velocity | 30 pixels / second |
+| Maximum growth velocity | 60 pixels / second |
+| UI responsiveness heartbeat | 100 ms |
 
-These are demonstration values, not calibrated material parameters.
+The values above match the defaults initialized by the managed UI. The simulation worker uses a 33 ms command-wait timeout while running; this is not the UI timer interval. These are demonstration values, not calibrated material parameters.
 
 ## Deployment notes
 
