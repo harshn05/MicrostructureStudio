@@ -1,27 +1,282 @@
+/* PDF-only pagination and running header/footer styling. */
+
 @page {
   size: A4;
-  margin: 20mm 17mm 20mm 17mm;
+  margin: 2.0cm 1.8cm 2.0cm;
+
+  @top-left {
+    color: #34456b;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    border-bottom: 0.6pt solid #cbd5e8;
+    padding-bottom: 5pt;
+  }
+
+  @top-right {
+    color: #65738f;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 7.5pt;
+    border-bottom: 0.6pt solid #cbd5e8;
+    padding-bottom: 5pt;
+  }
+
+  @bottom-left {
+    color: #65738f;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 7.5pt;
+    border-top: 0.6pt solid #cbd5e8;
+    padding-top: 5pt;
+  }
+
+  @bottom-right {
+    color: #34456b;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    border-top: 0.6pt solid #cbd5e8;
+    padding-top: 5pt;
+  }
 }
-body {
-  font-family: "DejaVu Sans", Arial, sans-serif;
-  font-size: 9pt;
-  line-height: 1.45;
+
+/* Keep the front cover clean: no running header or footer. */
+@page :first {
+  margin: 0;
+  background: #101a35;
+
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
 }
-h1, h2, h3, h4 {
-  color: #263b59;
-  break-after: avoid;
-}
-pre, code {
-  font-family: "DejaVu Sans Mono", monospace;
-  font-size: 7.5pt;
-}
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-table {
-  font-size: 8pt;
-}
-img {
-  max-width: 100%;
+
+@media print {
+  /* Homepage-only promotional blocks belong on the website, not in the reference manual. */
+  .md-typeset .microstructurestudio-home-hero,
+  .md-typeset .microstructurestudio-architecture-preview {
+    display: none !important;
+  }
+
+  /* The consolidated manual must not advertise a download link to itself. */
+  .md-typeset .no-pdf {
+    display: none !important;
+  }
+
+  /* Give each source document title a clear, restrained visual anchor. */
+  .md-typeset h1 {
+    color: #1b3157;
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.35pt;
+    border-bottom: 2pt solid #27a8d5;
+    padding-bottom: 7pt;
+    margin-top: 0.8em;
+    margin-bottom: 18pt;
+  }
+
+  /* Distinguish section headings without competing with chapter titles. */
+  .md-typeset h2 {
+    color: #263f68;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.3;
+    border-left: 2pt solid #27a8d5;
+    padding-left: 7pt;
+    margin-top: 22pt;
+    margin-bottom: 8pt;
+  }
+
+  /* Keep subsection headings clear and subordinate to H2 sections. */
+  .md-typeset h3 {
+    color: #34456b;
+    font-size: 11.5pt;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 15pt;
+    margin-bottom: 5pt;
+  }
+
+  /* Improve long-form reading without changing the document font size. */
+  .md-typeset p {
+    line-height: 1.55;
+    margin-top: 0;
+    margin-bottom: 0.75em;
+    widows: 3;
+    orphans: 3;
+  }
+
+  /* Make lists easier to scan while retaining their existing markers. */
+  .md-typeset ul,
+  .md-typeset ol {
+    margin-top: 0.35em;
+    margin-bottom: 0.75em;
+    padding-left: 1.6em;
+  }
+
+  .md-typeset li {
+    margin-bottom: 0.25em;
+  }
+
+  /* Keep content list items intact, but leave exporter-generated TOC entries flowing. */
+  .md-typeset li:not(.mkdocs-exporter-toc-entry) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .md-typeset li > ul,
+  .md-typeset li > ol {
+    margin-top: 0.25em;
+    margin-bottom: 0.35em;
+  }
+
+  .md-typeset li > p {
+    margin-bottom: 0.4em;
+    widows: 3;
+    orphans: 3;
+  }
+
+  /* Improve table hierarchy and cell readability without changing layout. */
+  .md-typeset table {
+    border-collapse: collapse;
+  }
+
+  /* Keep module identifiers intact only in the explicitly marked summary tables. */
+  .md-typeset .module-summary-table table th:first-child,
+  .md-typeset .module-summary-table table td:first-child {
+    white-space: nowrap;
+  }
+
+
+  .md-typeset table thead th {
+    background-color: #eaf0f8;
+    color: #1b3157;
+    font-weight: 700;
+    padding: 6pt 8pt;
+    border-bottom: 1pt solid #b8c6dc;
+    vertical-align: bottom;
+  }
+
+  .md-typeset table tbody td {
+    padding: 5pt 8pt;
+    border-bottom: 0.5pt solid #d7deea;
+    vertical-align: top;
+  }
+
+  /* Add restrained row banding to help readers follow dense tables across columns. */
+  .md-typeset table tbody tr:nth-child(even) td {
+    background-color: #f7f9fc;
+  }
+
+  /* Keep table headings visible when a long table continues on another page. */
+  .md-typeset table thead {
+    display: table-header-group;
+  }
+
+  /* Allow long tables to flow across pages while keeping each row intact. */
+  .md-typeset table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .md-typeset table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Give fenced code blocks a refined panel with a quiet cyan accent. */
+  .md-typeset pre,
+  .md-typeset .highlight pre {
+    background-color: #f4f7fb;
+    border: 0.6pt solid #d5deeb;
+    border-left: 2pt solid #27a8d5;
+    border-radius: 3pt;
+    padding: 10pt 12pt;
+    margin: 0.9em 0 1em;
+    line-height: 1.45;
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    white-space: pre-wrap;
+  }
+
+  /* Keep code text in its existing size and syntax colours, with no nested panel. */
+  .md-typeset pre code {
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  /* Distinguish inline code from surrounding prose without a heavy treatment. */
+  .md-typeset code:not(pre code) {
+    color: #263f68;
+    background-color: #eef2f8;
+    padding: 0.1em 0.25em;
+    border-radius: 2pt;
+  }
+
+  /* Style semantic blockquotes without affecting admonition components. */
+  .md-typeset blockquote {
+    color: #4d5d78;
+    background-color: #f5f8fc;
+    border-left: 2pt solid #27a8d5;
+    padding: 8pt 11pt;
+    margin: 0.9em 0 1em;
+  }
+
+  .md-typeset blockquote > :first-child {
+    margin-top: 0;
+  }
+
+  .md-typeset blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Give admonitions and collapsible details a consistent, print-friendly frame. */
+  .md-typeset .admonition,
+  .md-typeset details {
+    background-color: #f7f9fc;
+    border: 0.6pt solid #d7deea;
+    border-left: 2pt solid #27a8d5;
+    box-shadow: none;
+    margin: 0.9em 0 1em;
+  }
+
+  /* Clarify callout headings while retaining type-specific labels and icons. */
+  .md-typeset .admonition-title,
+  .md-typeset details > summary {
+    color: #1b3157;
+    font-weight: 700;
+  }
+
+  .md-typeset .admonition > :last-child,
+  .md-typeset details > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Make inline hyperlinks recognizable in print while retaining their targets. */
+  .md-typeset a:not(.headerlink) {
+    color: #176b91;
+    text-decoration: underline;
+    text-decoration-color: #8bbfd1;
+    text-underline-offset: 2pt;
+  }
+
+  .md-typeset h1,
+  .md-typeset h2,
+  .md-typeset h3,
+  .md-typeset h4,
+  .md-typeset h5,
+  .md-typeset h6 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .md-typeset pre,
+  .md-typeset blockquote,
+  .md-typeset .admonition,
+  .md-typeset details {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
