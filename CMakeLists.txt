@@ -58,6 +58,10 @@ add_custom_target(publish_dotnet
         --runtime "${MS_DOTNET_RID}"
         --self-contained true
         -p:SelfContained=true
+        -p:PublishSingleFile=true
+        -p:IncludeNativeLibrariesForSelfExtract=true
+        -p:IncludeAllContentForSelfExtract=true
+        -p:EnableCompressionInSingleFile=true
         -p:UseAppHost=true
         -p:PublishTrimmed=false
         -o "${PUBLISH_DIR}"

@@ -41,7 +41,7 @@ jobs:
       - name: Build and publish application
         run: cmake --build build --target publish_dotnet --config Release --parallel
 
-      - name: Verify publish output
+      - name: Verify single-file self-contained publish output
         shell: pwsh
         run: |
           $publishDir = "build/dotnet_publish"
@@ -50,7 +50,6 @@ jobs:
             "$publishDir/MicrostructureCore.dll",
             "$publishDir/coreclr.dll",
             "$publishDir/hostfxr.dll",
-            "$publishDir/hostpolicy.dll"
           )
 
           foreach ($file in $requiredFiles) {
@@ -59,7 +58,13 @@ jobs:
             }
           }
 
-          Write-Host "Self-contained publish output verified:"
+          $unexpectedDlls = @(Get-ChildItem $publishDir -File -Filter "*.dll" | Where-Object { $_.Name -ne "MicrostructureCore.dll" })
+          if ($unexpectedDlls.Count -gt 0) {
+            $names = ($unexpectedDlls | ForEach-Object Name) -join ", "
+            throw "Managed/runtime DLLs were not bundled into the executable: $names"
+          }
+
+          Write-Host "Single-file self-contained publish output verified:"
           Get-ChildItem $publishDir | Select-Object Name, Length
 
       - name: Upload Windows x64 artifact
