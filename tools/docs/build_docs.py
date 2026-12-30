@@ -27,8 +27,58 @@ def destination(source):
     rel=source.relative_to(ROOT)
     return DOCS/("index.md" if rel.as_posix().casefold()=="readme.md" else rel)
 
+def _display_segment(segment: str) -> str:
+    labels = {
+        "tests": "Testing and Verification",
+        "native": "Native Engine",
+        "managed": "Managed Application",
+        "scripts": "Build and Developer Scripts",
+        "tools": "Documentation and Tooling",
+        "benchmarks": "Benchmarks",
+        "profiling": "Profiling",
+        "rendering": "Rendering",
+        "spatial": "Spatial Tests",
+        "reference": "Reference Tests",
+    }
+    return labels.get(segment.casefold(), segment.replace("-", " ").replace("_", " ").title())
+
+
+def _document_title(source: Path, markdown: str) -> str:
+    for line in markdown.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip().strip("#").strip()
+    if source.name.casefold() == "readme.md":
+        return source.parent.name.replace("-", " ").replace("_", " ").title() or "Project Overview"
+    return source.stem.replace("-", " ").replace("_", " ").title()
+
+
+def _source_breadcrumb(source: Path, markdown: str) -> str:
+    relative = source.relative_to(ROOT).as_posix()
+    directories = source.relative_to(ROOT).parts[:-1]
+    if relative.casefold() == "readme.md":
+        labels = ["MicrostructureStudio", "Project Overview"]
+    else:
+        labels = ["MicrostructureStudio"]
+        labels.extend(_display_segment(part) for part in directories)
+        labels.append(_document_title(source, markdown))
+    return (
+        "> **YOU ARE HERE**\n"
+        ">\n"
+        f"> {' / '.join(labels)}\n"
+        ">\n"
+        f"> Source: `{relative}`\n\n"
+    )
+
+
+def _insert_breadcrumb(markdown: str, breadcrumb: str) -> str:
+    pattern = r"\A(?:\ufeff)?---[ \t]*\r?\n.*?\r?\n---[ \t]*(?:\r?\n|$)"
+    front_matter = re.match(pattern, markdown, re.DOTALL)
+    if front_matter:
+        return markdown[:front_matter.end()] + "\n" + breadcrumb + markdown[front_matter.end():].lstrip("\n")
+    return breadcrumb + markdown
+
 def stage_file(source,index):
-    text=source.read_text(encoding="utf-8-sig"); dest=destination(source)
+    text=source.read_text(encoding="utf-8-sig"); text=_insert_breadcrumb(text,_source_breadcrumb(source,text)); dest=destination(source)
     def replace(match):
         raw=match.group("url"); parsed=urlsplit(raw)
         if parsed.scheme or parsed.netloc or not parsed.path: return match.group(0)
