@@ -1,11 +1,38 @@
-#!/usr/bin/env python3
-"""Remove an accidental empty exporter page immediately after the PDF cover."""
+"""Remove an accidental empty page after the cover and repair printed pagination."""
 from __future__ import annotations
-import argparse
-import os
-import tempfile
+import argparse, os, tempfile
 from pathlib import Path
 import pymupdf
+
+def _replace_span(page, span, text, *, color=None):
+    rect=pymupdf.Rect(span["bbox"])
+    page.draw_rect(rect,color=None,fill=(1,1,1),overlay=True)
+    size=span.get("size",8.0)
+    origin=span.get("origin",(rect.x0,rect.y1))
+    font="hebo" if ("Bold" in span.get("font","") or "T3" in span.get("font","")) else "helv"
+    ink=color if color is not None else tuple(((span.get("color",0x34456b) >> shift) & 255)/255 for shift in (16,8,0))
+    width=pymupdf.get_text_length(text,fontname=font,fontsize=size)
+    x=rect.x1-width
+    page.insert_text((x,origin[1]),text,fontname=font,fontsize=size,color=ink,overlay=True)
+
+def _repair_pagination(doc):
+    total=doc.page_count
+    for index,page in enumerate(doc):
+        spans=[s for b in page.get_text("dict")["blocks"] if "lines" in b for line in b["lines"] for s in line["spans"]]
+        for span in spans:
+            txt=span["text"].strip()
+            if txt.startswith("Page ") and " of " in txt:
+                _replace_span(page,span,f"Page {index+1} of {total}",color=(.204,.271,.420))
+        # TOC page references are right-aligned numeric spans in the TOC pages.
+        is_toc=any("Table of contents" in s["text"] for s in spans)
+        if is_toc:
+            for span in spans:
+                txt=span["text"].strip()
+                box=span["bbox"]
+                if txt.isdigit() and box[0]>500 and 100<box[1]<790:
+                    value=int(txt)
+                    if value>1:
+                        _replace_span(page,span,str(value-1))
 
 def remove_blank_cover_page(path: Path) -> bool:
     path=path.resolve()
@@ -14,31 +41,18 @@ def remove_blank_cover_page(path: Path) -> bool:
     if len(doc)<2: doc.close(); return False
     page=doc[1]
     text=" ".join(page.get_text("text").split())
-    images=page.get_images(full=True)
-    links=page.get_links()
-    drawings=page.get_drawings()
-    # The exporter can leave a full-page background drawing on an otherwise empty page.
-    # Only remove it when it contains no text, raster images, or links.
-    if text or images or links:
-        doc.close()
-        return False
-    if not drawings:
-        doc.close()
-        return False
+    if text or page.get_images(full=True) or page.get_links() or not page.get_drawings():
+        doc.close(); return False
     doc.delete_page(1)
+    _repair_pagination(doc)
     fd,tmp=tempfile.mkstemp(suffix=".pdf",dir=path.parent); os.close(fd)
-    try:
-        doc.save(tmp,garbage=4,deflate=True)
-    finally:
-        doc.close()
+    try: doc.save(tmp,garbage=4,deflate=True)
+    finally: doc.close()
     os.replace(tmp,path)
     return True
 
-def main() -> int:
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--pdf",required=True,type=Path)
-    a=p.parse_args()
+def main():
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("--pdf",required=True,type=Path); a=p.parse_args()
     changed=remove_blank_cover_page(a.pdf)
-    print("Removed accidental blank page after cover." if changed else "No empty page found immediately after cover.")
-    return 0
+    print("Removed blank cover page and repaired printed page numbers." if changed else "No accidental blank page found after cover.")
 if __name__=="__main__": raise SystemExit(main())
