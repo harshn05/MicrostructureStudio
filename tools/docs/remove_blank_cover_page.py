@@ -8,7 +8,7 @@ def _replace_span(page, span, text):
     rect=pymupdf.Rect(span["bbox"])
     center=pymupdf.Point((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2)
     background=(.106,.192,.341) if rect.x0<520 else (1,1,1)
-    dark=rect.x0<520
+    dark=rect.x0<520 and rect.y0<790
     ink=(1,1,1) if dark else (.204,.271,.420)
     page.draw_rect(rect,color=None,fill=background,overlay=True)
     size=span.get("size",8.0)
@@ -31,7 +31,7 @@ def _repair_pagination(doc):
             for span in spans:
                 txt=span["text"].strip()
                 box=span["bbox"]
-                if txt.isdigit() and box[0]>500 and 100<box[1]<790:
+                if txt.isdigit() and box[0]>500 and 30<box[1]<790:
                     value=int(txt)
                     if value>1:
                         _replace_span(page,span,str(value-1))
