@@ -21,15 +21,17 @@ Nucleus positions are sampled continuously over the domain. Distances are Euclid
 
 ## 3. Nucleation
 
-The nucleation rate `J` is defined per currently available pixel area and per unit time. Availability is based on pixel centres not yet reached by any grain.
+The nucleation rate `J` is defined per currently available pixel area and per unit time, with units of nuclei per pixel² per second. Availability is based on pixel centres not yet reached by any grain.
 
-The accepted-event intensity is `J A_available(t)`. The implementation uses a homogeneous upper-bound Poisson candidate process and thinning: candidates are accepted only when their pixel centre is still available at the candidate birth time. Once all pixel centres have been reached, no further candidates are accepted.
+Candidate nucleus coordinates `(x_c, y_c)` are continuous and uniformly sampled over the domain. The candidate's containing pixel is determined by `(floor(x_c), floor(y_c))`; availability is checked at the centre of that pixel, not at the continuous candidate coordinate.
+
+The accepted-event intensity is `J A_available(t)`. The implementation uses a homogeneous upper-bound Poisson candidate process and thinning: candidates are accepted only when the containing pixel's centre is still available at the candidate birth time. Once all pixel centres have been reached, no further candidates are accepted.
 
 This is distinct from the earlier homogeneous full-domain candidate-acceptance rule documented in some historical phase notes. Those notes describe their own historical implementation stage and must not override this current contract.
 
 ## 4. Growth and ownership
 
-Each grain has a birth position, birth time, and constant positive scalar radial velocity. Its ideal radius is
+Each grain has a birth position, birth time, and constant positive scalar radial velocity. Velocity `v_i` is expressed in pixels per second, and simulation time `t` is measured in seconds. Its ideal radius is
 
 $$
 R_i(t)=v_i(t-t_i).
@@ -41,7 +43,7 @@ $$
 \\tau_i(\\mathbf{x})=t_i+\\frac{\\|\\mathbf{x}-\\mathbf{x}_i\\|_2}{v_i}.
 $$
 
-A pixel centre is assigned to the grain with the earliest arrival time that has reached it. Ownership is updated only for a strictly earlier arrival. Exact ties retain the previously stored owner, so iteration/event order is part of the implementation semantics.
+A pixel centre is assigned to the grain with the earliest arrival time that has reached it. Ownership is updated only for a strictly earlier computed arrival time. Exact computed ties retain the previously stored owner, so iteration/event order is part of the implementation semantics. Arrival times are evaluated using floating-point arithmetic; numerically near-equal values are not treated as ties using an explicit tolerance.
 
 ## 5. Time stepping and reproducibility
 
@@ -55,7 +57,7 @@ Run records preserve the seed, domain, parameters, ordered timestep sequence, fi
 
 Historical transformed coverage counts pixel centres reached at least once. It is not the same as current owned-domain fraction. Ownership can change when an earlier-arriving grain replaces a pixel's current owner, while historical transformed coverage does not decrease.
 
-Per-grain area statistics are calculated from current owner assignments. Zero-area grains are retained and counted; they are not silently removed. The available-area nucleation rule prevents further accepted nucleation after all pixel centres have been reached but does not retroactively delete grains accepted earlier.
+Per-grain area statistics are calculated from current owner assignments. Zero-area grains are retained and counted; they are not silently removed. A candidate can be accepted because its containing pixel centre is available at the candidate birth time, yet the new grain may never own a pixel: another grain can reach that centre before the new grain's arrival, and the new grain may lose ownership of every centre it reaches. The available-area nucleation rule prevents further accepted nucleation after all pixel centres have been reached but does not retroactively delete grains accepted earlier.
 
 ## 7. Change-control requirements
 
