@@ -66,6 +66,12 @@ jobs:
             throw "Managed/runtime DLLs were not bundled into the executable: $names"
           }
 
+          $pdbFiles = @(Get-ChildItem $publishDir -File -Filter "*.pdb")
+          if ($pdbFiles.Count -gt 0) {
+            $names = ($pdbFiles | ForEach-Object { $_.Name }) -join ", "
+            throw "Debugging symbol files must not be included in the release artifact: $names"
+          }
+
           Write-Host "Single-file self-contained publish output verified:"
           Get-ChildItem $publishDir -File | Select-Object Name, Length | Format-Table -AutoSize
 

@@ -71,6 +71,12 @@ add_custom_target(publish_dotnet
         "$<TARGET_FILE:MicrostructureCore>"
         "${PUBLISH_DIR}/MicrostructureCore.dll"
 
+    # Remove debugging symbols from the distributable publish directory.
+    COMMAND
+        "${CMAKE_COMMAND}"
+        "-DPUBLISH_DIR=${PUBLISH_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/RemovePublishSymbols.cmake"
+
     DEPENDS
         MicrostructureCore
 
