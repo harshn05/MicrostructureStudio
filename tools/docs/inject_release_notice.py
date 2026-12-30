@@ -30,8 +30,8 @@ def inject(site_dir: Path, url: str) -> Path:
     if a >= 0 and b >= a: html = html[:a] + html[b+len(END):]
     match = CONTENT_OPEN_RE.search(html)
     if not match: raise ValueError("MkDocs Material homepage content container was not found.")
-    html = html[:match.end()] + "\\n" + render_notice(url) + html[match.end():]
-    home.write_text(html, encoding="utf-8", newline="\\n")
+    html = html[:match.end()] + "\n" + render_notice(url) + html[match.end():]
+    home.write_text(html, encoding="utf-8", newline="\n")
     return home
 
 def main() -> int:
