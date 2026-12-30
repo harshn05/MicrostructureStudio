@@ -67,37 +67,6 @@ The worker exclusively owns each live native simulation session. Native calls an
 
 The native library does not depend on Avalonia or .NET. This separation is intentional so the engine can later be reused by other front ends.
 
-## Mathematical model
-
-The nucleation rate $J$ is defined per unit of currently available area and time. In this 2D pixel model, the instantaneous intensity is $J A_{\\mathrm{available}}(t)$, where available area counts pixel centres not yet reached by any grain:
-
-$$
-N_{\\mathrm{new}} \\sim
-\\mathrm{Poisson}\\!\\left(J A_{\\mathrm{available}}(t)\\Delta t\\right)
-$$
-
-The native engine uses candidate-event thinning to realize this state-dependent intensity. Candidate positions are sampled uniformly over the domain and accepted only when their pixel centre is still available at the candidate birth time. Thus, fully transformed regions cannot nucleate new grains.
-
-A nucleus $i$, born at position $(x_i,y_i)$ at time $t_i$, grows at constant radial velocity $v_i$:
-
-$$
-R_i(t) = v_i(t-t_i)
-$$
-
-The arrival time at a point $(x,y)$ is:
-
-$$
-\\tau_i(x,y) = t_i + \\frac{\\sqrt{(x-x_i)^2+(y-y_i)^2}}{v_i}
-$$
-
-The grain with the earliest arrival time owns that point:
-
-$$
-G(x,y) = \\underset{i}{\\mathrm{arg\\,min}} \\; \\tau_i(x,y)
-$$
-
-The engine samples the continuous model at pixel centres and updates the newly swept annulus of each grain. See [SCIENTIFIC-MODEL-CONTRACT.md](SCIENTIFIC-MODEL-CONTRACT.md) for assumptions and limitations.
-
 ## Requirements
 
 - Windows 10/11 x64
