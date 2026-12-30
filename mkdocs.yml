@@ -1,0 +1,71 @@
+site_name: MicrostructureStudio Documentation
+site_description: Scientific, numerical, architectural and developer documentation for MicrostructureStudio.
+site_url: https://harshn05.github.io/MicrostructureStudio/
+repo_name: harshn05/MicrostructureStudio
+repo_url: https://github.com/harshn05/MicrostructureStudio
+edit_uri: ""
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  - exporter:
+      formats:
+        pdf:
+          enabled: !ENV [MKDOCS_EXPORTER_PDF, false]
+          concurrency: 2
+          stylesheets:
+            - tools/docs/pdf.css
+          covers:
+            front: tools/docs/covers/front.html.j2
+          header:
+            left: "{site_name}"
+            right: "{page_title}"
+          footer:
+            left: "MicrostructureStudio"
+            right: "Page {page} of {pages}"
+          books:
+            - output: pdf/MicrostructureStudio-Documentation.pdf
+              covers: limits
+              metadata:
+                title: "MicrostructureStudio Documentation"
+                author: "Harsh Kumar Narula"
+                subject: "Scientific and Technical Reference Manual"
+              toc:
+                enabled: true
