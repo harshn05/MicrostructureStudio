@@ -1,4 +1,4 @@
-name: Build and Deploy Documentation
+name: Build and Deploy MicrostructureStudio Documentation
 
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
       - name: Generate PDF build timestamp
         run: python tools/docs/generate_pdf_timestamp.py
 
-      - name: Stage repository documentation
+      - name: Stage repository documentation and website assets
         run: python tools/docs/build_docs.py
 
       - name: Build documentation website and PDF manual
@@ -50,13 +50,25 @@ jobs:
           MKDOCS_EXPORTER_PDF: "true"
         run: mkdocs build --strict
 
-      - name: Add source commit header
+      - name: Remove accidental blank page after cover
+        run: python tools/docs/remove_blank_cover_page.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
+
+      - name: Add project icon to PDF running header
+        run: python tools/docs/add_pdf_header_logo.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
+
+      - name: Add source commit and author website links
         env:
           GITHUB_SHA: ${{ github.sha }}
         run: python tools/docs/add_pdf_commit_header.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
 
+      - name: Fix cover documentation hyperlink
+        run: python tools/docs/fix_pdf_cover_documentation_link.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
+
       - name: Validate generated PDF
         run: python tools/docs/validate_pdf_layout.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
+
+      - name: Inject development notice into website homepage only
+        run: python tools/docs/inject_release_notice.py --site-dir site --release-url https://github.com/harshn05/MicrostructureStudio/releases/
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
