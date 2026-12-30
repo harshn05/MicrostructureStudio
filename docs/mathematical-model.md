@@ -6,22 +6,22 @@ Microstructure Studio implements a two-dimensional stochastic nucleation and iso
 
 The nucleation rate `J` is defined per currently available pixel area and per unit time:
 
-$
+$$
 [J] = \frac{\text{nuclei}}{\text{pixel}^2\,\text{s}}.
-$
+$$
 
 Let `A_available(t)` be the number of pixel centres not yet reached by any grain at time `t`. The accepted-event intensity is
 
-$
+$$
 \Lambda(t) = J A_{\mathrm{available}}(t).
-$
+$$
 
 Over an interval in which availability is approximately constant,
 
-$
+$$
 N_{\mathrm{new}} \sim
 \operatorname{Poisson}\!\left(J A_{\mathrm{available}}(t)\Delta t\right).
-$
+$$
 
 The implementation realizes this state-dependent intensity using Poisson thinning. Candidate events are generated from a homogeneous upper-bound process with intensity `J A_total`. A candidate is accepted only if its associated pixel centre has not already been reached at the candidate's birth time. Candidate positions are sampled uniformly over the domain, so accepted candidate pixel locations follow the available-area rule.
 
@@ -31,9 +31,9 @@ Availability uses the same pixel-centre convention as ownership. Once a pixel ce
 
 Grain `i` is born at position `(x_i,y_i)`, at time `t_i`, with constant positive radial velocity `v_i`. Its idealized radius is
 
-$
+$$
 R_i(t)=v_i(t-t_i), \qquad t\ge t_i.
-$
+$$
 
 The current model samples `v_i` from the configured velocity interval. It has no orientation dependence or curvature-dependent velocity.
 
@@ -41,17 +41,17 @@ The current model samples `v_i` from the configured velocity interval. It has no
 
 The analytical arrival time of grain `i` at point `(x,y)` is
 
-$
+$$
 \tau_i(x,y)=t_i+
 \frac{\sqrt{(x-x_i)^2+(y-y_i)^2}}{v_i}.
-$
+$$
 
 Pixel `(x,y)` is represented by its centre `(x+1/2,y+1/2)`. The pixel is owned by the grain with the earliest arrival time at that centre:
 
-$
+$$
 G(x,y,t)=\underset{i:\tau_i(x+1/2,y+1/2)\le t}{\operatorname{argmin}}
 \;\tau_i(x+1/2,y+1/2).
-$
+$$
 
 If no grain has reached the centre, the pixel remains unowned. The implementation updates an existing owner only when a candidate arrival time is strictly smaller than the stored arrival time. Exact ties therefore retain the previously stored owner; event and grain processing order is part of the numerical behaviour.
 
