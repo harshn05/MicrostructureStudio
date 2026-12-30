@@ -4,11 +4,11 @@ import argparse, os, tempfile
 from pathlib import Path
 import pymupdf
 
-def _replace_span(page, span, text):
+def _replace_span(page, span, text, dark_override=None):
     rect=pymupdf.Rect(span["bbox"])
     center=pymupdf.Point((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2)
     background=(.106,.192,.341) if rect.x0<520 else (1,1,1)
-    dark=rect.x0<520 and rect.y0<790
+    dark=(rect.x0<520 and rect.y0<790) if dark_override is None else dark_override
     ink=(1,1,1) if dark else (.204,.271,.420)
     page.draw_rect(rect,color=None,fill=background,overlay=True)
     size=span.get("size",8.0)
@@ -24,7 +24,7 @@ def _repair_pagination(doc):
         for span in spans:
             txt=span["text"].strip()
             if txt.startswith("Page ") and " of " in txt:
-                _replace_span(page,span,f"Page {index+1} of {total}")
+                _replace_span(page,span,f"Page {index+1} of {total}",dark_override=False)
         # TOC page references are right-aligned numeric spans in the TOC pages.
         is_toc=any("Table of contents" in s["text"] for s in spans)
         if is_toc:
@@ -34,7 +34,7 @@ def _repair_pagination(doc):
                 if txt.isdigit() and box[0]>500 and 30<box[1]<790:
                     value=int(txt)
                     if value>1:
-                        _replace_span(page,span,str(value-1))
+                        _replace_span(page,span,str(value-1),dark_override=(box[0]<520))
 
 def remove_blank_cover_page(path: Path) -> bool:
     path=path.resolve()
