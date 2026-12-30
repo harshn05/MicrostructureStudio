@@ -47,25 +47,27 @@ jobs:
           $publishDir = "build/dotnet_publish"
           $requiredFiles = @(
             "$publishDir/MicrostructureStudio.exe",
-            "$publishDir/MicrostructureCore.dll",
-            "$publishDir/coreclr.dll",
-            "$publishDir/hostfxr.dll",
+            "$publishDir/MicrostructureCore.dll"
           )
 
           foreach ($file in $requiredFiles) {
-            if (-not (Test-Path $file)) {
-              throw "Required self-contained publish output is missing: $file"
+            if (-not (Test-Path $file -PathType Leaf)) {
+              throw "Required publish output is missing: $file"
             }
           }
 
-          $unexpectedDlls = @(Get-ChildItem $publishDir -File -Filter "*.dll" | Where-Object { $_.Name -ne "MicrostructureCore.dll" })
+          $unexpectedDlls = @(
+            Get-ChildItem $publishDir -File -Filter "*.dll" |
+              Where-Object { $_.Name -ne "MicrostructureCore.dll" }
+          )
+
           if ($unexpectedDlls.Count -gt 0) {
-            $names = ($unexpectedDlls | ForEach-Object Name) -join ", "
+            $names = ($unexpectedDlls | ForEach-Object { $_.Name }) -join ", "
             throw "Managed/runtime DLLs were not bundled into the executable: $names"
           }
 
           Write-Host "Single-file self-contained publish output verified:"
-          Get-ChildItem $publishDir | Select-Object Name, Length
+          Get-ChildItem $publishDir -File | Select-Object Name, Length | Format-Table -AutoSize
 
       - name: Upload Windows x64 artifact
         uses: actions/upload-artifact@v4
