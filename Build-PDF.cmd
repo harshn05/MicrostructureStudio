@@ -20,13 +20,13 @@ python -m playwright install chromium
 if errorlevel 1 goto :error
 
 echo.
-echo [3/5] Staging Markdown documentation...
-python tools\docs\build_docs.py
+echo [3/6] Generating PDF build timestamp...
+python tools\docs\generate_pdf_timestamp.py
 if errorlevel 1 goto :error
 
 echo.
-echo [4/6] Generating PDF build timestamp...
-python tools\\docs\\generate_pdf_timestamp.py
+echo [4/6] Staging Markdown documentation...
+python tools\docs\build_docs.py
 if errorlevel 1 goto :error
 
 echo.
@@ -38,7 +38,9 @@ if errorlevel 1 goto :error
 if not exist "site\pdf\MicrostructureStudio-Documentation.pdf" goto :missing
 
 echo.
-echo [5/5] Validating PDF output...
+echo [6/6] Adding source commit and validating PDF...
+python tools\docs\add_pdf_commit_header.py --pdf site\pdf\MicrostructureStudio-Documentation.pdf
+if errorlevel 1 goto :error
 python tools\docs\validate_pdf_layout.py --pdf site\pdf\MicrostructureStudio-Documentation.pdf
 if errorlevel 1 goto :error
 
