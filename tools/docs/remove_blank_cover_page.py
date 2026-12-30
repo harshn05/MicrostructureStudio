@@ -6,7 +6,9 @@ import pymupdf
 
 def _replace_span(page, span, text, *, color=None):
     rect=pymupdf.Rect(span["bbox"])
-    page.draw_rect(rect,color=None,fill=(1,1,1),overlay=True)
+    original=span.get("color",0x34456b)
+    background=(.106,.192,.341) if original>=0xeeeeee else (1,1,1)
+    page.draw_rect(rect,color=None,fill=background,overlay=True)
     size=span.get("size",8.0)
     origin=span.get("origin",(rect.x0,rect.y1))
     font="hebo" if ("Bold" in span.get("font","") or "T3" in span.get("font","")) else "helv"
