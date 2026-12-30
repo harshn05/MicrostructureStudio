@@ -7,14 +7,8 @@ import pymupdf
 def _replace_span(page, span, text):
     rect=pymupdf.Rect(span["bbox"])
     center=pymupdf.Point((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2)
-    background=(1,1,1)
-    for drawing in page.get_drawings():
-        box=drawing.get("rect")
-        fill=drawing.get("fill")
-        if box and fill and pymupdf.Rect(box).contains(center):
-            background=fill
-            break
-    dark=sum(background)<1.2
+    background=(.106,.192,.341) if rect.x0<520 else (1,1,1)
+    dark=rect.x0<520
     ink=(1,1,1) if dark else (.204,.271,.420)
     page.draw_rect(rect,color=None,fill=background,overlay=True)
     size=span.get("size",8.0)
