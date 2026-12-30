@@ -51,8 +51,6 @@ These Python utilities support the project's third-party and package-license rev
 
 - Compiler identification is performed by CMake. The build scripts do not manually select a compiler executable.
 - The scripts explicitly select Ninja and separate build directories to keep the MSVC and MinGW build trees independent.
-- `configure_mingw.bat` was removed because it duplicated the configure-and-publish workflow in `build-mingw.bat`.
-- `run.bat` was removed because it was an ambiguous duplicate of `run-mingw.bat`.
 - Native build and test details are documented in the repository root and [tests/README.md](../tests/README.md).
 
 This README documents the scripts currently present in this directory. It does not imply that every script or compiler combination has been executed as part of a documentation update.
