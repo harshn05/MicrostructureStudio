@@ -23,7 +23,7 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 - Release output excludes PDB debugging-symbol files.
 - Static compiler runtime linking options for native Windows deployment.
 
-**OpenMP is not implemented in this version.** The simulation and renderer currently run serially in the native engine. The managed worker provides background execution; it does not imply native parallelism.
+**The shipped native solver is serial.** An opt-in experimental OpenMP path exists for Phase 2D correctness and performance evaluation, but it is not enabled in the production library or used by the application. The managed worker provides background execution; it does not imply native parallelism.
 
 ## Screenshot
 
@@ -73,7 +73,7 @@ The native library does not depend on Avalonia or .NET. This separation is inten
 - CMake 3.21 or newer
 - Ninja
 - One C++17 compiler:
-  - MSVC x64 (Visual Studio Build Tools / WinDev MSVC environment), or
+  - MSVC x64 (Visual Studio Build Tools environment), or
   - MinGW-w64 GCC
 - .NET 11 SDK
 - Internet access for the first NuGet restore, unless dependencies are already available in the configured NuGet cache
@@ -82,7 +82,7 @@ The managed project currently references Avalonia 12.2.0.
 
 ## Build
 
-Open the appropriate WinDev terminal with the compiler, CMake, Ninja and dotnet available on PATH. Run commands from the repository root.
+Open a terminal configured for the selected compiler, with CMake, Ninja and dotnet available on PATH. Run commands from the repository root.
 
 Both build scripts configure a Release build, compile the native engine, publish the managed application for win-x64, copy MicrostructureCore.dll beside the executable and remove PDB files from the publish directory.
 
