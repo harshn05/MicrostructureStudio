@@ -63,3 +63,30 @@
   .microstructure-architecture-preview { padding: 0.75rem; }
   .microstructure-release-notice { align-items: flex-start; flex-direction: column; }
 }
+
+/* Hierarchical source breadcrumb injected at the top of each page. */
+.md-typeset > blockquote:first-of-type {
+  margin: 0 0 1.5rem;
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--md-accent-fg-color);
+  border-radius: 0.25rem;
+  background: var(--md-code-bg-color);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+.md-typeset > blockquote:first-of-type p { margin: 0.15rem 0; }
+.md-typeset > blockquote:first-of-type p:first-child {
+  color: var(--md-accent-fg-color);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+}
+.md-typeset > blockquote:first-of-type p:nth-child(2) {
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+}
+.md-typeset > blockquote:first-of-type p:last-child {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+}
+.md-typeset > blockquote:first-of-type code { font-size: 0.9em; }
