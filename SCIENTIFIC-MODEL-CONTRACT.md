@@ -68,10 +68,15 @@ Per-grain area statistics are calculated from current owner assignments. Zero-ar
 ## 7. Change-control requirements
 
 1. Treat this model as the reference implementation for correctness and optimization work.
+
 2. Separate changes to physics or stochastic event acceptance from performance-only changes.
+
 3. Preserve pixel-centre sampling, strict tie behaviour, and ownership semantics unless a separately reviewed model change explicitly replaces them.
+
 4. Compare optimizations against a trusted serial reference using complete available state, not screenshots alone.
+
 5. Record workload, compiler, build type, dimensions, parameters, seed/event schedule, timestep sequence, and measured metric for performance claims.
+
 6. Keep experimental parallel implementations out of the production solver unless correctness, race-safety, memory, and performance evidence justify integration.
 
 ## 8. Explicit limitations
