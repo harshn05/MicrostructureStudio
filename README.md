@@ -31,7 +31,7 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ## Documentation
 
-Start with the [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), together with the component guides in [managed/](managed/README.md) and [native/](native/README.md) for current architecture, scientific model references, release notes, and the historical engineering reports.
+Start with the [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), then read the component guides in [managed/](managed/README.md) and [native/](native/README.md). The [scripts guide](scripts/README.md) documents build, run and licence-audit helpers, while the [tests guide](tests/README.md) explains correctness suites, benchmarks, profiling and validation.
 
 ## Architecture
 
@@ -60,7 +60,7 @@ Avalonia WriteableBitmap
 
 - **managed/** — Avalonia desktop application, worker orchestration and P/Invoke declarations.
 - **native/** — independent C++ simulation engine.
-- **scripts/** — build and run helpers for both compiler toolchains.
+- **scripts/** — build, publish, run and licence-audit helpers. See [scripts/README.md](scripts/README.md).
 - **cmake/** — CMake helper scripts used by the build and publish targets.
 
 The worker exclusively owns each live native simulation session. Native calls and destruction are serialized on its owner thread. The UI consumes bounded, generation-tagged snapshots rather than accessing the live native session directly. Replay uses an isolated temporary native session.
@@ -191,7 +191,7 @@ dotnet_publish/
 - **MicrostructureCore.dll** is the native C++ simulation engine loaded by the application through P/Invoke. It remains beside the executable.
 - PDB debugging-symbol files are removed automatically after publishing. They are not required to run the application.
 
-The build uses the official dotnet publish mechanism through the CMake publish_dotnet target. Single-file and self-contained publishing are configured in the managed project and reinforced by the CMake publish command. There is no framework-dependent publishing switch for this Windows x64 application.
+The build uses the official `dotnet publish` mechanism through the CMake `publish_dotnet` target. The managed project remains framework-dependent during ordinary builds so it can be referenced by the managed test harness. The CMake publish target supplies the self-contained and single-file options at publish time. The central correctness-test runner is `tests\\run-all-tests.cmd`; see [tests/README.md](tests/README.md) for the suites it runs and for separate benchmark and profiling commands.
 
 ## Simulation defaults
 
@@ -216,6 +216,16 @@ The values above match the defaults initialized by the managed UI. The simulatio
 - MinGW builds request static GCC and C++ runtimes. Verify actual dependencies for the chosen MinGW distribution with objdump -p MicrostructureCore.dll.
 - Windows system DLLs and API-set dependencies remain operating-system dependencies.
 - Before redistributing binaries, review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and include the full applicable third-party licence texts and runtime notices.
+
+## Tests
+
+Run the standard correctness suites from the repository root on Windows:
+
+~~~bat
+tests\\run-all-tests.cmd
+~~~
+
+This runs the native deterministic-reference, rendering-equivalence, spatial-support and standalone-kernel contract suites, followed by the managed test harness. It does not run performance benchmarks, profiling captures or the opt-in Phase 2D OpenMP experiment. See [tests/README.md](tests/README.md) for individual runners, prerequisites and details.
 
 ## Repository hygiene
 
