@@ -1,0 +1,90 @@
+/* Compact reader-oriented PDF table of contents: Parts and chapters only. */
+@media print {
+  .mkdocs-exporter-toc.microstructurestudio-book-toc {
+    color: #26364f;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-title {
+    color: #1b3157;
+    font-size: 25pt;
+    font-weight: 700;
+    line-height: 1.2;
+    border-bottom: 2pt solid #27a8d5;
+    padding-bottom: 9pt;
+    margin: 0 0 22pt;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-entry {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-entry > a {
+    display: flex;
+    align-items: baseline;
+    gap: 8pt;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-1 {
+    margin: 15pt 0 7pt;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-1 > a {
+    align-items: center;
+    background: #1b3157;
+    border-left: 3pt solid #27a8d5;
+    border-radius: 2pt;
+    color: #ffffff;
+    font-size: 11pt;
+    font-weight: 700;
+    padding: 8pt 10pt;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-1 .mkdocs-exporter-toc-page {
+    color: #dce8f5;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-2 {
+    margin-left: 13pt;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-2 > a {
+    border-bottom: 0.5pt solid #dce3ed;
+    font-size: 9.2pt;
+    font-weight: 600;
+    padding: 5pt 2pt 4pt;
+  }
+
+  /* The PDF TOC intentionally stops at chapters; section headings stay in the document. */
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-3,
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-4,
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-5,
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-6 {
+    display: none !important;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-page {
+    flex: 0 0 auto;
+    color: #34456b;
+    font-size: 8.5pt;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+    min-width: 20pt;
+  }
+}
