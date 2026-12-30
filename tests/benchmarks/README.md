@@ -223,7 +223,7 @@ Use the measurements to compare builds or investigate performance changes under 
 - Do not compare Debug and Release results as though they were equivalent performance configurations.
 - A benchmark result alone does not prove a speedup is caused by a particular code change. Use profiling and repeatable before/after captures to investigate attribution.
 
-For solver correctness, run [the native deterministic reference tests](../native/README.md). For broader benchmark and profiling workflows, see the [top-level test guide](../README.md).
+For solver correctness, run [the native deterministic reference tests](../native/README.md). The separate [native profiling guide](../profiling/README.md) describes paired instrumented/uninstrumented captures and internal work counters; it uses the same 18 workload configurations but a different four-step timing window. These profiling captures are not interchangeable with the 32-step benchmark measurements documented here. For the full test workflow index, see the [top-level test guide](../README.md).
 
 ## Maintenance guidance
 
