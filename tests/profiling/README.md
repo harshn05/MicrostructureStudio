@@ -249,6 +249,10 @@ The shipped `MicrostructureCore` shared-library target is defined separately and
 
 The profiling executable also uses test-only grain injection to establish deterministic injected-grain cases. Those test hooks are compiled under `MICROSTRUCTURECORE_TESTING`, not into the shipped shared library.
 
+## How this differs from the benchmark harness
+
+The [native solver benchmark guide](../benchmarks/README.md) measures 32 simulation steps per sample and reports stepping throughput, render time, coverage, and nucleus count. This profiler measures four steps per sample and adds internal stage timings and work counters, with a paired uninstrumented capture to estimate instrumentation overhead. Although both currently use the same 18 workload configurations, their timing windows and output contracts differ; their results should not be treated as directly interchangeable.
+
 ## Interpreting results
 
 - Start with the external step and render timings to understand end-to-end work inside the measured regions.
