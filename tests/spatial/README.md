@@ -6,7 +6,7 @@ The code here validates two mathematical/data-structure contracts:
 1. A tile lower bound must equal the minimum grain-arrival time over the discrete pixel centres inside that tile.
 2. A tile arrival summary must track untransformed pixels and cached maximum arrival values correctly, so a tile is skipped only when doing so cannot change pixel ownership.
 
-These are support tests for spatial-pruning ideas. They do not compile or modify the production solver and do not establish that tile pruning is enabled in the production growth path.
+These are support tests for spatial-pruning ideas. They do not compile or modify the production solver and do not establish that tile pruning is enabled in the production growth path. They are distinct from the [standalone kernel contracts and benchmarks](../kernels/README.md), which measure selected arithmetic and ownership operations rather than tile-level spatial bounds and summaries.
 
 ## Files
 
