@@ -61,7 +61,7 @@ plugins:
             left: "{site_name}"
             right: "{page_title}"
           footer:
-            left: "Harsh Kumar Narula"
+            left: "Dr. Harsh Kumar Narula"
             right: "Page {page} of {pages}"
           books:
             - output: pdf/MicrostructureStudio-Documentation.pdf
