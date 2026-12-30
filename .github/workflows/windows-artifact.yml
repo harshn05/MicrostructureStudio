@@ -1,0 +1,69 @@
+name: Windows Build Artifact
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    name: Build Windows x64
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Configure native and managed build
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DMS_DOTNET_CONFIGURATION=Release
+          -DMS_DOTNET_RID=win-x64
+          -DMS_DOTNET_SELF_CONTAINED=ON
+
+      - name: Build and publish application
+        run: cmake --build build --target publish_dotnet --config Release --parallel
+
+      - name: Verify publish output
+        shell: pwsh
+        run: |
+          $publishDir = "build/dotnet_publish"
+          $requiredFiles = @(
+            "$publishDir/MicrostructureStudio.exe",
+            "$publishDir/MicrostructureCore.dll"
+          )
+
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path $file)) {
+              throw "Required publish output is missing: $file"
+            }
+          }
+
+          Write-Host "Publish output verified:"
+          Get-ChildItem $publishDir | Select-Object Name, Length
+
+      - name: Upload Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicrostructureStudio-win-x64-${{ github.sha }}
+          path: build/dotnet_publish/
+          if-no-files-found: error
+          retention-days: 14
