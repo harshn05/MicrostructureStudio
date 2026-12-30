@@ -39,11 +39,11 @@ jobs:
       - name: Install Chromium for PDF export
         run: python -m playwright install --with-deps --only-shell chromium
 
-      - name: Stage repository documentation
-        run: python tools/docs/build_docs.py
-
       - name: Generate PDF build timestamp
         run: python tools/docs/generate_pdf_timestamp.py
+
+      - name: Stage repository documentation
+        run: python tools/docs/build_docs.py
 
       - name: Build documentation website and PDF manual
         env:
