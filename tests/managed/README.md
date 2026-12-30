@@ -4,7 +4,7 @@ This directory contains the focused test harness for the .NET managed applicatio
 
 The tests exercise the C# application infrastructure that sits around the native simulation engine: run-record validation and replay, simulation-worker ownership and lifecycle, snapshot delivery, UI responsiveness diagnostics, managed workload observations, grain statistics, histogram calculations, and scientific data export.
 
-These tests are not the native solver's complete numerical test suite. Native numerical correctness is covered separately under [../native/](../native/), using the independent reference implementation in [../reference/](../reference/).
+These tests are not the native solver's complete numerical test suite. Native numerical correctness is covered separately under [../native](../native), using the independent reference implementation in [../reference](../reference).
 
 ## What is in this directory
 
@@ -205,10 +205,10 @@ The native DLL directory is added only to the current PowerShell process and its
 
 ## Relationship to the other test directories
 
-- [Native tests](../native/) focus on the C++ solver, deterministic reference behaviour, and public C ABI compatibility.
-- [Reference solver](../reference/) supplies the independent implementation used by native numerical tests.
-- [Rendering tests](../rendering/) focus on output equivalence and rendering performance.
-- [Spatial tests](../spatial/) cover isolated spatial-acceleration support invariants.
+- [Native tests](../native) focus on the C++ solver, deterministic reference behaviour, and public C ABI compatibility.
+- [Reference solver](../reference) supplies the independent implementation used by native numerical tests.
+- [Rendering tests](../rendering) focus on output equivalence and rendering performance.
+- [Spatial tests](../spatial) cover isolated spatial-acceleration support invariants.
 - [Top-level test guide](../README.md) documents all test, benchmark, profiling, and experimental runner areas.
 
 ## Maintenance guidance
