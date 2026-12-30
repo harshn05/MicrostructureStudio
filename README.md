@@ -29,6 +29,10 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ![Microstructure Studio Screenshot](docs/screenshot.png)
 
+## Documentation
+
+Start with the [documentation index](docs/README.md) for current architecture, scientific model references, release notes, and the historical engineering reports.
+
 ## Architecture
 
 ~~~text
