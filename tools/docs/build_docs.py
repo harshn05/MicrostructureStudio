@@ -94,6 +94,14 @@ def build() -> int:
     assets = ROOT / "assets"
     if assets.is_dir():
         shutil.copytree(assets, DOCS / "assets", dirs_exist_ok=True)
+
+    # MkDocs Exporter resolves print assets from the documentation root.
+    for relative in ("tools/docs/pdf.css", "tools/docs/covers/front.html.j2"):
+        source = ROOT / relative
+        target = DOCS / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
     print(f"Staged {len(sources)} Markdown files and referenced assets into docs/.")
     return 0
 
