@@ -1,0 +1,8 @@
+/* PDF: justify ordinary body paragraphs while preserving technical tokens. */
+@media print {
+  .md-typeset > p { text-align: justify; }
+  .md-typeset pre, .md-typeset pre code, .md-typeset .highlight pre,
+  .md-typeset .highlight pre code, .md-typeset code:not(pre code) {
+    word-break: keep-all; overflow-wrap: normal; hyphens: none;
+  }
+}
