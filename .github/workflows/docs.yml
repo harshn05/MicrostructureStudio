@@ -42,10 +42,18 @@ jobs:
       - name: Stage repository documentation
         run: python tools/docs/build_docs.py
 
+      - name: Generate PDF build timestamp
+        run: python tools/docs/generate_pdf_timestamp.py
+
       - name: Build documentation website and PDF manual
         env:
           MKDOCS_EXPORTER_PDF: "true"
         run: mkdocs build --strict
+
+      - name: Add source commit header
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: python tools/docs/add_pdf_commit_header.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
 
       - name: Validate generated PDF
         run: python tools/docs/validate_pdf_layout.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
