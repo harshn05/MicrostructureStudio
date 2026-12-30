@@ -370,15 +370,15 @@ Changes to the native core can alter scientific results even when the UI still l
 11. **Caller-owned output memory:** rendering and grain-area queries write only into buffers supplied with their documented capacities/strides.
 12. **Production/experiment separation:** test hooks, profiling instrumentation, and experimental OpenMP code must remain outside the normal production target unless explicitly integrated and reviewed.
 
-For the full scientific meaning of the shipped solver, see the [Scientific Model Contract](../docs/scientific-model-contract.md). For the managed/native thread and session ownership boundaries, see [Managed Application Layer](../managed/README.md) and [Architecture](../docs/architecture.md).
+For the full scientific meaning of the shipped solver, see the [Scientific Model Contract](../SCIENTIFIC-MODEL-CONTRACT.md). For the managed/native thread and session ownership boundaries, see [Managed Application Layer](../managed/README.md) and [Architecture](../README.md#architecture).
 
 ## 10. Related documentation
 
 - [Repository overview](../README.md)
 - [Managed application layer](../managed/README.md)
-- [Architecture](../docs/architecture.md)
-- [Mathematical model](../docs/mathematical-model.md)
-- [Scientific model contract](../docs/scientific-model-contract.md)
+- [Architecture](../README.md#architecture)
+- [Mathematical model](../SCIENTIFIC-MODEL-CONTRACT.md)
+- [Scientific model contract](../SCIENTIFIC-MODEL-CONTRACT.md)
 - [Native tests](../tests/native/)
 - [Reference solver](../tests/reference/)
 

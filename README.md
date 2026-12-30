@@ -4,7 +4,7 @@
 
 Microstructure Studio couples a cross-platform-style .NET desktop UI with a standalone C++17 simulation library. The current application targets Windows x64 and demonstrates continuous nucleation, isotropic grain growth, impingement and live visualization.
 
-> **Project status:** early-stage research / educational prototype. The model and numerical implementation are intentionally compact. See [model limitations](docs/mathematical-model.md).
+> **Project status:** early-stage research / educational prototype. The model and numerical implementation are intentionally compact. See [model limitations](SCIENTIFIC-MODEL-CONTRACT.md).
 
 ## Features
 
@@ -27,11 +27,11 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ## Screenshot
 
-![Microstructure Studio Screenshot](docs/screenshot.png)
+![Microstructure Studio Screenshot](assets/screenshot.png)
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) for current architecture, scientific model references, release notes, and the historical engineering reports.
+Start with the [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), together with the component guides in [managed/](managed/README.md) and [native/](native/README.md) for current architecture, scientific model references, release notes, and the historical engineering reports.
 
 ## Architecture
 
@@ -60,7 +60,6 @@ Avalonia WriteableBitmap
 
 - **managed/** — Avalonia desktop application, worker orchestration and P/Invoke declarations.
 - **native/** — independent C++ simulation engine.
-- **docs/** — architecture and mathematical model.
 - **scripts/** — build and run helpers for both compiler toolchains.
 - **cmake/** — CMake helper scripts used by the build and publish targets.
 
@@ -97,7 +96,7 @@ $$
 G(x,y) = \\underset{i}{\\mathrm{arg\\,min}} \\; \\tau_i(x,y)
 $$
 
-The engine samples the continuous model at pixel centres and updates the newly swept annulus of each grain. See [docs/mathematical-model.md](docs/mathematical-model.md) for assumptions and limitations.
+The engine samples the continuous model at pixel centres and updates the newly swept annulus of each grain. See [SCIENTIFIC-MODEL-CONTRACT.md](SCIENTIFIC-MODEL-CONTRACT.md) for assumptions and limitations.
 
 ## Requirements
 

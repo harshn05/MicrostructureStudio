@@ -374,9 +374,9 @@ It only records measurements. It does not create timers, schedule dispatcher wor
 ## Related documentation
 
 - [Repository overview](../README.md)
-- [Architecture](../docs/architecture.md)
-- [Mathematical model](../docs/mathematical-model.md)
-- [Scientific model contract](../docs/scientific-model-contract.md)
+- [Architecture](../README.md#architecture)
+- [Mathematical model](../SCIENTIFIC-MODEL-CONTRACT.md)
+- [Scientific model contract](../SCIENTIFIC-MODEL-CONTRACT.md)
 - [Managed tests](../tests/ManagedTests/README.md)
 
 ## Notes for maintainers
