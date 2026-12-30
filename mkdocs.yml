@@ -52,13 +52,16 @@ plugins:
           concurrency: 2
           stylesheets:
             - tools/docs/pdf.css
+            - tools/docs/pdf-build.css
+            - tools/docs/pdf-toc.css
+            - tools/docs/pdf-justify.css
           covers:
             front: tools/docs/covers/front.html.j2
           header:
             left: "{site_name}"
             right: "{page_title}"
           footer:
-            left: "MicrostructureStudio"
+            left: "Harsh Kumar Narula"
             right: "Page {page} of {pages}"
           books:
             - output: pdf/MicrostructureStudio-Documentation.pdf
@@ -69,3 +72,4 @@ plugins:
                 subject: "Scientific and Technical Reference Manual"
               toc:
                 enabled: true
+                template: tools/docs/pdf-toc.html.j2
