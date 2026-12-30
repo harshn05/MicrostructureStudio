@@ -220,7 +220,7 @@ The values above match the defaults initialized by the managed UI. The simulatio
 
 ## Repository hygiene
 
-Build directories, bin/, obj/, PDB files, publish output and archives are excluded by .gitignore. Do not commit local WinDev paths, compiler installations, NuGet caches or generated binaries.
+Build directories, bin/, obj/, PDB files, publish output and archives are excluded by .gitignore. Do not commit local paths, compiler installations, NuGet caches or generated binaries.
 
 ## Roadmap
 
