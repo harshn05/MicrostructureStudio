@@ -4,18 +4,24 @@ import argparse, os, tempfile
 from pathlib import Path
 import pymupdf
 
-def _replace_span(page, span, text, *, color=None):
+def _replace_span(page, span, text):
     rect=pymupdf.Rect(span["bbox"])
-    original=span.get("color",0x34456b)
-    background=(.106,.192,.341) if original>=0xeeeeee else (1,1,1)
+    center=pymupdf.Point((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2)
+    background=(1,1,1)
+    for drawing in page.get_drawings():
+        box=drawing.get("rect")
+        fill=drawing.get("fill")
+        if box and fill and pymupdf.Rect(box).contains(center):
+            background=fill
+            break
+    dark=sum(background)<1.2
+    ink=(1,1,1) if dark else (.204,.271,.420)
     page.draw_rect(rect,color=None,fill=background,overlay=True)
     size=span.get("size",8.0)
     origin=span.get("origin",(rect.x0,rect.y1))
     font="hebo" if ("Bold" in span.get("font","") or "T3" in span.get("font","")) else "helv"
-    ink=color if color is not None else tuple(((span.get("color",0x34456b) >> shift) & 255)/255 for shift in (16,8,0))
     width=pymupdf.get_text_length(text,fontname=font,fontsize=size)
-    x=rect.x1-width
-    page.insert_text((x,origin[1]),text,fontname=font,fontsize=size,color=ink,overlay=True)
+    page.insert_text((rect.x1-width,origin[1]),text,fontname=font,fontsize=size,color=ink,overlay=True)
 
 def _repair_pagination(doc):
     total=doc.page_count
@@ -24,7 +30,7 @@ def _repair_pagination(doc):
         for span in spans:
             txt=span["text"].strip()
             if txt.startswith("Page ") and " of " in txt:
-                _replace_span(page,span,f"Page {index+1} of {total}",color=(.204,.271,.420))
+                _replace_span(page,span,f"Page {index+1} of {total}")
         # TOC page references are right-aligned numeric spans in the TOC pages.
         is_toc=any("Table of contents" in s["text"] for s in spans)
         if is_toc:
