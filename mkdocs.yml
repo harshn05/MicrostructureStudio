@@ -18,8 +18,8 @@ nav:
   - Testing and Verification:
       - Overview: tests/README.md
       - Benchmarks:
-          - Overview: tests/benchmarks/README.md
-          - Kernels: tests/kernels/README.md
+          - Native Solver Benchmarks: tests/benchmarks/README.md
+          - Standalone Kernel Contracts and Benchmarks: tests/kernels/README.md
       - Managed Tests: tests/managed/README.md
       - Native Tests: tests/native/README.md
       - Phase 2D: tests/phase2d/README.md
