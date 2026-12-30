@@ -32,7 +32,7 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 ## Architecture
 
 ```text
-Avalonia UI / C# / .NET 10
+Avalonia UI / C# / .NET 11
         |
         | commands / immutable snapshots
         v
@@ -65,11 +65,11 @@ The native library does not depend on Avalonia or .NET. This separation is inten
 
 ## Mathematical model
 
-The nucleation rate $J$ is defined per unit of currently available area and time. In this 2D pixel model, the instantaneous intensity is $J A_{\mathrm{available}}(t)$, where available area counts pixel centres not yet reached by any grain:
+The nucleation rate $J$ is defined per unit of currently available area and time. In this 2D pixel model, the instantaneous intensity is $J A_{\\mathrm{available}}(t)$, where available area counts pixel centres not yet reached by any grain:
 
 $
-N_{\mathrm{new}} \sim
-\mathrm{Poisson}\!\left(J A_{\mathrm{available}}(t)\Delta t\right)
+N_{\\mathrm{new}} \\sim
+\\mathrm{Poisson}\\!\\left(J A_{\\mathrm{available}}(t)\\Delta t\\right)
 $
 
 The native engine uses candidate-event thinning to realize this state-dependent intensity. Candidate positions are sampled uniformly over the domain and accepted only when their pixel centre is still available at the candidate birth time. Thus, fully transformed regions cannot nucleate new grains.
@@ -83,13 +83,13 @@ $$
 The arrival time at a point $(x,y)$ is:
 
 $$
-\tau_i(x,y) = t_i + \frac{\sqrt{(x-x_i)^2+(y-y_i)^2}}{v_i}
+\\tau_i(x,y) = t_i + \\frac{\\sqrt{(x-x_i)^2+(y-y_i)^2}}{v_i}
 $$
 
 The grain with the earliest arrival time owns that point:
 
 $$
-G(x,y) = \underset{i}{\mathrm{arg\,min}} \; \tau_i(x,y)
+G(x,y) = \\underset{i}{\\mathrm{arg\\,min}} \\; \\tau_i(x,y)
 $$
 
 The engine samples the continuous model at pixel centres and updates the newly swept annulus of each grain. See [docs/mathematical-model.md](docs/mathematical-model.md) for assumptions and limitations.
@@ -102,10 +102,10 @@ The engine samples the continuous model at pixel centres and updates the newly s
 - One C++17 compiler:
   - MSVC x64 (Visual Studio Build Tools / WinDev MSVC environment), or
   - MinGW-w64 GCC
-- .NET 10 SDK
+- .NET 11 SDK
 - Internet access for the first NuGet restore, unless dependencies are already available in the configured NuGet cache
 
-The managed project currently references Avalonia 12.1.4.
+The managed project currently references Avalonia 12.2.0.
 
 ## Build
 
@@ -114,7 +114,7 @@ Open the appropriate WinDev terminal with the compiler, CMake, Ninja and `dotnet
 ### MSVC
 
 ```bat
-scripts\build-msvc.bat
+scripts\\build-msvc.bat
 ```
 
 This configures `build_msvc/`, builds `MicrostructureCore.dll` with the static MSVC runtime (`/MT` for Release), publishes the managed application as self-contained `win-x64`, and copies the native DLL beside the executable.
@@ -122,13 +122,13 @@ This configures `build_msvc/`, builds `MicrostructureCore.dll` with the static M
 Run:
 
 ```bat
-scripts\run-msvc.bat
+scripts\\run-msvc.bat
 ```
 
 ### MinGW-w64
 
 ```bat
-scripts\build-mingw.bat
+scripts\\build-mingw.bat
 ```
 
 This configures `build_mingw/`, builds the native DLL with static GCC / C++ runtime link options, publishes the managed application as self-contained `win-x64`, and copies the native DLL beside the executable.
@@ -136,7 +136,7 @@ This configures `build_mingw/`, builds the native DLL with static GCC / C++ runt
 Run:
 
 ```bat
-scripts\run-mingw.bat
+scripts\\run-mingw.bat
 ```
 
 ### Direct CMake commands
@@ -145,14 +145,14 @@ MSVC:
 
 ```bat
 cmake -S . -B build_msvc -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build_msvc --target publish_dotnet
+cmake --build build_msvc --config Release --target publish_dotnet
 ```
 
 MinGW:
 
 ```bat
 cmake -S . -B build_mingw -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build_mingw --target publish_dotnet
+cmake --build build_mingw --config Release --target publish_dotnet
 ```
 
 The publish directory is:
@@ -163,13 +163,7 @@ build_<toolchain>/dotnet_publish/
 
 It contains `MicrostructureStudio.exe`, managed dependencies, the self-contained .NET runtime, and `MicrostructureCore.dll`.
 
-To create a smaller framework-dependent build instead, configure with:
-
-```bat
--DMS_DOTNET_SELF_CONTAINED=OFF
-```
-
-That deployment requires the matching .NET 10 Desktop Runtime on the target computer.
+Self-contained publishing is enforced by the managed project and the CMake publish target. There is no framework-dependent publishing switch for this Windows x64 application.
 
 ## Simulation defaults
 

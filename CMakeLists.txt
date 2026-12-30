@@ -29,7 +29,8 @@ find_program(DOTNET_EXECUTABLE NAMES dotnet REQUIRED)
 set(MS_DOTNET_CONFIGURATION Release CACHE STRING "Managed configuration")
 set(MS_DOTNET_RID win-x64 CACHE STRING "Runtime identifier")
 
-option(MS_DOTNET_SELF_CONTAINED "Self-contained publish" ON)
+# This application is always published self-contained. Do not make this a
+# cache option: an old OFF value can otherwise survive CMake reconfiguration.
 
 # Enable CTest for native verification
 include(CTest)
@@ -48,22 +49,17 @@ set(
     "${CMAKE_BINARY_DIR}/dotnet_publish"
 )
 
-# Deployment Arguments
-if(MS_DOTNET_SELF_CONTAINED)
-    set(DEPLOY_ARGS --self-contained true)
-else()
-    set(DEPLOY_ARGS --self-contained false)
-endif()
-
 # .NET Publish Target
 add_custom_target(publish_dotnet
     COMMAND
         "${DOTNET_EXECUTABLE}" publish
         "${MANAGED_PROJECT}"
-        -c "${MS_DOTNET_CONFIGURATION}"
-        -r "${MS_DOTNET_RID}"
-        ${DEPLOY_ARGS}
+        --configuration "${MS_DOTNET_CONFIGURATION}"
+        --runtime "${MS_DOTNET_RID}"
+        --self-contained true
+        -p:SelfContained=true
         -p:UseAppHost=true
+        -p:PublishTrimmed=false
         -o "${PUBLISH_DIR}"
 
     COMMAND

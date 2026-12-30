@@ -37,7 +37,6 @@ jobs:
           -DCMAKE_BUILD_TYPE=Release
           -DMS_DOTNET_CONFIGURATION=Release
           -DMS_DOTNET_RID=win-x64
-          -DMS_DOTNET_SELF_CONTAINED=ON
 
       - name: Build and publish application
         run: cmake --build build --target publish_dotnet --config Release --parallel
@@ -48,16 +47,19 @@ jobs:
           $publishDir = "build/dotnet_publish"
           $requiredFiles = @(
             "$publishDir/MicrostructureStudio.exe",
-            "$publishDir/MicrostructureCore.dll"
+            "$publishDir/MicrostructureCore.dll",
+            "$publishDir/coreclr.dll",
+            "$publishDir/hostfxr.dll",
+            "$publishDir/hostpolicy.dll"
           )
 
           foreach ($file in $requiredFiles) {
             if (-not (Test-Path $file)) {
-              throw "Required publish output is missing: $file"
+              throw "Required self-contained publish output is missing: $file"
             }
           }
 
-          Write-Host "Publish output verified:"
+          Write-Host "Self-contained publish output verified:"
           Get-ChildItem $publishDir | Select-Object Name, Length
 
       - name: Upload Windows x64 artifact
