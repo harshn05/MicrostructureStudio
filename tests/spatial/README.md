@@ -14,7 +14,7 @@ These are support tests for spatial-pruning ideas. They do not compile or modify
 
 | File | Responsibility |
 |---|---|
-| [TilePruningTestSupport.h](TilePruningTestSupport.h) | Defines test-only grain/tile data, the discrete tile minimum-arrival calculation, and the independent lazy `ArrivalSummary` model. |
+| [TilePruningTestSupport.h](TilePruningTestSupport.h) | Defines test-only grain/tile data, the discrete tile minimum arrival calculation, and the independent lazy `ArrivalSummary` model. |
 | [TilePruningSupportTests.cpp](TilePruningSupportTests.cpp) | Exercises tile-bound correctness, invalid inputs, summary transitions, maximum-cache invalidation, reset and randomized updates against direct scans. |
 
 The isolated CMake target is declared in [../../native/CMakeLists.txt](../../native/CMakeLists.txt) as `MicrostructureCoreTilePruningSupportTests`, with the CTest name `MicrostructureCore.TilePruningSupport`.
