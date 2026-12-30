@@ -1,0 +1,27 @@
+@page {
+  size: A4;
+  margin: 20mm 17mm 20mm 17mm;
+}
+body {
+  font-family: "DejaVu Sans", Arial, sans-serif;
+  font-size: 9pt;
+  line-height: 1.45;
+}
+h1, h2, h3, h4 {
+  color: #263b59;
+  break-after: avoid;
+}
+pre, code {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 7.5pt;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+table {
+  font-size: 8pt;
+}
+img {
+  max-width: 100%;
+}
