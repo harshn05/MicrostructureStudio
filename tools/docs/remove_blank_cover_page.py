@@ -20,12 +20,17 @@ def _replace_span(page, span, text, dark_override=None):
 def _repair_pagination(doc):
     total=doc.page_count
     for index,page in enumerate(doc):
+        # The exporter footer counter is disabled in mkdocs.yml. Paint one
+        # authoritative counter after removing the accidental cover page.
+        label=f"Page {index+1} of {total}"
+        fontsize=8.0
+        right=page.rect.width-50.0
+        width=pymupdf.get_text_length(label,fontname="hebo",fontsize=fontsize)
+        x=right-width
+        page.draw_rect(pymupdf.Rect(x-3,808,right+2,825),color=None,fill=(1,1,1),overlay=True)
+        page.insert_text((x,821.5),label,fontname="hebo",fontsize=fontsize,color=(.204,.271,.420),overlay=True)
+
         spans=[s for b in page.get_text("dict")["blocks"] if "lines" in b for line in b["lines"] for s in line["spans"]]
-        for span in spans:
-            txt=span["text"].strip()
-            if txt.startswith("Page ") and " of " in txt:
-                _replace_span(page,span,f"Page {index+1} of {total}",dark_override=False)
-        # TOC page references are right-aligned numeric spans in the TOC pages.
         is_toc=any("Table of contents" in s["text"] for s in spans)
         if is_toc:
             for span in spans:
