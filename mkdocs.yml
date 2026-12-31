@@ -76,6 +76,8 @@ markdown_extensions:
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: false
   - toc:
       permalink: true
 
