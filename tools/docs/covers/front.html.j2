@@ -1,37 +1,56 @@
 <style data-mkdocs-exporter-teleport="head">
   @page :first { margin: 0; background: #101a35; }
-  .micro-cover { box-sizing: border-box; width: 100%; min-height: 100vh; padding: 2.15cm 2.0cm 1.65cm; color: #f5f7ff; background: #101a35; font-family: "DejaVu Sans", Arial, sans-serif;  }
-  .cover-top { display:flex; align-items:center; gap:.35cm; color:#bdcbed; font-size:9pt; font-weight:700; letter-spacing:2.1pt; text-transform:uppercase; }
-  .cover-mark { display:inline-flex; align-items:center; justify-content:center; width:1.05cm; height:1.05cm; border:1.5pt solid #70d5e5; border-radius:3pt; color:#70d5e5; font-size:15pt; font-weight:800; }
-  .cover-main { margin-top:4.2cm; max-width:15cm; }
-  .cover-kicker { margin-bottom:.55cm; color:#70d5e5; font-size:9pt; font-weight:700; letter-spacing:2.5pt; text-transform:uppercase; }
-  .cover-title { margin:0; color:#fff!important; -webkit-text-fill-color:#fff!important; font-size:48pt; font-weight:800; letter-spacing:-2pt; line-height:1.02; }
-  .cover-subtitle { max-width:13.5cm; margin-top:.5cm; color:#d5def4; font-size:16pt; line-height:1.45; }
-  .cover-description { max-width:12.5cm; margin-top:.55cm; color:#aebddd; font-size:9.5pt; line-height:1.65; }
-  .cover-author { margin-top:1.15cm; padding-left:.42cm; border-left:2px solid #62d0e1; }
-  .author-name { color:#fff; font-size:13pt; font-weight:700; line-height:1.45; }
-  .author-degree { margin-top:.12cm; color:#aebddd; font-size:8.5pt; letter-spacing:.6pt; }
-  .cover-contact { margin-top:.72cm; padding-top:.38cm; border-top:1px solid #3a496b; color:#dce5fa; font-size:8.5pt; line-height:1.9; }
-  .contact-label { display:inline-block; width:2.7cm; color:#8299c7; font-size:6.2pt; font-weight:700; letter-spacing:.4pt; text-transform:uppercase; }
-  .cover-contact a,.project-link,.project-docs { color:#70d5e5 !important; -webkit-text-fill-color:#70d5e5 !important; text-decoration:none; }
-  .cover-project { margin-top:.7cm; padding-top:.38cm; border-top:1px solid #2b3b5d; }
-  .project-label { display:block; margin-bottom:.16cm; color:#8299c7; font-size:7pt; font-weight:700; text-transform:uppercase; }
-  .project-link,.project-docs { font-size:8.5pt; font-weight:700; }
-  .project-documentation { margin-top:.38cm; }
-  .project-note { margin-top:.28cm; color:#8299c7; font-size:7pt; text-transform:uppercase; }
+  .micro-cover { box-sizing: border-box; width: 100%; padding: 2.15cm 2.0cm 1.65cm; color: #f5f7ff; background: #101a35; font-family: "DejaVu Sans", Arial, sans-serif; break-after: page; }
+  .cover-top { display: flex; align-items: center; gap: .35cm; color: #bdcbed; font-size: 9pt; font-weight: 700; letter-spacing: 2.1pt; text-transform: uppercase; }
+  .cover-mark { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.05cm; height: 1.05cm; border: 1.5pt solid #70d5e5; border-radius: 3pt; color: #70d5e5; font-size: 15pt; font-weight: 800; }
+  .cover-main { margin-top: 4.2cm; max-width: 15cm; }
+  .cover-kicker { margin-bottom: .55cm; color: #70d5e5; font-size: 9pt; font-weight: 700; letter-spacing: 2.5pt; text-transform: uppercase; }
+  .cover-title { margin: 0; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1; font-size: 58pt; font-weight: 800; letter-spacing: -2.8pt; line-height: .98; }
+  .cover-subtitle { max-width: 13.5cm; color: #d5def4; font-size: 16pt; line-height: 1.45; }
+  .cover-description { max-width: 12.5cm; margin-top: .55cm; color: #aebddd; font-size: 9.5pt; line-height: 1.65; }
+  .cover-author { margin-top: 1.15cm; padding-left: .42cm; border-left: 2px solid #62d0e1; }
+  .author-name { color: #ffffff; font-size: 13pt; font-weight: 700; line-height: 1.45; }
+  .author-degree { margin-top: .12cm; color: #aebddd; font-size: 8.5pt; letter-spacing: .6pt; }
+  .cover-contact { margin-top: .72cm; padding-top: .38cm; border-top: 1px solid #3a496b; color: #dce5fa; font-size: 8.5pt; line-height: 1.9; }
+  .contact-label { display: inline-block; width: 2.8cm; color: #8299c7; font-size: 7pt; font-weight: 700; letter-spacing: 1pt; text-transform: uppercase; }
+  .cover-contact a, .project-link, .project-docs { color: #ffffff; text-decoration: none; }
+  .cover-project { margin-top: .7cm; padding-top: .38cm; border-top: 1px solid #2b3b5d; }
+  .project-label { display: block; margin-bottom: .16cm; color: #8299c7; font-size: 7pt; font-weight: 700; letter-spacing: normal; text-transform: uppercase; }
+  .project-link, .project-docs { font-size: 8.5pt; font-weight: 700; }
+  .project-docs { display: inline-block; margin-top: .16cm; }
+  .project-documentation { margin-top: .38cm; }
+  .project-note { margin-top: .28cm; color: #8299c7; font-size: 7pt; letter-spacing: normal; text-transform: uppercase; }
 </style>
+
 <div class="micro-cover">
-  <div class="cover-top"><span class="cover-mark">M</span><span>MicrostructureStudio</span></div>
+  <div class="cover-top">
+    <span class="cover-mark">M</span>
+    <span>MicrostructureStudio</span>
+  </div>
   <section class="cover-main">
     <div class="cover-kicker">Scientific and Technical Reference Manual</div>
     <h1 class="cover-title">MicrostructureStudio</h1>
     <div class="cover-subtitle">Computational microstructure modelling, simulation and analysis.</div>
-    <div class="cover-description">A technical reference to the scientific model, numerical methods, native simulation engine, software architecture, testing and performance methodology.</div>
-    <div class="cover-author"><div class="author-name">Harsh Kumar Narula</div><div class="author-degree">Ph.D. · IIT Bombay</div></div>
-    <div class="cover-contact">
-      <div><span class="contact-label">Project</span><a href="{{ config.repo_url }}">github.com/harshn05/MicrostructureStudio</a></div>
-      <div><span class="contact-label">Documentation</span><a href="https://harshn05.github.io/MicrostructureStudio/">harshn05.github.io/MicrostructureStudio/</a></div>
+    <div class="cover-description">
+      A technical reference to the scientific model, numerical methods, native simulation engine,
+      software architecture, testing and performance methodology.
     </div>
-    <div class="cover-project"><span class="project-label">Document edition</span><span class="project-link">MicrostructureStudio Project · Documentation</span><div class="project-note">Scientific model · Software implementation · Verification</div></div>
+    <div class="cover-author">
+      <div class="author-name">Dr. Harsh Kumar Narula</div>
+      <div class="author-degree">Ph.D. · IIT Bombay</div>
+    </div>
+    <div class="cover-contact">
+      <div><span class="contact-label">Email</span><a href="mailto:harsh.narula@iitbombay.org">harsh.narula@iitbombay.org</a></div>
+      <div><span class="contact-label">Website</span><a href="https://www.harshkumarnarula.com">www.harshkumarnarula.com</a></div>
+    </div>
+    <div class="cover-project">
+      <span class="project-label">Project repository</span>
+      <a class="project-link" href="{{ config.repo_url }}">github.com/harshn05/MicrostructureStudio</a>
+      <div class="project-documentation">
+        <span class="project-label">Project documentation</span>
+        <a class="project-docs" href="https://harshn05.github.io/MicrostructureStudio/">harshn05.github.io/MicrostructureStudio/</a>
+      </div>
+      <div class="project-note">MicrostructureStudio Project · Documentation</div>
+    </div>
   </section>
 </div>
