@@ -53,6 +53,9 @@ jobs:
       - name: Remove accidental blank page after cover
         run: python tools/docs/remove_blank_cover_page.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
 
+      - name: Add clickable internal links to PDF table of contents
+        run: python tools/docs/add_pdf_toc_links.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
+
       - name: Add project icon to PDF running header
         run: python tools/docs/add_pdf_header_logo.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
 
