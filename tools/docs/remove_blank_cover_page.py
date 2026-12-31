@@ -167,8 +167,14 @@ def _repair_pagination(doc):
         # annotations for clickable TOC entries, so restore any removed links
         # immediately after the text repair.
         original_links = page.get_links()
+
+        # Restore each original page annotation at the original target after
+        # the text has been redacted. Re-inserting them unconditionally is
+        # safe only after removing existing annotations from that page.
+        for link in original_links:
+            page.delete_link(link)
+
         page.apply_redactions(images=0, graphics=0, text=0)
-        _restore_removed_links(page, original_links)
 
         for item in replacements:
             label = str(item["value"])
