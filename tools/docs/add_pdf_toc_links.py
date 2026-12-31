@@ -115,6 +115,11 @@ def add_toc_links(pdf_path: Path) -> int:
                 _insert_row_link(page, target_page, row["bbox"])
                 total_added += 1
 
+            # PyMuPDF caches page annotations. Reload the page before reading
+            # links back, otherwise get_links() may return the pre-insertion
+            # annotation state and falsely report that no links were added.
+            document.reload_page(page)
+
         # Verify every visible page-number row has exactly one matching
         # internal destination before saving the modified PDF.
         for page_index in toc_pages:
