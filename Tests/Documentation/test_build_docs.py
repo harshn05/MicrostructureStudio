@@ -150,6 +150,97 @@ class DocumentationStagingTests(unittest.TestCase):
             self.assertIn("guide.md", content)
 
 
+    def _write_navigation_fixture(self, root, manifest_text, files):
+        (root / "tools" / "docs").mkdir(parents=True, exist_ok=True)
+        (root / "mkdocs.yml").write_text(
+            "site_name: Test" + NL + "site_dir: site" + NL, encoding="utf-8"
+        )
+        paths = []
+        for name in files:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("# " + Path(name).stem + NL, encoding="utf-8")
+            paths.append(path)
+        (root / "tools" / "docs" / "docs-order.yml").write_text(
+            manifest_text, encoding="utf-8"
+        )
+        return paths
+
+    def test_mixed_navigation_preserves_manual_order_and_appends_unlisted_pages(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: Curated" + NL
+                + "    ordering: manual" + NL + "    pages:" + NL
+                + "      - second.md" + NL + "      - first.md" + NL,
+                ["first.md", "second.md", "extra.md"],
+            )
+            generated = build_docs.prepare_navigation(root, markdown_files=files)
+            nav = build_docs.yaml.safe_load(generated.read_text(encoding="utf-8"))["nav"]
+            self.assertEqual(nav, [{"Curated": ["second.md", "first.md"]}, "extra.md"])
+
+    def test_duplicate_navigation_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: First" + NL
+                + "    ordering: manual" + NL + "    source: guide.md" + NL
+                + "  - title: Duplicate" + NL + "    ordering: manual" + NL
+                + "    source: guide.md" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "Duplicate navigation source: guide.md"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+    def test_missing_navigation_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: Missing" + NL
+                + "    ordering: manual" + NL + "    source: absent.md" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "does not exist or is not discovered: absent.md"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+    def test_manual_navigation_rejects_unlisted_discovered_pages(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: manual" + NL
+                + "sections:" + NL + "  - title: Curated" + NL
+                + "    source: guide.md" + NL,
+                ["guide.md", "unlisted.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "Manual ordering leaves discovered Markdown files unlisted: unlisted.md"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+    def test_invalid_navigation_yaml_and_manifest_shape_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root, "version: [invalid" + NL, ["guide.md"]
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid documentation ordering YAML"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "unexpected: true" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid documentation ordering manifest"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
     def test_repository_mkdocs_navigation_is_owned_by_manifest(self):
         config = build_docs.REPOSITORY_ROOT / "mkdocs.yml"
         source = config.read_text(encoding="utf-8")
