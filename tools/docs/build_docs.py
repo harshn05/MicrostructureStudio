@@ -113,6 +113,13 @@ def build():
     for source in sources: stage_file(source,index)
     assets=ROOT/"assets"
     if assets.is_dir(): shutil.copytree(assets,DOCS/"assets",dirs_exist_ok=True)
+
+    # Publish the Google Search Console verification file at the site root.
+    verification_source=assets/"google5561831836238fe9.html"
+    if not verification_source.is_file():
+        raise FileNotFoundError(f"Google verification file missing: {verification_source}")
+    shutil.copy2(verification_source,DOCS/verification_source.name)
+
     # MkDocs Exporter resolves PDF assets from docs_dir.
     for relative in ("tools/docs/pdf.css","tools/docs/pdf-build.css","tools/docs/pdf-toc.css","tools/docs/pdf-justify.css","tools/docs/covers/front.html.j2","tools/docs/pdf-toc.html.j2","tools/docs/site.css","tools/docs/overrides/main.html","tools/docs/mathjax.js"):
         source=ROOT/relative
