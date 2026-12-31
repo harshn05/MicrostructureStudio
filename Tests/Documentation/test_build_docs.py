@@ -46,6 +46,26 @@ class DocumentationStagingTests(unittest.TestCase):
             self.assertIn("MicrostructureStudio / Testing and Verification / Native Engine / Native Tests", breadcrumb)
             self.assertIn("Source: `tests/native/README.md`", breadcrumb)
 
+    def test_readme_breadcrumb_uses_document_heading_instead_of_test_directory_alias(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            old_root = build_docs.ROOT
+            try:
+                build_docs.ROOT = root
+                native = root / "native" / "README.md"
+                managed = root / "managed" / "README.md"
+                native.parent.mkdir(parents=True)
+                managed.parent.mkdir(parents=True)
+                native_breadcrumb = build_docs._source_breadcrumb(native, "# Native Simulation Engine")
+                managed_breadcrumb = build_docs._source_breadcrumb(managed, "# Managed Application Layer")
+            finally:
+                build_docs.ROOT = old_root
+
+            self.assertIn("MicrostructureStudio / Native Engine / Native Simulation Engine", native_breadcrumb)
+            self.assertIn("MicrostructureStudio / Managed Application / Managed Application Layer", managed_breadcrumb)
+            self.assertNotIn("Native Tests", native_breadcrumb)
+            self.assertNotIn("Managed Tests", managed_breadcrumb)
+
     def test_staging_rewrites_local_markdown_links_and_preserves_fenced_code(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
