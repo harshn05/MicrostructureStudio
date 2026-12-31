@@ -1,0 +1,52 @@
+# Reader-oriented navigation for MicrostructureStudio documentation.
+# Manual sections provide stable scientific and engineering chapter ordering.
+# Unlisted discovered Markdown pages are appended automatically.
+version: 1
+
+defaults:
+  ordering: mixed
+
+sections:
+  - title: "Project Overview"
+    ordering: manual
+    children:
+      - source: README.md
+      - source: SCIENTIFIC-MODEL-CONTRACT.md
+      - source: roadmap.md
+
+  - title: "Scientific and Technical Reference"
+    ordering: manual
+    children:
+      - source: native/README.md
+      - source: managed/README.md
+      - source: scripts/README.md
+
+  - title: "Testing and Verification"
+    ordering: manual
+    children:
+      - source: tests/README.md
+      - title: "Native Solver Benchmarks"
+        source: tests/benchmarks/README.md
+      - title: "Standalone Kernel Contracts and Benchmarks"
+        source: tests/kernels/README.md
+      - title: "Managed Tests"
+        source: tests/managed/README.md
+      - title: "Native Tests"
+        source: tests/native/README.md
+      - title: "Phase 2D"
+        source: tests/phase2d/README.md
+      - title: "Profiling"
+        source: tests/profiling/README.md
+      - title: "Reference Tests"
+        source: tests/reference/README.md
+      - title: "Rendering"
+        source: tests/rendering/README.md
+      - title: "Spatial Tests"
+        source: tests/spatial/README.md
+
+  - title: "Project Information"
+    ordering: manual
+    children:
+      - source: CHANGELOG.md
+      - source: THIRD-PARTY-NOTICES.md
+      - source: tools/docs/README.md
