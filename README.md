@@ -29,6 +29,8 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 
 ![Microstructure Studio Screenshot](assets/screenshot.png)
 
+*Illustrative simulation using custom parameters (2300 × 1200 pixels; growth velocity 35–65 pixels/second). These values differ from the application defaults listed below.*
+
 ## Documentation
 
 Browse the [MicrostructureStudio Documentation website](https://harshn05.github.io/MicrostructureStudio/) for the organized technical reference, or download the [PDF documentation manual](https://harshn05.github.io/MicrostructureStudio/pdf/MicrostructureStudio-Documentation.pdf). The manual and website are generated from the Markdown sources maintained in this repository. To build the PDF locally, run [Build-PDF.cmd](Build-PDF.cmd); the [documentation tooling guide](tools/docs/README.md) describes the pipeline. The [Scientific Model Contract](SCIENTIFIC-MODEL-CONTRACT.md), [managed guide](managed/README.md), [native guide](native/README.md), [scripts guide](scripts/README.md), and [tests guide](tests/README.md) remain the source documents.
