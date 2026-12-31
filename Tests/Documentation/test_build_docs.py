@@ -76,7 +76,7 @@ class DocumentationStagingTests(unittest.TestCase):
             old_root, old_docs = build_docs.ROOT, build_docs.DOCS
             try:
                 build_docs.ROOT, build_docs.DOCS = root, root / "docs"
-                with self.assertRaisesRegex(FileNotFoundError, "tools/docs/pdf.css"):
+                with self.assertRaisesRegex(FileNotFoundError, "MicrostructureStudio-icon.svg"):
                     build_docs.build()
             finally:
                 build_docs.ROOT, build_docs.DOCS = old_root, old_docs
