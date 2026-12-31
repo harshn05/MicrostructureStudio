@@ -409,6 +409,8 @@ def stage_website_assets(root: Path = REPOSITORY_ROOT):
     docs = root / "docs"
     required = {
         root / "assets" / "MicrostructureStudio-icon.svg": docs / "assets" / "MicrostructureStudio-icon.svg",
+        root / "assets" / "MicrostructureStudio-icon.png": docs / "assets" / "MicrostructureStudio-icon.png",
+        root / "assets" / "favicon.ico": docs / "assets" / "favicon.ico",
         root / "tools" / "docs" / "site.css": docs / "stylesheets" / "site.css",
         root / "tools" / "docs" / "mathjax.js": docs / "javascripts" / "mathjax.js",
         root / "tools" / "docs" / "covers" / "front.html.j2": docs / "tools" / "docs" / "covers" / "front.html.j2",
