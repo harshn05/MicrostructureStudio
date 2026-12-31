@@ -27,6 +27,9 @@ class PdfVisualParityTests(unittest.TestCase):
     def test_pdf_running_header_uses_microstructure_mark_on_left(self):
         stylesheet = (ROOT / "tools" / "docs" / "pdf.css").read_text(encoding="utf-8")
         self.assertNotIn('content: "";', stylesheet)
+        self.assertNotIn("width: 12pt;", stylesheet)
+        self.assertNotIn("height: 12pt;", stylesheet)
+        self.assertNotIn("vertical-align: middle;", stylesheet)
         script = (ROOT / "tools" / "docs" / "add_pdf_header_logo.py").read_text(encoding="utf-8")
         self.assertIn('DEFAULT_LOGO = REPOSITORY_ROOT / "assets" / "MicrostructureStudio-icon.png"', script)
         self.assertIn("page.insert_image(LOGO_RECT, filename=str(logo_path)", script)
