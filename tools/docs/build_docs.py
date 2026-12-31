@@ -308,6 +308,11 @@ def _manifest_nav_node(node, discovered, used, where):
             raise ValueError(f"Navigation source does not exist or is not discovered: {source}")
         if key in used:
             raise ValueError(f"Duplicate navigation source: {source}")
+        # Resolve to the discovered repository spelling. This matters on
+        # case-insensitive filesystems, where the manifest may use a different
+        # casing than the tracked path, while generated MkDocs paths remain
+        # case-sensitive on Linux.
+        page = discovered[key]
         used.add(key)
     if not isinstance(children, list):
         raise ValueError(f"Invalid children at {where}.")
