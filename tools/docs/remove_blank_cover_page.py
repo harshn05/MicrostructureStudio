@@ -97,9 +97,9 @@ def _repair_pagination(doc):
         replacements = []
         for group in groups:
             members = group["items"]
-            # The lowest value is authoritative if a previous build left both
-            # the original and its corrected number in the PDF text layer.
-            source = min(members, key=lambda item: item["value"])
+            # Use the pre-repair value, then subtract one after removing the
+            # blank page. This also collapses old/corrected duplicates safely.
+            source = max(members, key=lambda item: item["value"])
             rect = pymupdf.Rect(
                 min(item["x0"] for item in members) - 0.8,
                 min(item["y0"] for item in members) - 0.8,
