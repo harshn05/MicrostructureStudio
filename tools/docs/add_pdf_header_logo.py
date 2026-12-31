@@ -31,8 +31,13 @@ def add_logo(path: Path) -> int:
         for page in list(doc)[1:]:
             # The running header's left slot is intentionally image-only. The
             # section title remains in the right slot and is rendered by CSS.
-            if not page.get_text("text").strip():
-                raise RuntimeError(f"Content page {page.number + 1} has no extractable text.")
+            header_text = [
+                block[4].strip()
+                for block in page.get_text("blocks")
+                if len(block) > 4 and block[1] < 42 and block[3] < 42 and block[4].strip()
+            ]
+            if not header_text:
+                raise RuntimeError(f"Running header missing on page {page.number + 1}.")
 
             rect = pymupdf.Rect(38.5, 18.5, 51.5, 31.5)
             page.insert_image(rect, filename=str(LOGO_PATH), keep_proportion=True, overlay=True)
