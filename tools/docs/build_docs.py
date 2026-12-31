@@ -30,6 +30,9 @@ BASE_LABELS = {
     "_gnu_utils": "Command-Line Utilities", "_busybox_64u": "BusyBox Utilities",
     "_msys2": "MSYS2 Utilities", "_ohmyposh": "Oh My Posh", "_fonts": "Fonts",
     "_themes": "Themes", "_toolchains": "Toolchain Helpers", "_tools": "Portable Development Tools",
+    "tests": "Testing and Verification", "native": "Native Engine", "managed": "Managed Application",
+    "scripts": "Build and Developer Scripts", "benchmarks": "Benchmarks", "profiling": "Profiling",
+    "rendering": "Rendering", "spatial": "Spatial Tests", "reference": "Reference Tests",
     "vscode": "Visual Studio Code", "frozen-extensions": "Frozen Extensions",
     "alacritty": "Alacritty and Zellij", "conemu": "ConEmu", "terminal": "Windows Terminal",
 }
@@ -49,7 +52,7 @@ def breadcrumb_for(source: Path, root: Path = REPOSITORY_ROOT, title: str | None
     labels = ["MicrostructureStudio"]
     labels.extend(_display_segment(part) for part in directories)
     if filename.casefold() == "readme.md":
-        file_label = "Project Overview" if not directories else _display_segment(directories[-1]) + " Overview"
+        file_label = "Project Overview" if not directories else ("Native Tests" if directories[-1].casefold() == "native" else "Managed Tests" if directories[-1].casefold() == "managed" else _display_segment(directories[-1]) + " Overview")
     labels.append(file_label)
     return labels, relative
 
@@ -392,7 +395,7 @@ def stage_documentation(root: Path = REPOSITORY_ROOT, markdown_files: list[Path]
         target.write_text(insert_breadcrumb_after_front_matter(titled, breadcrumb), encoding="utf-8", newline="\n")
         assets += copy_referenced_assets(source, original, root)
     if not (docs / "index.md").exists():
-        (docs / "index.md").write_text('---\ntitle: "EnCarve Documentation"\n---\n\n# EnCarve Documentation\n', encoding="utf-8")
+        (docs / "index.md").write_text('---\ntitle: "MicrostructureStudio Documentation"\n---\n\n# MicrostructureStudio Documentation\n', encoding="utf-8")
     return len(files), assets
 
 
