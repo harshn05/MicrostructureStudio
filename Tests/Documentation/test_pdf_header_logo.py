@@ -23,7 +23,7 @@ class PdfHeaderLogoTests(unittest.TestCase):
             doc.new_page()
             for _ in range(2):
                 page = doc.new_page()
-                page.insert_text((51, 28.8), "Project Overview", fontsize=8)
+                page.insert_text((51, 28.8), "MicrostructureStudio Documentation", fontsize=8)
                 page.insert_text((50, 100), "Page content", fontsize=10)
             doc.save(path)
             doc.close()
