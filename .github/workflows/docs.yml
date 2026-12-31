@@ -36,19 +36,22 @@ jobs:
           python -m pip install -r requirements-docs.txt
           python -m pip install -r requirements-docs-pdf.txt
 
+      - name: Run documentation regression tests
+        run: python -m unittest discover -s Tests/Documentation -p "test_*.py" -v
+
       - name: Install Chromium for PDF export
         run: python -m playwright install --with-deps --only-shell chromium
-
-      - name: Generate PDF build timestamp
-        run: python tools/docs/generate_pdf_timestamp.py
 
       - name: Stage repository documentation and website assets
         run: python tools/docs/build_docs.py
 
+      - name: Generate PDF build timestamp
+        run: python tools/docs/generate_pdf_timestamp.py
+
       - name: Build documentation website and PDF manual
         env:
           MKDOCS_EXPORTER_PDF: "true"
-        run: mkdocs build --strict
+        run: mkdocs build --strict --site-dir site
 
       - name: Remove accidental blank page after cover
         run: python tools/docs/remove_blank_cover_page.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
@@ -61,7 +64,7 @@ jobs:
 
       - name: Add source commit and author website links
         env:
-          GITHUB_SHA: ${{ github.sha }}
+          MICROSTRUCTURESTUDIO_PDF_COMMIT_SHA: ${{ github.sha }}
         run: python tools/docs/add_pdf_commit_header.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
 
       - name: Fix cover documentation hyperlink
