@@ -33,3 +33,10 @@ artifacts/
 .vscode/
 .DS_Store
 Thumbs.db
+
+Tests/Documentation/__pycache__/
+docs/
+mkdocs.generated.yml
+site/
+tools/docs/__pycache__/
+tools/docs/pdf-build.css
