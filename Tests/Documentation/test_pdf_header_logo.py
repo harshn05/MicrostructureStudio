@@ -15,22 +15,27 @@ SPEC.loader.exec_module(logo)
 
 
 class PdfHeaderLogoTests(unittest.TestCase):
-    def test_adds_vector_mark_to_each_non_cover_page(self):
+    def test_adds_png_mark_to_each_non_cover_page(self):
+        self.assertTrue(logo.LOGO_PATH.is_file(), f"Missing logo asset: {logo.LOGO_PATH}")
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "manual.pdf"
             doc = pymupdf.open()
             doc.new_page()
             for _ in range(2):
                 page = doc.new_page()
-                page.insert_text((51, 28.8), "MicrostructureStudio Documentation", fontsize=8)
+                page.insert_text((51, 28.8), "Project Overview", fontsize=8)
+                page.insert_text((50, 100), "Page content", fontsize=10)
             doc.save(path)
             doc.close()
+
             self.assertEqual(logo.add_logo(path), 2)
             result = pymupdf.open(path)
-            self.assertFalse(result[0].get_drawings())
-            self.assertGreater(len(result[1].get_drawings()), 0)
-            self.assertGreater(len(result[2].get_drawings()), 0)
-            result.close()
+            try:
+                self.assertFalse(result[0].get_images())
+                self.assertGreater(len(result[1].get_images()), 0)
+                self.assertGreater(len(result[2].get_images()), 0)
+            finally:
+                result.close()
 
     def test_fails_if_running_header_is_missing(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -38,9 +43,10 @@ class PdfHeaderLogoTests(unittest.TestCase):
             doc = pymupdf.open()
             doc.new_page()
             page = doc.new_page()
-            page.insert_text((50, 100), "Unexpected header")
+            page.insert_text((50, 100), "Unexpected body text", fontsize=10)
             doc.save(path)
             doc.close()
+
             with self.assertRaisesRegex(RuntimeError, "Running header missing"):
                 logo.add_logo(path)
 
