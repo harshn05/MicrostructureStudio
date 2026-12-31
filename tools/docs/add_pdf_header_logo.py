@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Insert the master-derived MicrostructureStudio PNG mark in each PDF running header."""
+"""Add the MicrostructureStudio icon before the running PDF header title."""
 from __future__ import annotations
 
 import argparse
@@ -10,55 +10,63 @@ from pathlib import Path
 import pymupdf
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-LOGO_PATH = REPOSITORY_ROOT / "assets" / "MicrostructureStudio-icon.png"
+DEFAULT_PDF = REPOSITORY_ROOT / "site" / "pdf" / "MicrostructureStudio-Documentation.pdf"
+DEFAULT_LOGO = REPOSITORY_ROOT / "assets" / "MicrostructureStudio-icon.png"
+
+# Match EnCarve: the exporter renders the site title at x=51 pt, baseline y=28.8 pt.
+# The icon occupies the preceding 10 pt slot and does not cover the title.
+LOGO_RECT = pymupdf.Rect(38.5, 19.3, 48.5, 29.3)
+HEADER_TITLE = "MicrostructureStudio Documentation"
 
 
-def add_logo(path: Path) -> int:
-    path = path.resolve()
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    if not LOGO_PATH.is_file():
-        raise FileNotFoundError(f"PDF header logo asset is missing: {LOGO_PATH}")
+def add_header_logo(pdf_path: Path, logo_path: Path = DEFAULT_LOGO) -> int:
+    """Place the PNG icon before the existing running header title on content pages."""
+    pdf_path = pdf_path.resolve()
+    logo_path = logo_path.resolve()
+    if not pdf_path.is_file():
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+    if not logo_path.is_file():
+        raise FileNotFoundError(f"MicrostructureStudio header logo not found: {logo_path}")
 
-    doc = pymupdf.open(path)
-    if len(doc) < 2:
-        doc.close()
-        raise ValueError("Expected a cover and content pages.")
+    document = pymupdf.open(pdf_path)
+    if len(document) < 2:
+        document.close()
+        raise ValueError("Expected a cover page followed by at least one content page.")
 
-    count = 0
-    tmp = None
+    pages_updated = 0
+    temporary_path: Path | None = None
     try:
-        for page in list(doc)[1:]:
-            # The running header's left slot is intentionally image-only. The
-            # section title remains in the right slot and is rendered by CSS.
-            header_text = [
-                block[4].strip()
-                for block in page.get_text("blocks")
-                if len(block) > 4 and block[1] < 42 and block[3] < 42 and block[4].strip()
-            ]
-            if not header_text:
-                raise RuntimeError(f"Running header missing on page {page.number + 1}.")
+        for page_number in range(1, len(document)):
+            page = document[page_number]
+            if not page.search_for(HEADER_TITLE):
+                raise RuntimeError(
+                    f"Header title {HEADER_TITLE!r} was not found on PDF page {page_number + 1}."
+                )
+            page.insert_image(LOGO_RECT, filename=str(logo_path), overlay=True, keep_proportion=True)
+            pages_updated += 1
 
-            rect = pymupdf.Rect(38.5, 18.5, 51.5, 31.5)
-            page.insert_image(rect, filename=str(LOGO_PATH), keep_proportion=True, overlay=True)
-            count += 1
-
-        fd, tmp = tempfile.mkstemp(suffix=".pdf", dir=path.parent)
-        os.close(fd)
-        doc.save(tmp, garbage=4, deflate=True)
+        with tempfile.NamedTemporaryFile(
+            prefix=f"{pdf_path.stem}.", suffix=".tmp.pdf", dir=pdf_path.parent, delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+        document.save(temporary_path, garbage=4, deflate=True)
     finally:
-        doc.close()
+        document.close()
 
-    os.replace(tmp, path)
-    return count
+    assert temporary_path is not None
+    os.replace(temporary_path, pdf_path)
+    return pages_updated
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdf", required=True, type=Path)
-    args = parser.parse_args()
-    print(f"Added MicrostructureStudio image mark to {add_logo(args.pdf)} content pages.")
+    parser.add_argument("--pdf", type=Path, default=DEFAULT_PDF, help="PDF to post-process")
+    parser.add_argument("--logo", type=Path, default=DEFAULT_LOGO, help="MicrostructureStudio PNG icon")
+    args = parser.parse_args(argv)
+    pages = add_header_logo(args.pdf, args.logo)
+    print(f"Added the MicrostructureStudio header icon to {pages} content pages.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
