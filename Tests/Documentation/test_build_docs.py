@@ -302,6 +302,59 @@ class DocumentationStagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid children at sections"):
                 build_docs.prepare_navigation(root, markdown_files=files)
 
+    def test_repository_manifest_covers_every_discovered_document_exactly_once(self):
+        repository = build_docs.REPOSITORY_ROOT
+        manifest_source = repository / "tools" / "docs" / "docs-order.yml"
+        discovered_sources = build_docs.discover_markdown_files(repository)
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "tools" / "docs").mkdir(parents=True)
+            (root / "mkdocs.yml").write_text(
+                "site_name: Test" + NL + "site_dir: site" + NL, encoding="utf-8"
+            )
+            (root / "tools" / "docs" / "docs-order.yml").write_text(
+                manifest_source.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            copied_sources = []
+            for source in discovered_sources:
+                relative = source.relative_to(repository)
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("# Fixture" + NL, encoding="utf-8")
+                copied_sources.append(target)
+
+            generated = build_docs.prepare_navigation(root, markdown_files=copied_sources)
+            nav = build_docs.yaml.safe_load(generated.read_text(encoding="utf-8"))["nav"]
+
+        def leaves(node):
+            if isinstance(node, str):
+                return [node]
+            if isinstance(node, list):
+                return [item for child in node for item in leaves(child)]
+            if isinstance(node, dict):
+                return [item for child in node.values() for item in leaves(child)]
+            self.fail(f"Unexpected generated navigation node: {node!r}")
+
+        actual = leaves(nav)
+        expected = sorted(
+            (build_docs._manifest_source_to_docs(
+                source.relative_to(repository).as_posix()
+            ) for source in discovered_sources),
+            key=str.casefold,
+        )
+        self.assertEqual(len(actual), len(set(actual)), "Generated navigation contains duplicate pages.")
+        self.assertEqual(sorted(actual, key=str.casefold), expected)
+        self.assertEqual(
+            [next(iter(section)) for section in nav[:4]],
+            [
+                "Project Overview",
+                "Scientific and Technical Reference",
+                "Testing and Verification",
+                "Project Information",
+            ],
+        )
+
     def test_repository_mkdocs_navigation_is_owned_by_manifest(self):
         config = build_docs.REPOSITORY_ROOT / "mkdocs.yml"
         source = config.read_text(encoding="utf-8")
