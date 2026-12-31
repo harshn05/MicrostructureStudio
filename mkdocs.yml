@@ -90,9 +90,9 @@ plugins:
           concurrency: 2
           stylesheets:
             - tools/docs/pdf.css
+            - tools/docs/pdf-build.css
             - tools/docs/pdf-toc.css
             - tools/docs/pdf-justify.css
-            - tools/docs/pdf-build.css
           covers:
             front: tools/docs/covers/front.html.j2
           header:
@@ -100,6 +100,7 @@ plugins:
             right: "{page_title}"
           footer:
             left: "Dr. Harsh Kumar Narula"
+            right: "Page {page} of {pages}"
           books:
             - output: pdf/MicrostructureStudio-Documentation.pdf
               covers: limits
