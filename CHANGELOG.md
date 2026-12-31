@@ -16,7 +16,7 @@ This is an early public pre-alpha snapshot of Microstructure Studio.
 ### Known limitations
 
 - Windows x64 is the currently supported and published application target.
-- The native simulation and rendering code are serial; OpenMP is not implemented.
+- The shipped native simulation and rendering code are serial. An opt-in experimental OpenMP path exists for Phase 2D correctness and performance evaluation, but it is not enabled in the production library or used by the application.
 - The model uses isotropic constant-velocity radial growth and earliest-arrival pixel ownership. It is not a phase-field, curvature-driven or crystallographic anisotropic model.
 - Numerical and performance behaviour should be treated as experimental. This pre-alpha is not intended for production or safety-critical use.
 - The release is an early development snapshot and may contain defects, incomplete workflows or breaking changes.
