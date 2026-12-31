@@ -10,6 +10,7 @@ SPEC = importlib.util.spec_from_file_location("microstructure_build_docs", SCRIP
 build_docs = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(build_docs)
+NL = chr(10)
 
 
 class DocumentationStagingTests(unittest.TestCase):
@@ -22,12 +23,12 @@ class DocumentationStagingTests(unittest.TestCase):
             for name in ("docs", "site", ".git", "build", "build_msvc", "build_mingw"):
                 (root / name).mkdir()
                 (root / name / "ignored.md").write_text("ignored", encoding="utf-8")
-            original = build_docs.ROOT
+            old_root = build_docs.ROOT
             try:
                 build_docs.ROOT = root
                 found = build_docs.discover()
             finally:
-                build_docs.ROOT = original
+                build_docs.ROOT = old_root
             relative = {p.relative_to(root).as_posix() for p in found}
             self.assertEqual(relative, {"README.md", "tests/native/README.md"})
 
@@ -36,11 +37,10 @@ class DocumentationStagingTests(unittest.TestCase):
             root = Path(temp)
             source = root / "tests" / "native" / "README.md"
             source.parent.mkdir(parents=True)
-            markdown = "# Native Tests\\n"
             old_root = build_docs.ROOT
             try:
                 build_docs.ROOT = root
-                breadcrumb = build_docs._source_breadcrumb(source, markdown)
+                breadcrumb = build_docs._source_breadcrumb(source, "# Native Tests")
             finally:
                 build_docs.ROOT = old_root
             self.assertIn("MicrostructureStudio / Testing and Verification / Native Engine / Native Tests", breadcrumb)
@@ -51,9 +51,10 @@ class DocumentationStagingTests(unittest.TestCase):
             root = Path(temp)
             source = root / "README.md"
             target = root / "guide.md"
-            source.write_text("# Home\\n\\n[Guide](guide.md)\\n\\n```text\\n[Literal](guide.md)\\n```\\n", encoding="utf-8")
-            target.write_text("# Guide\\n", encoding="utf-8")
-            original_root, original_docs = build_docs.ROOT, build_docs.DOCS
+            source_text = "# Home" + NL * 2 + "[Guide](guide.md)" + NL * 2 + "```text" + NL + "[Literal](guide.md)" + NL + "```" + NL
+            source.write_text(source_text, encoding="utf-8")
+            target.write_text("# Guide" + NL, encoding="utf-8")
+            old_root, old_docs = build_docs.ROOT, build_docs.DOCS
             try:
                 build_docs.ROOT, build_docs.DOCS = root, root / "docs"
                 index = {p.relative_to(root).as_posix().casefold(): build_docs.destination(p) for p in (source, target)}
@@ -61,7 +62,7 @@ class DocumentationStagingTests(unittest.TestCase):
                 build_docs.stage_file(source, index)
                 staged = (root / "docs" / "index.md").read_text(encoding="utf-8")
             finally:
-                build_docs.ROOT, build_docs.DOCS = original_root, original_docs
+                build_docs.ROOT, build_docs.DOCS = old_root, old_docs
             self.assertIn("[Guide](./guide.md)", staged)
             self.assertIn("[Literal](guide.md)", staged)
             self.assertIn("YOU ARE HERE", staged)
@@ -70,10 +71,10 @@ class DocumentationStagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "README.md"
-            original = "# Original\\n\\n[Guide](guide.md)\\n"
+            original = "# Original" + NL * 2 + "[Guide](guide.md)" + NL
             source.write_text(original, encoding="utf-8")
             target = root / "guide.md"
-            target.write_text("# Guide\\n", encoding="utf-8")
+            target.write_text("# Guide" + NL, encoding="utf-8")
             old_root, old_docs = build_docs.ROOT, build_docs.DOCS
             try:
                 build_docs.ROOT, build_docs.DOCS = root, root / "docs"
