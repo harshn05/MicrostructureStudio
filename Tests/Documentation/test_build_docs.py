@@ -153,7 +153,7 @@ class DocumentationStagingTests(unittest.TestCase):
     def test_repository_mkdocs_navigation_is_owned_by_manifest(self):
         config = build_docs.REPOSITORY_ROOT / "mkdocs.yml"
         source = config.read_text(encoding="utf-8")
-        self.assertNotRegex(source, r"(?m)^nav\\s*:")
+        self.assertNotIn("\nnav:", "\n" + source)
 
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
