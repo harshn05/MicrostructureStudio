@@ -30,7 +30,7 @@ def inject(site_dir: Path, url: str) -> Path:
     if a >= 0 and b >= a:
         # Remove the separator newline with the previous notice so reinsertion
         # is byte-for-byte idempotent rather than accumulating blank lines.
-        if a > 0 and html[a - 1] == "\\n":
+        if a > 0 and html[a - 1] == chr(10):
             a -= 1
         html = html[:a] + html[b+len(END):]
     match = CONTENT_OPEN_RE.search(html)
