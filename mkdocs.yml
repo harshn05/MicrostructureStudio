@@ -90,7 +90,6 @@ plugins:
           concurrency: 2
           stylesheets:
             - tools/docs/pdf.css
-            - tools/docs/pdf-build.css
             - tools/docs/pdf-toc.css
             - tools/docs/pdf-justify.css
           covers:
