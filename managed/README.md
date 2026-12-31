@@ -96,7 +96,7 @@ This grants the managed test assembly access to internal implementation types wi
 
 Defines the managed desktop application's .NET 11 target, Windows GUI output type, nullable/implicit-using settings, and Avalonia 12.2.0 package references.
 
-The project does not globally set a runtime identifier or self-contained/single-file publish mode. Ordinary builds remain framework-dependent so the project can be referenced by the managed test harness. The CMake `publish_dotnet` target supplies the Windows RID and self-contained/single-file options at publish time. See the root [build and publish instructions](../README.md#build-and-run).
+The project does not globally set a runtime identifier or self-contained/single-file publish mode. Ordinary builds remain framework-dependent so the project can be referenced by the managed test harness. The CMake `publish_dotnet` target supplies the Windows RID and self-contained/single-file options at publish time. See the root [build and publish instructions](../README.md#build).
 
 The native `MicrostructureCore.dll` remains a separately deployed component beside the published executable.
 
