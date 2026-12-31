@@ -16,7 +16,7 @@ import yaml
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 EXCLUDED_DIRS = {
     ".git", ".hg", ".svn", "__pycache__", ".venv", "venv",
-    "node_modules", "Build-Output", "site",
+    "node_modules", "Build-Output", "site", ".github", "build", "build_msvc", "build_mingw",
 }
 MARKDOWN_LINK_RE = re.compile(r"(?P<prefix>!?\[[^\]]*\]\(\s*<?)(?P<url>[^)\s>]+)")
 REFERENCE_LINK_RE = re.compile(r"(?P<prefix>^\s*\[[^\]]+\]:\s*<?)(?P<url>[^\s>]+)", re.MULTILINE)
