@@ -28,8 +28,8 @@ class PdfVisualParityTests(unittest.TestCase):
         stylesheet = (ROOT / "tools" / "docs" / "pdf.css").read_text(encoding="utf-8")
         self.assertNotIn('content: "";', stylesheet)
         script = (ROOT / "tools" / "docs" / "add_pdf_header_logo.py").read_text(encoding="utf-8")
-        self.assertIn('LOGO_PATH = REPOSITORY_ROOT / "assets" / "MicrostructureStudio-icon.png"', script)
-        self.assertIn("page.insert_image(rect, filename=str(LOGO_PATH)", script)
+        self.assertIn('DEFAULT_LOGO = REPOSITORY_ROOT / "assets" / "MicrostructureStudio-icon.png"', script)
+        self.assertIn("page.insert_image(LOGO_RECT, filename=str(logo_path)", script)
         config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         self.assertIn('right: "{page_title}"', config)
 
