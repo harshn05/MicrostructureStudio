@@ -37,8 +37,11 @@ class CoverDocumentationLinkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "manual.pdf"
             document = pymupdf.open()
-            cover_page = document.new_page(width=595, height=842)
-            content_page = document.new_page(width=595, height=842)
+            document.new_page(width=595, height=842)
+            document.new_page(width=595, height=842)
+            # Reacquire the page after creating all pages because PyMuPDF
+            # invalidates earlier Page wrappers when the document is changed.
+            cover_page = document[0]
 
             cover_page.insert_text((50, 100), cover.TEXT, fontsize=10)
             documentation_rect = cover_page.search_for(cover.TEXT)[0]
@@ -63,7 +66,7 @@ class CoverDocumentationLinkTests(unittest.TestCase):
                 "page": 1,
                 "to": pymupdf.Point(50, 50),
             })
-            content_page.insert_text((50, 100), "Content")
+            document[1].insert_text((50, 100), "Content")
             document.save(path)
             document.close()
 
