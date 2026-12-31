@@ -3,6 +3,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
+        <ApplicationIcon>..\assets\favicon.ico</ApplicationIcon>
 
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
