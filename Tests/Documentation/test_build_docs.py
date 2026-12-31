@@ -22,9 +22,6 @@ class DocumentationStagingTests(unittest.TestCase):
             for name in ("docs", "site", ".git", "build", "build_msvc", "build_mingw"):
                 (root / name).mkdir()
                 (root / name / "ignored.md").write_text("ignored", encoding="utf-8")
-            found = build_docs.discover()
-            # Use the real repository only for module-level behaviour; exercise
-            # the traversal with a temporary root by patching its constant.
             original = build_docs.ROOT
             try:
                 build_docs.ROOT = root
