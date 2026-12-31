@@ -13,7 +13,27 @@ def validate_pdf(path: Path) -> list[str]:
         if "\ufffd" in full: errors.append("PDF text contains Unicode replacement characters.")
         for marker in ("Scientific Model Contract","Native Simulation Engine","Tests and Measurement Tools"):
             if marker not in full: errors.append(f"Expected documentation section is missing: {marker}")
-        if not document.get_toc(): errors.append("PDF table of contents is missing.")
+        bookmarks = document.get_toc()
+        if not bookmarks:
+            errors.append("PDF table of contents is missing.")
+        else:
+            # The book TOC occupies the pages after the cover and before the
+            # first bookmarked content section. Every such page must retain
+            # at least one internal link annotation after pagination repair.
+            content_pages = [entry[2] for entry in bookmarks if len(entry) > 2 and entry[2] > 1]
+            if content_pages:
+                first_content_page = min(content_pages)
+                toc_page_numbers = range(2, first_content_page)
+                for page_number in toc_page_numbers:
+                    page = document[page_number - 1]
+                    internal_links = [
+                        link for link in page.get_links()
+                        if link.get("kind") == pymupdf.LINK_GOTO
+                    ]
+                    if not internal_links:
+                        errors.append(
+                            f"TOC page {page_number} has no clickable internal PDF links."
+                        )
         if len(texts)>1 and "Table of contents" not in texts[1]:
             errors.append("Page 2 must be the table of contents; an empty or unexpected page follows the cover.")
         if not texts[0].strip(): errors.append("PDF cover page contains no extractable text.")
