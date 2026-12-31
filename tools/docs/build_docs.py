@@ -112,8 +112,8 @@ def add_generated_title(markdown: str, title: str):
 def source_breadcrumb(source: Path, root: Path = REPOSITORY_ROOT, markdown: str | None = None):
     if markdown is None:
         markdown = source.read_text(encoding="utf-8-sig")
-    title, _ = _front_title(markdown)
-    labels, relative = breadcrumb_for(source, root, title=title)
+     title = resolve_document_title(markdown, source, root)
+   labels, relative = breadcrumb_for(source, root, title=title)
     return f"> **YOU ARE HERE**\n>\n> {' / '.join(labels)}\n>\n> Source: `{relative}`\n\n"
 
 
