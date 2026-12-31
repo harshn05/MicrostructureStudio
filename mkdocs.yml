@@ -92,6 +92,7 @@ plugins:
             - tools/docs/pdf.css
             - tools/docs/pdf-toc.css
             - tools/docs/pdf-justify.css
+            - tools/docs/pdf-build.css
           covers:
             front: tools/docs/covers/front.html.j2
           header:
