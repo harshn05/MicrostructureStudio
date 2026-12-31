@@ -9,6 +9,36 @@ from pathlib import Path
 import pymupdf
 
 
+def _link_signature(link):
+    """Return a stable signature for a PDF link annotation."""
+    rect = link.get("from")
+    coordinates = tuple(round(float(value), 2) for value in rect) if rect else ()
+    target = link.get("to")
+    target_coordinates = tuple(round(float(value), 2) for value in target) if target else ()
+    return (
+        link.get("kind"), coordinates, link.get("page"), target_coordinates,
+        link.get("uri"), link.get("nameddest"), link.get("name"),
+        round(float(link.get("zoom") or 0.0), 4),
+    )
+
+
+def _restore_removed_links(page, original_links):
+    """Restore link annotations removed by text redaction without duplicating survivors."""
+    current = {_link_signature(link) for link in page.get_links()}
+    restored = 0
+    for original in original_links:
+        if _link_signature(original) in current:
+            continue
+        link = dict(original)
+        # xref is a document-local annotation identifier, not an insert_link
+        # parameter. PyMuPDF allocates a fresh annotation when inserting.
+        link.pop("xref", None)
+        page.insert_link(link)
+        current.add(_link_signature(original))
+        restored += 1
+    return restored
+
+
 def _repair_pagination(doc):
     total = doc.page_count
     for index, page in enumerate(doc):
@@ -131,10 +161,14 @@ def _repair_pagination(doc):
         if not replacements:
             continue
 
-        # Redaction removes the old text from the PDF content stream. A white
-        # rectangle alone only hides it visually and leaves duplicate text
-        # underneath, which caused the overlapping page numbers.
+        # Redaction removes the old text from the PDF content stream. Save
+        # link annotations first because PyMuPDF may remove annotations whose
+        # rectangles overlap a redaction rectangle. The exporter uses these
+        # annotations for clickable TOC entries, so restore any removed links
+        # immediately after the text repair.
+        original_links = page.get_links()
         page.apply_redactions(images=0, graphics=0, text=0)
+        _restore_removed_links(page, original_links)
 
         for item in replacements:
             label = str(item["value"])
