@@ -54,7 +54,7 @@ jobs:
       - name: Build documentation website and PDF manual
         env:
           MKDOCS_EXPORTER_PDF: "true"
-        run: mkdocs build --strict --site-dir site
+        run: mkdocs build --strict --config-file mkdocs.generated.yml --site-dir site
 
       - name: Remove accidental blank page after cover
         run: python tools/docs/remove_blank_cover_page.py --pdf site/pdf/MicrostructureStudio-Documentation.pdf
