@@ -67,6 +67,20 @@ class DocumentationStagingTests(unittest.TestCase):
             self.assertIn("[Literal](guide.md)", staged)
             self.assertIn("YOU ARE HERE", staged)
 
+    def test_build_fails_with_clear_message_when_required_staging_asset_is_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "README.md").write_text("# Home" + NL, encoding="utf-8")
+            (root / "assets").mkdir()
+            (root / "assets" / "google5561831836238fe9.html").write_text("verified", encoding="utf-8")
+            old_root, old_docs = build_docs.ROOT, build_docs.DOCS
+            try:
+                build_docs.ROOT, build_docs.DOCS = root, root / "docs"
+                with self.assertRaisesRegex(FileNotFoundError, "tools/docs/pdf.css"):
+                    build_docs.build()
+            finally:
+                build_docs.ROOT, build_docs.DOCS = old_root, old_docs
+
     def test_staging_does_not_modify_source_markdown(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
