@@ -241,6 +241,67 @@ class DocumentationStagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid documentation ordering manifest"):
                 build_docs.prepare_navigation(root, markdown_files=files)
 
+    def test_invalid_default_ordering_type_is_rejected_cleanly(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: [manual]" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid default ordering mode"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+    def test_invalid_section_ordering_type_is_rejected_cleanly(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: Curated" + NL
+                + "    ordering: [manual]" + NL + "    source: guide.md" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, r"Invalid ordering mode at sections\[0\]"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
+    def test_nested_navigation_pages_preserve_parent_and_child_order(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: manual" + NL
+                + "sections:" + NL + "  - title: Reference" + NL
+                + "    children:" + NL + "      - title: Native" + NL
+                + "        source: native/README.md" + NL
+                + "      - title: Managed" + NL
+                + "        pages:" + NL + "          - managed/api.md" + NL
+                + "          - managed/guide.md" + NL,
+                ["native/README.md", "managed/api.md", "managed/guide.md"],
+            )
+            generated = build_docs.prepare_navigation(root, markdown_files=files)
+            nav = build_docs.yaml.safe_load(generated.read_text(encoding="utf-8"))["nav"]
+            self.assertEqual(
+                nav,
+                [{"Reference": [
+                    {"Native": "native/README.md"},
+                    {"Managed": ["managed/api.md", "managed/guide.md"]},
+                ]}],
+            )
+
+    def test_navigation_entry_rejects_invalid_children_structure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = self._write_navigation_fixture(
+                root,
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: Broken" + NL
+                + "    children: invalid" + NL,
+                ["guide.md"],
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid children at sections"):
+                build_docs.prepare_navigation(root, markdown_files=files)
+
     def test_repository_mkdocs_navigation_is_owned_by_manifest(self):
         config = build_docs.REPOSITORY_ROOT / "mkdocs.yml"
         source = config.read_text(encoding="utf-8")
