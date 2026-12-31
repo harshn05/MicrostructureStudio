@@ -7,6 +7,19 @@ from pathlib import Path
 import pymupdf
 
 
+def _text_integrity_errors(full_text: str) -> list[str]:
+    """Report control characters and failed Unicode decoding in extracted PDF text."""
+    errors = []
+    if "\x02" in full_text:
+        errors.append(
+            "PDF text contains U+0002 control characters; check print-time "
+            "hyphenation and code wrapping."
+        )
+    if "\ufffd" in full_text:
+        errors.append("PDF text contains Unicode replacement characters (U+FFFD).")
+    return errors
+
+
 def _toc_page_indices(document: pymupdf.Document) -> range:
     bookmarks = document.get_toc()
     content_pages = [
@@ -102,8 +115,7 @@ def validate_pdf(path: Path) -> list[str]:
 
         texts = [page.get_text("text") for page in document]
         full = "\n".join(texts)
-        if "\ufffd" in full:
-            errors.append("PDF text contains Unicode replacement characters.")
+        errors.extend(_text_integrity_errors(full))
 
         for marker in (
             "Scientific Model Contract",
