@@ -17,8 +17,8 @@ extra_javascript:
 
 theme:
   name: material
-  logo: assets/MicrostructureStudio-icon.svg
-  favicon: assets/MicrostructureStudio-icon.svg
+  logo: assets/MicrostructureStudio-icon.png
+  favicon: assets/favicon.ico
   custom_dir: tools/docs/overrides
   features:
     - navigation.instant
