@@ -5,6 +5,10 @@
   margin: 2.0cm 1.8cm 2.0cm;
 
   @top-left {
+    content: url("../../assets/MicrostructureStudio-icon.png");
+    width: 12pt;
+    height: 12pt;
+    vertical-align: middle;
     color: #34456b;
     font-family: "DejaVu Sans", Arial, sans-serif;
     font-size: 8pt;
