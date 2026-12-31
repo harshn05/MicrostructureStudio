@@ -8,30 +8,6 @@ edit_uri: ""
 docs_dir: docs
 site_dir: site
 
-nav:
-  - Home: index.md
-  - Scientific Model: SCIENTIFIC-MODEL-CONTRACT.md
-  - Roadmap: roadmap.md
-  - Architecture:
-      - Managed Application: managed/README.md
-      - Native Engine: native/README.md
-  - Testing and Verification:
-      - Overview: tests/README.md
-      - Benchmarks:
-          - Native Solver Benchmarks: tests/benchmarks/README.md
-          - Standalone Kernel Contracts and Benchmarks: tests/kernels/README.md
-      - Managed Tests: tests/managed/README.md
-      - Native Tests: tests/native/README.md
-      - Phase 2D: tests/phase2d/README.md
-      - Profiling: tests/profiling/README.md
-      - Reference Tests: tests/reference/README.md
-      - Rendering: tests/rendering/README.md
-      - Spatial Tests: tests/spatial/README.md
-  - Build and Developer Scripts: scripts/README.md
-  - Project Information:
-      - Changelog: CHANGELOG.md
-      - Third-Party Notices: THIRD-PARTY-NOTICES.md
-
 extra_css:
   - stylesheets/site.css
 
