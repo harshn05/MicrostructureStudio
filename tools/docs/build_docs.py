@@ -52,7 +52,7 @@ def breadcrumb_for(source: Path, root: Path = REPOSITORY_ROOT, title: str | None
     labels = ["MicrostructureStudio"]
     labels.extend(_display_segment(part) for part in directories)
     if filename.casefold() == "readme.md":
-        file_label = "Project Overview" if not directories else ("Native Tests" if directories[-1].casefold() == "native" else "Managed Tests" if directories[-1].casefold() == "managed" else _display_segment(directories[-1]) + " Overview")
+        file_label = "Project Overview" if not directories else file_label
     labels.append(file_label)
     return labels, relative
 
