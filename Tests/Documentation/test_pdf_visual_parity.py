@@ -1,0 +1,33 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PdfVisualParityTests(unittest.TestCase):
+    def test_cover_uses_shared_author_identity_and_contact_details(self):
+        cover = (ROOT / "tools" / "docs" / "covers" / "front.html.j2").read_text(encoding="utf-8")
+        for expected in (
+            "Dr. Harsh Kumar Narula",
+            "Ph.D. · IIT Bombay",
+            "mailto:harsh.narula@iitbombay.org",
+            "https://www.harshkumarnarula.com",
+            "Project repository",
+            "Project documentation",
+            "github.com/harshn05/MicrostructureStudio",
+            "harshn05.github.io/MicrostructureStudio/",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, cover)
+
+    def test_pdf_footer_has_author_timestamp_and_page_number(self):
+        config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        self.assertIn("- tools/docs/pdf-build.css", config)
+        self.assertIn('left: "Dr. Harsh Kumar Narula"', config)
+        self.assertIn('right: "Page {page} of {pages}"', config)
+
+
+if __name__ == "__main__":
+    unittest.main()
