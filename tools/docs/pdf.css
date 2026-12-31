@@ -128,6 +128,23 @@
     margin-bottom: 0.25em;
   }
 
+  /* Render Markdown task-list controls as compact, high-contrast PDF checkboxes. */
+  .md-typeset .task-list-item {
+    list-style: none;
+  }
+
+  .md-typeset .task-list-item input[type="checkbox"] {
+    -webkit-appearance: auto;
+    appearance: auto;
+    accent-color: #1b3157;
+    width: 0.9em;
+    height: 0.9em;
+    margin: 0 0.45em 0 0;
+    vertical-align: -0.08em;
+    opacity: 1;
+    filter: none;
+  }
+
   /* Keep content list items intact, but leave exporter-generated TOC entries flowing. */
   .md-typeset li:not(.mkdocs-exporter-toc-entry) {
     break-inside: avoid;
