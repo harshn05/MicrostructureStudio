@@ -37,7 +37,12 @@ class DocumentationStagingTests(unittest.TestCase):
             source = root / "tests" / "native" / "README.md"
             source.parent.mkdir(parents=True)
             markdown = "# Native Tests\\n"
-            breadcrumb = build_docs._source_breadcrumb(source, markdown)
+            old_root = build_docs.ROOT
+            try:
+                build_docs.ROOT = root
+                breadcrumb = build_docs._source_breadcrumb(source, markdown)
+            finally:
+                build_docs.ROOT = old_root
             self.assertIn("MicrostructureStudio / Testing and Verification / Native Engine / Native Tests", breadcrumb)
             self.assertIn("Source: `tests/native/README.md`", breadcrumb)
 
