@@ -27,7 +27,12 @@ def inject(site_dir: Path, url: str) -> Path:
     if not home.is_file(): raise FileNotFoundError(home)
     html = home.read_text(encoding="utf-8")
     a, b = html.find(START), html.find(END)
-    if a >= 0 and b >= a: html = html[:a] + html[b+len(END):]
+    if a >= 0 and b >= a:
+        # Remove the separator newline with the previous notice so reinsertion
+        # is byte-for-byte idempotent rather than accumulating blank lines.
+        if a > 0 and html[a - 1] == "\\n":
+            a -= 1
+        html = html[:a] + html[b+len(END):]
     match = CONTENT_OPEN_RE.search(html)
     if not match: raise ValueError("MkDocs Material homepage content container was not found.")
     html = html[:match.end()] + "\n" + render_notice(url) + html[match.end():]
