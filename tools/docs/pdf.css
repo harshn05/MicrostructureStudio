@@ -5,7 +5,7 @@
   margin: 2.0cm 1.8cm 2.0cm;
 
   @top-left {
-    content: url("../../assets/MicrostructureStudio-icon.png");
+    content: "";
     width: 12pt;
     height: 12pt;
     vertical-align: middle;
