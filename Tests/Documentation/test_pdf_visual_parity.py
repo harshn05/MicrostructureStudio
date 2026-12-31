@@ -16,11 +16,24 @@ class PdfVisualParityTests(unittest.TestCase):
             "https://www.harshkumarnarula.com",
             "Project repository",
             "Project documentation",
+            "cover-logo",
+            "../../../assets/MicrostructureStudio-icon.png",
             "github.com/harshn05/MicrostructureStudio",
             "harshn05.github.io/MicrostructureStudio/",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, cover)
+
+    def test_pdf_running_header_uses_microstructure_mark_on_left(self):
+        stylesheet = (ROOT / "tools" / "docs" / "pdf.css").read_text(encoding="utf-8")
+        self.assertIn('content: url("../../assets/MicrostructureStudio-icon.png");', stylesheet)
+        config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        self.assertIn('right: "{page_title}"', config)
+
+    def test_website_uses_png_logo_and_ico_favicon(self):
+        config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        self.assertIn("logo: assets/MicrostructureStudio-icon.png", config)
+        self.assertIn("favicon: assets/favicon.ico", config)
 
     def test_pdf_toc_chapter_page_numbers_have_strong_contrast(self):
         stylesheet = (ROOT / "tools" / "docs" / "pdf-toc.css").read_text(encoding="utf-8")
