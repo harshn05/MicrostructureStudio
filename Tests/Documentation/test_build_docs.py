@@ -101,6 +101,32 @@ class DocumentationStagingTests(unittest.TestCase):
             finally:
                 build_docs.ROOT, build_docs.DOCS = old_root, old_docs
 
+    def test_website_staging_copies_master_png_and_favicon_from_root_assets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            assets = root / "assets"
+            assets.mkdir()
+            for name, content in (
+                ("MicrostructureStudio-icon.svg", "<svg/>"),
+                ("MicrostructureStudio-icon.png", "png-bytes"),
+                ("favicon.ico", "ico-bytes"),
+            ):
+                (assets / name).write_bytes(content.encode("utf-8"))
+            tools_docs = root / "tools" / "docs"
+            (tools_docs / "covers").mkdir(parents=True)
+            (tools_docs / "site.css").write_text("/* site */", encoding="utf-8")
+            (tools_docs / "mathjax.js").write_text("// mathjax", encoding="utf-8")
+            (tools_docs / "covers" / "front.html.j2").write_text("<div/>", encoding="utf-8")
+
+            copied = build_docs.stage_website_assets(root)
+
+            self.assertEqual(copied, 6)
+            for name in ("MicrostructureStudio-icon.svg", "MicrostructureStudio-icon.png", "favicon.ico"):
+                self.assertEqual(
+                    (root / "docs" / "assets" / name).read_bytes(),
+                    (assets / name).read_bytes(),
+                )
+
     def test_staging_does_not_modify_source_markdown(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
