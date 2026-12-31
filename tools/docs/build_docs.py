@@ -121,10 +121,31 @@ def build():
     shutil.copy2(verification_source,DOCS/verification_source.name)
 
     # MkDocs Exporter resolves PDF assets from docs_dir.
-    for relative in ("tools/docs/pdf.css","tools/docs/pdf-build.css","tools/docs/pdf-toc.css","tools/docs/pdf-justify.css","tools/docs/covers/front.html.j2","tools/docs/pdf-toc.html.j2","tools/docs/site.css","tools/docs/overrides/main.html","tools/docs/mathjax.js"):
-        source=ROOT/relative
-        target=(DOCS/"stylesheets/site.css") if relative=="tools/docs/site.css" else (DOCS/"javascripts/mathjax.js") if relative=="tools/docs/mathjax.js" else DOCS/relative
-        target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(source,target)
+    # Stage only assets that are present in this project. PDF assets are kept
+    # under tools/docs and are resolved by MkDocs Exporter from docs_dir.
+    required_assets = (
+        "tools/docs/pdf.css",
+        "tools/docs/pdf-toc.css",
+        "tools/docs/pdf-justify.css",
+        "tools/docs/pdf-toc.html.j2",
+        "tools/docs/site.css",
+        "tools/docs/mathjax.js",
+    )
+    missing = [relative for relative in required_assets if not (ROOT / relative).is_file()]
+    if missing:
+        raise FileNotFoundError("Required documentation asset(s) are missing: " + ", ".join(missing))
+
+    for relative in required_assets:
+        source = ROOT / relative
+        target = (
+            DOCS / "stylesheets/site.css"
+            if relative == "tools/docs/site.css"
+            else DOCS / "javascripts/mathjax.js"
+            if relative == "tools/docs/mathjax.js"
+            else DOCS / relative
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
     print(f"Staged {len(sources)} Markdown files, referenced assets and documentation tooling into docs/.")
     return 0
 if __name__=="__main__": raise SystemExit(build())
