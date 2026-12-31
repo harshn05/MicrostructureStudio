@@ -22,6 +22,15 @@ class PdfVisualParityTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, cover)
 
+    def test_pdf_toc_chapter_page_numbers_have_strong_contrast(self):
+        stylesheet = (ROOT / "tools" / "docs" / "pdf-toc.css").read_text(encoding="utf-8")
+        self.assertIn(
+            ".mkdocs-exporter-toc-level-2 > a .mkdocs-exporter-toc-page",
+            stylesheet,
+        )
+        self.assertIn("color: #1b3157;", stylesheet)
+        self.assertIn("font-weight: 700;", stylesheet)
+
     def test_pdf_footer_has_author_timestamp_and_page_number(self):
         config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         self.assertIn("- tools/docs/pdf-build.css", config)
