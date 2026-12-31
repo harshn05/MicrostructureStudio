@@ -34,7 +34,7 @@ if errorlevel 1 goto :error
 echo.
 echo [5/8] Building website and consolidated PDF...
 set "MKDOCS_EXPORTER_PDF=true"
-python -m mkdocs build --strict
+python -m mkdocs build --strict --config-file mkdocs.generated.yml
 if errorlevel 1 goto :error
 if not exist "site\pdf\MicrostructureStudio-Documentation.pdf" goto :missing
 
