@@ -41,9 +41,7 @@ if not exist "tests\run-all-tests.cmd" (
     set "FAILED_LIST=%FAILED_LIST% Application/native tests (missing runner)"
 ) else (
     call "tests\run-all-tests.cmd"
-    set "TEST_RC=%ERRORLEVEL%"
-
-    if not "%TEST_RC%"=="0" (
+    if errorlevel 1 (
         echo [FAILED] Application and native correctness tests
         set /a FAILED+=1
         set "FAILED_LIST=%FAILED_LIST% Application/native tests"
@@ -68,9 +66,7 @@ if not exist "Tests\Documentation\Run-Tests.cmd" (
     set "FAILED_LIST=%FAILED_LIST% Documentation tests (missing runner)"
 ) else (
     call "Tests\Documentation\Run-Tests.cmd"
-    set "TEST_RC=%ERRORLEVEL%"
-
-    if not "%TEST_RC%"=="0" (
+    if errorlevel 1 (
         echo [FAILED] Documentation tests
         set /a FAILED+=1
         set "FAILED_LIST=%FAILED_LIST% Documentation tests"
