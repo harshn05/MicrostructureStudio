@@ -67,6 +67,13 @@
     padding: 5pt 2pt 4pt;
   }
 
+  /* Keep chapter page numbers as readable as their labels on the light TOC background. */
+  .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-2 > a .mkdocs-exporter-toc-page {
+    color: #1b3157;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
   /* Match EnCarve: PDF TOC stops at chapters; section headings stay in the document. */
   .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-3,
   .mkdocs-exporter-toc.microstructurestudio-book-toc .mkdocs-exporter-toc-level-4,
