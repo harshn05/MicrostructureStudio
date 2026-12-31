@@ -405,6 +405,7 @@ def stage_website_assets(root: Path = REPOSITORY_ROOT):
     required = {
         root / "assets" / "MicrostructureStudio-icon.svg": docs / "assets" / "MicrostructureStudio-icon.svg",
         root / "tools" / "docs" / "site.css": docs / "stylesheets" / "site.css",
+        root / "tools" / "docs" / "mathjax.js": docs / "javascripts" / "mathjax.js",
         root / "tools" / "docs" / "covers" / "front.html.j2": docs / "tools" / "docs" / "covers" / "front.html.j2",
     }
     missing = [source for source in required if not source.is_file()]
