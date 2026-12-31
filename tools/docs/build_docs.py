@@ -342,7 +342,7 @@ def prepare_navigation(root: Path = REPOSITORY_ROOT, manifest_path: Path | None 
     if not isinstance(defaults, dict) or set(defaults) - {"ordering"}:
         raise ValueError("defaults must contain only the ordering property.")
     default_mode = defaults.get("ordering", "auto")
-    if default_mode not in {"auto", "manual", "mixed"}:
+    if not isinstance(default_mode, str) or default_mode not in {"auto", "manual", "mixed"}:
         raise ValueError(f"Invalid default ordering mode: {default_mode}")
     sections = manifest.get("sections", [])
     if not isinstance(sections, list):
@@ -354,7 +354,7 @@ def prepare_navigation(root: Path = REPOSITORY_ROOT, manifest_path: Path | None 
         if not isinstance(section, dict):
             raise ValueError(f"sections[{i}] must be a mapping.")
         mode = section.get("ordering", default_mode)
-        if mode not in {"auto", "manual", "mixed"}:
+        if not isinstance(mode, str) or mode not in {"auto", "manual", "mixed"}:
             raise ValueError(f"Invalid ordering mode at sections[{i}]: {mode}")
         if mode != "auto":
             has_non_auto = True
