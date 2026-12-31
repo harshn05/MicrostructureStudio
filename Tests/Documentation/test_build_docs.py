@@ -150,5 +150,36 @@ class DocumentationStagingTests(unittest.TestCase):
             self.assertIn("guide.md", content)
 
 
+    def test_repository_mkdocs_navigation_is_owned_by_manifest(self):
+        config = build_docs.REPOSITORY_ROOT / "mkdocs.yml"
+        source = config.read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"(?m)^nav\\s*:")
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "tools" / "docs").mkdir(parents=True)
+            (root / "mkdocs.yml").write_text(
+                "site_name: Test" + NL + "site_dir: site" + NL,
+                encoding="utf-8",
+            )
+            (root / "README.md").write_text("# Home" + NL, encoding="utf-8")
+            (root / "guide.md").write_text("# Guide" + NL, encoding="utf-8")
+            (root / "tools" / "docs" / "docs-order.yml").write_text(
+                "version: 1" + NL + "defaults:" + NL + "  ordering: mixed" + NL
+                + "sections:" + NL + "  - title: Start" + NL
+                + "    ordering: manual" + NL + "    source: README.md" + NL,
+                encoding="utf-8",
+            )
+            generated = build_docs.prepare_navigation(
+                root, markdown_files=[root / "README.md", root / "guide.md"]
+            )
+            self.assertIsNotNone(generated)
+            parsed = build_docs.yaml.safe_load(generated.read_text(encoding="utf-8"))
+            self.assertEqual(
+                parsed["nav"],
+                [{"Start": "index.md"}, "guide.md"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
