@@ -264,17 +264,22 @@ Profiling counters, stage timers, and deterministic test seams are conditionally
 
 The detailed profile metrics, paired baseline methodology, and profiling runner are documented in the [native profiling guide](../tests/profiling/README.md). The deterministic test seams and their use in solver verification are documented in the [native test guide](../tests/native/README.md).
 
-## 8. Experimental Phase 2D parallel path
+## 8. Experimental OpenMP growth and rendering path
 
-The source contains a compile-time guarded OpenMP row-parallel growth path under `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL`. Its intended decomposition is by pixel row for a grain: each parallel row iteration writes a disjoint row of the owner and arrival arrays, while grains themselves remain processed serially. A reduction combines local transformed-pixel increments.
+The source contains opt-in OpenMP kernels under `MICROSTRUCTURECORE_USE_OPENMP`:
+
+- Grain growth parallelizes disjoint pixel rows within each grain. Grains remain serial, preserving earliest-arrival ownership and deterministic tie behaviour.
+- RGBA rendering parallelizes independent output rows. Per-thread profiling counters are reduced after the parallel loop.
+- Nucleation remains serial to preserve the seeded random-number draw sequence.
 
 CMake keeps this separate from the production library:
 
-- The shipped `MicrostructureCore` target does not define `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL` and does not link OpenMP.
-- `MS_ENABLE_PHASE_2D_EXPERIMENT` is OFF by default and requires `BUILD_TESTING=ON` plus a usable OpenMP C++ toolchain.
-- `MS_ENABLE_PHASE_2D_BENCHMARK` is also OFF by default and builds isolated serial and parallel library variants for controlled comparison.
+- The shipped `MicrostructureCore` target does not define `MICROSTRUCTURECORE_USE_OPENMP` and does not link OpenMP.
+- `MS_ENABLE_OPENMP_KERNELS` is OFF by default and builds separate correctness executables.
+- `MS_ENABLE_PHASE_2D_BENCHMARK` is OFF by default and builds isolated serial and OpenMP libraries plus an interleaved benchmark. The OpenMP benchmark library uses `MICROSTRUCTURECORE_USE_OPENMP`, so it measures the current growth and rendering kernels, not the earlier growth-only experiment.
+- The separate `MS_ENABLE_PHASE_2D_EXPERIMENT` test target retains the legacy `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL` path for historical Phase 2D verification.
 
-This is an experimental verification/benchmark path, not a claim that the production solver is parallel. The production solver remains serial unless a separately reviewed integration changes the target configuration and is supported by correctness, race-safety, memory, and performance evidence.
+The benchmark measures growth and rendering independently, verifies full owner/arrival/RGBA equivalence for every measured block, and derives paired speedups. This is experimental verification/benchmark infrastructure, not a claim that the production solver is parallel. The production solver remains serial unless a separately reviewed integration is supported by correctness, race-safety, memory, deployment and performance evidence.
 
 ## 9. Engineering invariants to preserve
 
