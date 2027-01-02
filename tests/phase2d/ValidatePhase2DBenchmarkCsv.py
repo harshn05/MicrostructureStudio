@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 
-SCHEMA_VERSION = "2D-growth-v1"
+SCHEMA_VERSION = "2D-growth-render-v2"
 INPUT_SEED = 12345
 WARMUP_BLOCKS = 3
 MEASURED_BLOCKS = tuple(range(1, 12))
@@ -45,6 +45,8 @@ RAW_FIELDS = [
     "elapsed_ns",
     "ns_per_step",
     "steps_per_second",
+    "render_elapsed_ns",
+    "render_ns_per_frame",
     "final_time",
     "coverage",
     "nucleus_count",
@@ -97,6 +99,11 @@ SUMMARY_FIELDS = [
     "mad_elapsed_ns",
     "median_ns_per_step",
     "median_steps_per_second",
+    "median_render_ns_per_frame",
+    "min_render_ns_per_frame",
+    "max_render_ns_per_frame",
+    "mad_render_ns_per_frame",
+    "median_render_speedup_vs_serial",
     "median_speedup_vs_serial",
     "min_speedup_vs_serial",
     "max_speedup_vs_serial",
@@ -257,6 +264,12 @@ def validate(raw_path: Path, summary_path: Path) -> None:
                 f"Row {row_number}: ns_per_step does not match elapsed time")
         require(close(steps_per_second, STEPS_PER_SAMPLE * 1.0e9 / elapsed),
                 f"Row {row_number}: throughput does not match elapsed time")
+        render_elapsed = parse_float(row, "render_elapsed_ns", row_number)
+        render_per_frame = parse_float(row, "render_ns_per_frame", row_number)
+        require(render_elapsed > 0.0,
+                f"Row {row_number}: render elapsed time must be positive")
+        require(close(render_per_frame, render_elapsed / 30.0),
+                f"Row {row_number}: render_ns_per_frame does not match render elapsed time")
         require(close(parse_float(row, "final_time", row_number), 1.0),
                 f"Row {row_number}: final simulation time must be 1.0")
         coverage = parse_float(row, "coverage", row_number)
@@ -290,6 +303,7 @@ def validate(raw_path: Path, summary_path: Path) -> None:
             by_block[int(row["block_index"])].append(row)
 
         serial_elapsed: dict[int, float] = {}
+        serial_render_elapsed: dict[int, float] = {}
         order_signatures: set[tuple[str, ...]] = set()
         order_seeds: set[str] = set()
         for block in MEASURED_BLOCKS:
@@ -319,6 +333,7 @@ def validate(raw_path: Path, summary_path: Path) -> None:
                     f"{workload}, block {block}: nucleus count differs")
             serial_row = next(row for row in block_rows if row["variant"] == "serial")
             serial_elapsed[block] = float(serial_row["elapsed_ns"])
+            serial_render_elapsed[block] = float(serial_row["render_elapsed_ns"])
 
         require(len(order_seeds) == len(MEASURED_BLOCKS),
                 f"{workload}: measured blocks did not use distinct order seeds")
@@ -338,6 +353,12 @@ def validate(raw_path: Path, summary_path: Path) -> None:
             times = [float(row["elapsed_ns"]) for row in variant_samples]
             ns_per_step_values = [float(row["ns_per_step"]) for row in variant_samples]
             throughputs = [float(row["steps_per_second"]) for row in variant_samples]
+            render_times = [float(row["render_ns_per_frame"]) for row in variant_samples]
+            render_speedups = [
+                serial_render_elapsed[int(row["block_index"])] /
+                float(row["render_elapsed_ns"])
+                for row in variant_samples
+            ]
             speedups = [
                 serial_elapsed[int(row["block_index"])] / float(row["elapsed_ns"])
                 for row in variant_samples
@@ -362,6 +383,11 @@ def validate(raw_path: Path, summary_path: Path) -> None:
                 "mad_elapsed_ns": median_absolute_deviation(times),
                 "median_ns_per_step": statistics.median(ns_per_step_values),
                 "median_steps_per_second": statistics.median(throughputs),
+                "median_render_ns_per_frame": statistics.median(render_times),
+                "min_render_ns_per_frame": min(render_times),
+                "max_render_ns_per_frame": max(render_times),
+                "mad_render_ns_per_frame": median_absolute_deviation(render_times),
+                "median_render_speedup_vs_serial": statistics.median(render_speedups),
                 "median_speedup_vs_serial": median_speedup,
                 "min_speedup_vs_serial": min(speedups),
                 "max_speedup_vs_serial": max(speedups),
