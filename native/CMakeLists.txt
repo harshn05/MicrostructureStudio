@@ -505,3 +505,75 @@ if(MS_ENABLE_PHASE_2D_BENCHMARK)
     set_tests_properties(MicrostructureCore.Phase2DBenchmarkContracts
         PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=1")
 endif()
+
+# Opt-in OpenMP kernel validation. The regular MicrostructureCore shared library
+# remains serial unless a future, separately benchmarked production policy opts in.
+option(MS_ENABLE_OPENMP_KERNELS
+       "Build and test OpenMP-enabled native growth and rendering kernels" OFF)
+if(MS_ENABLE_OPENMP_KERNELS)
+    if(NOT BUILD_TESTING)
+        message(FATAL_ERROR "MS_ENABLE_OPENMP_KERNELS requires BUILD_TESTING=ON")
+    endif()
+
+    find_package(OpenMP REQUIRED COMPONENTS CXX)
+
+    add_executable(MicrostructureCoreOpenMPTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/native/SimulationTests.cpp
+        ${CMAKE_SOURCE_DIR}/tests/reference/ReferenceSolver.cpp
+    )
+    target_compile_definitions(MicrostructureCoreOpenMPTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_PROFILE
+            MICROSTRUCTURECORE_USE_OPENMP
+    )
+    target_include_directories(MicrostructureCoreOpenMPTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_SOURCE_DIR}/tests/reference
+    )
+    target_link_libraries(MicrostructureCoreOpenMPTests
+        PRIVATE OpenMP::OpenMP_CXX
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreOpenMPTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreOpenMPTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME MicrostructureCore.OpenMPDeterministicReference
+             COMMAND MicrostructureCoreOpenMPTests)
+    set_tests_properties(MicrostructureCore.OpenMPDeterministicReference
+        PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=4")
+
+    add_executable(MicrostructureCoreOpenMPRenderingTests EXCLUDE_FROM_ALL
+        MicrostructureCore.cpp
+        ${CMAKE_SOURCE_DIR}/tests/rendering/RenderingEquivalenceTests.cpp
+    )
+    target_compile_definitions(MicrostructureCoreOpenMPRenderingTests
+        PRIVATE
+            MICROSTRUCTURECORE_EXPORTS
+            MICROSTRUCTURECORE_TESTING
+            MICROSTRUCTURECORE_USE_OPENMP
+    )
+    target_include_directories(MicrostructureCoreOpenMPRenderingTests
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(MicrostructureCoreOpenMPRenderingTests
+        PRIVATE OpenMP::OpenMP_CXX
+    )
+    if(MSVC)
+        target_compile_options(MicrostructureCoreOpenMPRenderingTests
+            PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(MicrostructureCoreOpenMPRenderingTests
+            PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME MicrostructureCore.OpenMPRenderingEquivalence
+             COMMAND MicrostructureCoreOpenMPRenderingTests)
+    set_tests_properties(MicrostructureCore.OpenMPRenderingEquivalence
+        PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=4")
+endif()
