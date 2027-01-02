@@ -19,6 +19,7 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 - Consistent run-record and scientific export snapshots, with worker fault recovery.
 - Native C++ engine exposed through a small C ABI and consumed through C# P/Invoke.
 - CMake build support for MSVC and MinGW-w64.
+- Optional OpenMP acceleration experiments for independent grain-growth rows and framebuffer rendering; disabled by default.
 - Self-contained, single-file .NET publishing for Windows x64.
 - Release output excludes PDB debugging-symbol files.
 - Static compiler runtime linking options for native Windows deployment.
