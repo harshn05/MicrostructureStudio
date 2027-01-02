@@ -87,3 +87,23 @@ Runner-specific requirements are documented in the relevant directory guide. Bui
 ## Maintenance
 
 When adding or changing a test area, update its local guide first. Update this index when a directory, suite purpose or runner changes. Add new standard correctness suites to [`run-all-tests.ps1`](run-all-tests.ps1) and this guide; keep performance-only and experimental workflows separate unless their role changes.
+
+
+## Optional OpenMP kernel verification
+
+OpenMP support is optional and is not required by the regular application build.
+Configure a separate build directory with:
+
+```bat
+cmake -S . -B build_openmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DMS_ENABLE_OPENMP_KERNELS=ON
+cmake --build build_openmp --config Release --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests --parallel
+ctest --test-dir build_openmp -C Release --output-on-failure -R "OpenMP"
+```
+
+This builds standalone test executables, not an OpenMP-enabled production DLL.
+The deterministic-reference suite checks growth and ownership state against the
+reference solver, while the rendering suite checks every RGBA byte, including
+padded row strides. The registered tests use four OpenMP threads by default.
+Repeat with `OMP_NUM_THREADS=1`, `2`, and the target machine's practical
+thread count when collecting validation evidence. Use Release builds for
+performance measurements.
