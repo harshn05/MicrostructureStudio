@@ -1,6 +1,6 @@
-# Phase 2D: Serial and OpenMP Growth Experiment
+# Phase 2D: Serial and OpenMP Growth/Rendering Experiment
 
-This directory contains the Phase 2D experiment for evaluating an experimental row-parallel implementation of the microstructure growth loop against the serial engine.
+This directory contains the Phase 2D experiment for evaluating an new opt-in OpenMP implementation of grain-growth row traversal and RGBA rendering against the serial engine.
 
 It has two related but separate purposes:
 
@@ -25,7 +25,7 @@ The Phase 2D benchmark builds and loads two separate shared libraries from the n
 - **Serial reference library**: `MicrostructureCorePhase2DSerial`
 - **Experimental parallel library**: `MicrostructureCorePhase2DParallel`
 
-The parallel library is compiled with `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL` and linked with OpenMP. The serial library is compiled without that definition.
+The parallel library is compiled with `MICROSTRUCTURECORE_USE_OPENMP` and linked with OpenMP. This exercises both the current row-parallel growth kernel and the current row-parallel renderer. The serial library is compiled without that definition.
 
 The benchmark executable, `MicrostructureCorePhase2DBenchmarks`, loads both libraries dynamically from its own output directory. It resolves the required C ABI functions, creates an equivalent simulation for each variant, and compares the parallel result to the serial result.
 
@@ -39,7 +39,7 @@ This design is deliberate:
 
 ## Workload matrix
 
-The benchmark currently contains 18 workloads.
+The benchmark currently contains 18 workloads. Rendering is measured independently for every workload and variant.
 
 ### Injected-grain workloads
 
@@ -95,7 +95,7 @@ The capture uses:
 
 For every measured block, all six variants are run once. Their execution order is shuffled deterministically using a workload/block-specific order seed. The order is interleaved within each block rather than running every serial sample first and every parallel sample afterward.
 
-Only the time spent in the four calls to the engine's step function is measured. Simulation creation, parameter setup, grain injection, snapshot capture, rendering and state comparison are outside the timed region.
+Growth timing measures only the four calls to the engine's step function. Rendering timing is measured separately after growth, using three warm-up frames and thirty measured frames. Simulation creation, parameter setup, grain injection, snapshot capture and state comparison are outside both timed regions.
 
 This reduces measurement contamination from setup and verification work. It does not eliminate operating-system scheduling, CPU frequency changes, thermal effects or other machine-level noise.
 
@@ -121,20 +121,20 @@ The benchmark also has a CTest contract mode, invoked with `--self-test`. It dyn
 
 ## Raw CSV format
 
-The benchmark writes raw observations to the CSV path supplied as its command-line argument.
+The benchmark writes raw observations to the CSV path supplied as its command-line argument. Each row includes separate growth and rendering timings.
 
 The raw CSV contains one row for every measured workload/block/variant combination. The current capture therefore contains:
 
 `18 workloads × 11 measured blocks × 6 variants = 1,188 raw rows`
 
-The schema is versioned as `2D-growth-v1`. Its columns include:
+The schema is versioned as `2D-growth-render-v2`. Its columns include:
 
 | Column group | Examples |
 |---|---|
 | Workload identity | workload name/type, domain size, injected grains or expected nuclei, seed |
 | Measurement identity | block index, variant, requested/actual threads, order seed, order position |
 | Capture setup | warm-up blocks, measured blocks, steps per sample, timestep |
-| Timing | elapsed nanoseconds, nanoseconds per step, steps per second |
+| Timing | growth elapsed nanoseconds, nanoseconds per step, steps per second; render elapsed nanoseconds and nanoseconds per frame |
 | Simulation result | final time, coverage, nucleus count |
 | Equivalence evidence | state hash, `state_verified` |
 | Build/host metadata | compiler, compiler version, C++ standard, configuration, OS, architecture, hardware threads, CPU, machine, source revision, OpenMP version |
@@ -173,6 +173,7 @@ The summary CSV contains:
 - Sample count.
 - Median, minimum, maximum and median absolute deviation (MAD) of elapsed time.
 - Median nanoseconds per step and steps per second.
+- Median/minimum/maximum/MAD render nanoseconds per frame and paired render speedup versus the serial library.
 - Median/minimum/maximum/MAD speedup relative to the serial sample from the same block.
 - Parallel efficiency for parallel variants.
 - Median final time, coverage and nucleus count.
@@ -306,4 +307,4 @@ When changing Phase 2D:
 6. Update this README when CMake options, runner behaviour, output paths, schema fields or correctness guarantees change.
 7. Do not describe the experimental OpenMP path as production functionality until it is intentionally integrated and separately verified.
 
-This README describes the current Phase 2D correctness and benchmark infrastructure. It does not claim that the experiment or full benchmark has been run on every machine or compiler.
+This README describes the current Phase 2D correctness and benchmark infrastructure, including the new combined OpenMP growth/render implementation. It does not claim that the experiment or full benchmark has been run on every machine or compiler.
