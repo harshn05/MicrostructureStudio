@@ -331,11 +331,19 @@ struct Sim
                     ++localRowsWithCandidateSpans;
 #endif
 
+                const std::size_t rowOffset = static_cast<std::size_t>(y) * w;
+                const double* arrivalRow = arrival.data() + rowOffset;
+
                 for (int x = rowX0; x <= rowX1; ++x)
                 {
 #ifdef MICROSTRUCTURECORE_PROFILE
                     ++localRowScanPixels;
 #endif
+                    // This grain cannot win a pixel that was already reached
+                    // at or before the grain's birth time.
+                    if (arrivalRow[x] <= grain.birth)
+                        continue;
+
                     const double dx = static_cast<double>(x) + 0.5 - grain.x;
                     const double distanceSquared = dx * dx + dySquared;
                     if (distanceSquared > radiusSquared)
