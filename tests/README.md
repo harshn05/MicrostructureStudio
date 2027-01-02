@@ -89,24 +89,34 @@ Runner-specific requirements are documented in the relevant directory guide. Bui
 When adding or changing a test area, update its local guide first. Update this index when a directory, suite purpose or runner changes. Add new standard correctness suites to [`run-all-tests.ps1`](run-all-tests.ps1) and this guide; keep performance-only and experimental workflows separate unless their role changes.
 
 
-## Optional OpenMP kernel verification
+## Optional OpenMP rendering integration and verification
 
-OpenMP support is optional and is not required by the regular application build.
-Configure a separate build directory with:
+OpenMP rendering is opt-in and is disabled in the regular application build.
+Configure a separate Release build directory with:
 
 ```bat
 cmake -S . -B build_openmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DMS_ENABLE_OPENMP_KERNELS=ON
-cmake --build build_openmp --config Release --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests --parallel
+cmake --build build_openmp --config Release --target MicrostructureCore MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests --parallel
 ctest --test-dir build_openmp -C Release --output-on-failure -R "OpenMP"
 ```
 
-This builds standalone test executables, not an OpenMP-enabled production DLL.
-The deterministic-reference suite checks growth and ownership state against the
-reference solver, while the rendering suite checks every RGBA byte, including
-padded row strides. The registered tests use four OpenMP threads by default.
-Repeat with `OMP_NUM_THREADS=1`, `2`, and the target machine's practical
-thread count when collecting validation evidence. Use Release builds for
-performance measurements.
+With the option enabled, the application-facing `MicrostructureCore` shared
+library is compiled with `MICROSTRUCTURECORE_USE_OPENMP` and linked to
+`OpenMP::OpenMP_CXX`. The two standalone OpenMP test executables separately
+check deterministic simulation/reference behaviour and byte-exact rendering
+equivalence, including padded row strides. Grain growth remains serial in the
+application library; OpenMP parallelism is applied to independent rendering
+rows. The registered tests use four OpenMP threads by default.
+
+To run the application against this configuration, build/publish the managed
+application using the same build directory so its `dotnet_publish` directory
+receives the OpenMP-enabled `MicrostructureCore.dll`. On MSVC, verify the
+native DLL's runtime dependency with `dumpbin /DEPENDENTS`; the traditional
+MSVC OpenMP runtime is typically `VCOMP140.DLL`. Ensure the runtime is
+available on the target system before redistributing the application.
+
+Repeat correctness tests with different `OMP_NUM_THREADS` values where
+supported. Use Release builds for performance measurements.
 
 
 The Phase 2D Release benchmark measures the current opt-in OpenMP growth and rendering kernels separately. It records paired serial/OpenMP observations for 1, 2, 4, 8 and 16 threads, and validates exact simulation-state and rendered-output equivalence before accepting a measured block. See [Phase 2D experiment guide](phase2d/README.md) for the workload matrix, CSV schema and runner instructions.
