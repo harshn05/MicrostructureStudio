@@ -26,7 +26,7 @@ Invoke-Checked $cmake.Source @(
 Invoke-Checked $cmake.Source @(
     "--build", $buildPath,
     "--config", $Configuration,
-    "--target", "MicrostructureCoreTests"
+    "--target", "MicrostructureCoreTests", "MicrostructureCoreProfileTests"
 )
 
 Invoke-Checked "ctest" @(
