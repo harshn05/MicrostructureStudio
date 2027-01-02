@@ -95,7 +95,7 @@ The capture uses:
 
 For every measured block, all six variants are run once. Their execution order is shuffled deterministically using a workload/block-specific order seed. The order is interleaved within each block rather than running every serial sample first and every parallel sample afterward.
 
-Growth timing measures only the four calls to the engine's step function. Rendering timing is measured separately after growth, using three warm-up frames and thirty measured frames. Simulation creation, parameter setup, grain injection, snapshot capture and state comparison are outside both timed regions.
+Growth timing measures only the four calls to the engine's step function. Rendering timing is measured separately after growth, using two warm-up frames and ten measured frames. Simulation creation, parameter setup, grain injection, snapshot capture and state comparison are outside both timed regions.
 
 This reduces measurement contamination from setup and verification work. It does not eliminate operating-system scheduling, CPU frequency changes, thermal effects or other machine-level noise.
 
@@ -194,8 +194,8 @@ build_phase_2d_benchmark/
     MicrostructureCorePhase2DParallel.dll
     MicrostructureCorePhase2DBenchmarks.exe
   phase2d-benchmark-output/
-    phase2d-growth-raw.csv
-    phase2d-growth-summary.csv
+    phase2d-kernels-raw.csv
+    phase2d-kernels-summary.csv
 ```
 
 The exact platform-specific library suffix and configuration subdirectory can vary by generator/toolchain. The runner checks the configured output path and locates the benchmark executable accordingly.
