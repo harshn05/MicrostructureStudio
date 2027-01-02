@@ -66,6 +66,8 @@ constexpr std::uint64_t kOrderSeed = 0x2D20261226ULL;
 constexpr int kWarmupBlocks = 3;
 constexpr int kMeasuredBlocks = 11;
 constexpr int kStepsPerSample = 4;
+constexpr int kRenderWarmupIterations = 3;
+constexpr int kRenderMeasuredIterations = 30;
 constexpr double kDeltaTime = 0.25;
 constexpr double kFinalTime = kStepsPerSample * kDeltaTime;
 
@@ -125,6 +127,7 @@ struct BlockResult
     std::size_t variantIndex = 0;
     std::size_t orderPosition = 0;
     double elapsedNs = 0.0;
+    double renderElapsedNs = 0.0;
     int actualThreads = 1;
     Snapshot snapshot;
 };
@@ -140,6 +143,8 @@ struct RawSample
     double elapsedNs = 0.0;
     double nsPerStep = 0.0;
     double stepsPerSecond = 0.0;
+    double renderElapsedNs = 0.0;
+    double renderNsPerFrame = 0.0;
     double finalTime = 0.0;
     double coverage = 0.0;
     int nucleusCount = 0;
@@ -522,12 +527,26 @@ BlockResult run_variant(EngineApi& engine, const Workload& workload,
         const double elapsedNs =
             std::chrono::duration<double, std::nano>(stop - start).count();
         if (!(elapsedNs > 0.0) || !std::isfinite(elapsedNs))
-            throw std::runtime_error("Invalid elapsed time for " + workload.name);
+            throw std::runtime_error("Invalid growth elapsed time for " + workload.name);
+
+        std::vector<std::uint8_t> rgba(
+            static_cast<std::size_t>(workload.size) * workload.size * 4);
+        for (int iteration = 0; iteration < kRenderWarmupIterations; ++iteration)
+            engine.render(simulation, rgba.data(), workload.size * 4);
+        const auto renderStart = Clock::now();
+        for (int iteration = 0; iteration < kRenderMeasuredIterations; ++iteration)
+            engine.render(simulation, rgba.data(), workload.size * 4);
+        const auto renderStop = Clock::now();
+        const double renderElapsedNs =
+            std::chrono::duration<double, std::nano>(renderStop - renderStart).count();
+        if (!(renderElapsedNs > 0.0) || !std::isfinite(renderElapsedNs))
+            throw std::runtime_error("Invalid render elapsed time for " + workload.name);
 
         BlockResult result;
         result.variantIndex = variantIndex;
         result.orderPosition = orderPosition;
         result.elapsedNs = elapsedNs;
+        result.renderElapsedNs = renderElapsedNs;
         result.actualThreads = actualThreads;
         result.snapshot = capture_snapshot(engine, simulation, workload);
         engine.destroy(simulation);
@@ -570,8 +589,8 @@ void write_header(std::ostream& output)
         << "schema_version,workload,workload_type,size,grains_or_expected_nuclei,"
         << "seed,block_index,variant,requested_threads,actual_threads,order_seed,"
         << "order_position,warmup_blocks,measured_blocks,steps_per_sample,delta_time,"
-        << "elapsed_ns,ns_per_step,steps_per_second,final_time,coverage,nucleus_count,"
-        << "state_hash,state_verified,"
+        << "elapsed_ns,ns_per_step,steps_per_second,render_elapsed_ns,render_ns_per_frame,"
+        << "final_time,coverage,nucleus_count,state_hash,state_verified,"
         << "compiler_id,compiler_version,cxx_standard,build_configuration,host_os,"
         << "architecture,hardware_threads,cpu_model,machine_name,source_revision,"
         << "openmp_version\n";
@@ -581,7 +600,7 @@ void write_sample(std::ostream& output, const RawSample& sample,
                   const HostMetadata& metadata)
 {
     const Variant& variant = kVariants[sample.variantIndex];
-    output << "2D-growth-v1,"
+    output << "2D-growth-render-v2,"
            << csv_escape(sample.workload.name) << ','
            << csv_escape(sample.workload.type) << ','
            << sample.workload.size << ','
@@ -600,6 +619,8 @@ void write_sample(std::ostream& output, const RawSample& sample,
            << sample.elapsedNs << ','
            << sample.nsPerStep << ','
            << sample.stepsPerSecond << ','
+           << sample.renderElapsedNs << ','
+           << sample.renderNsPerFrame << ','
            << sample.finalTime << ','
            << sample.coverage << ','
            << sample.nucleusCount << ','
@@ -657,6 +678,9 @@ void run_workload(EngineApi& serialEngine, EngineApi& parallelEngine,
                 sample.nsPerStep = result.elapsedNs / kStepsPerSample;
                 sample.stepsPerSecond =
                     static_cast<double>(kStepsPerSample) * 1.0e9 / result.elapsedNs;
+                sample.renderElapsedNs = result.renderElapsedNs;
+                sample.renderNsPerFrame =
+                    result.renderElapsedNs / kRenderMeasuredIterations;
                 sample.finalTime = result.snapshot.finalTime;
                 sample.coverage = result.snapshot.coverage;
                 sample.nucleusCount = result.snapshot.nucleusCount;
