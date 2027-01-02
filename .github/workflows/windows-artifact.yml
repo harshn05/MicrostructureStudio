@@ -78,7 +78,7 @@ jobs:
       - name: Upload Windows x64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MicrostructureStudio-win-x64-${{ github.sha }}
+          name: MicrostructureStudio-win-x64-serial-${{ github.sha }}
           path: build/dotnet_publish/
           if-no-files-found: error
           retention-days: 14
@@ -97,11 +97,18 @@ jobs:
         with:
           arch: x64
 
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
       - name: Configure OpenMP test build
         run: >
           cmake -S . -B build-openmp -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DBUILD_TESTING=ON
+          -DMS_DOTNET_CONFIGURATION=Release
+          -DMS_DOTNET_RID=win-x64
           -DMS_ENABLE_OPENMP_KERNELS=ON
           -DMS_ENABLE_PHASE_2D_BENCHMARK=ON
 
@@ -115,12 +122,24 @@ jobs:
           ctest --test-dir build-openmp -C Release
           --output-on-failure -R "OpenMP|Phase2DBenchmarkContracts"
 
-      - name: Verify production DLL OpenMP runtime linkage
+      - name: Publish OpenMP-enabled application
+        run: cmake --build build-openmp --target publish_dotnet --config Release --parallel
+
+      - name: Verify published OpenMP application
         shell: pwsh
         run: |
-          $dependencyLines = & dumpbin /DEPENDENTS "build-openmp/native_bin/MicrostructureCore.dll"
-          $dumpbinExitCode = $LASTEXITCODE
+          $publishDir = "build-openmp/dotnet_publish"
+          $exe = Join-Path $publishDir "MicrostructureStudio.exe"
+          $dll = Join-Path $publishDir "MicrostructureCore.dll"
 
+          foreach ($file in @($exe, $dll)) {
+            if (-not (Test-Path $file -PathType Leaf)) {
+              throw "Required OpenMP publish output is missing: $file"
+            }
+          }
+
+          $dependencyLines = & dumpbin /DEPENDENTS $dll
+          $dumpbinExitCode = $LASTEXITCODE
           $dependencyLines | Out-Host
 
           if ($dumpbinExitCode -ne 0) {
@@ -132,7 +151,15 @@ jobs:
             Where-Object { $_ -ieq "VCOMP140.DLL" }
 
           if (-not $runtimeDependency) {
-            throw "OpenMP runtime dependency VCOMP140.DLL was not found in MicrostructureCore.dll"
+            throw "Published MicrostructureCore.dll does not import VCOMP140.DLL"
           }
 
-          Write-Host "Verified: MicrostructureCore.dll imports VCOMP140.DLL."
+          Write-Host "Verified: published MicrostructureCore.dll imports VCOMP140.DLL."
+
+      - name: Upload OpenMP-enabled Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicrostructureStudio-win-x64-openmp-${{ github.sha }}
+          path: build-openmp/dotnet_publish/
+          if-no-files-found: error
+          retention-days: 14
