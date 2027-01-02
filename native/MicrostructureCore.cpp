@@ -284,7 +284,7 @@ struct Sim
             std::uint64_t localOwnershipUpdates = 0;
             const auto growthTraversalStart = std::chrono::steady_clock::now();
 #endif
-// Grain growth intentionally remains serial. The measured row-parallel
+            // Grain growth intentionally remains serial. The measured row-parallel
             // growth variant regressed; OpenMP is reserved for independent rendering rows.
             for (int y = y0; y <= y1; ++y)
             {

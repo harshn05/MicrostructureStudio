@@ -1,6 +1,6 @@
 # Phase 2D: Serial Growth and OpenMP Rendering Experiment
 
-This directory contains the Phase 2D experiment for evaluating an opt-in OpenMP implementation of RGBA rendering; grain growth remains serial against the serial engine.
+This directory contains the Phase 2D experiment for evaluating an opt-in OpenMP implementation of RGBA rendering against the serial renderer; grain growth remains serial.
 
 It has two related but separate purposes:
 
