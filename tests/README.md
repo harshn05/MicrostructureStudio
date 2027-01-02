@@ -107,3 +107,6 @@ padded row strides. The registered tests use four OpenMP threads by default.
 Repeat with `OMP_NUM_THREADS=1`, `2`, and the target machine's practical
 thread count when collecting validation evidence. Use Release builds for
 performance measurements.
+
+
+The Phase 2D Release benchmark measures the current opt-in OpenMP growth and rendering kernels separately. It records paired serial/OpenMP observations for 1, 2, 4, 8 and 16 threads, and validates exact simulation-state and rendered-output equivalence before accepting a measured block. See [Phase 2D experiment guide](phase2d/README.md) for the workload matrix, CSV schema and runner instructions.
