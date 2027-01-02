@@ -118,15 +118,20 @@ jobs:
       - name: Verify production DLL OpenMP runtime linkage
         shell: pwsh
         run: |
-          $dependencyOutput = (& dumpbin /DEPENDENTS "build-openmp/native_bin/MicrostructureCore.dll" 2>&1 | Out-String)
-          Write-Host $dependencyOutput
+          $dependencyLines = & dumpbin /DEPENDENTS "build-openmp/native_bin/MicrostructureCore.dll"
+          $dumpbinExitCode = $LASTEXITCODE
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "dumpbin failed with exit code $LASTEXITCODE"
+          $dependencyLines | Out-Host
+
+          if ($dumpbinExitCode -ne 0) {
+            throw "dumpbin failed with exit code $dumpbinExitCode"
           }
 
-          if ($dependencyOutput -notmatch '(?im)^\s*VCOMP140\.DLL\s*
-) {
+          $runtimeDependency = $dependencyLines |
+            ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ -ieq "VCOMP140.DLL" }
+
+          if (-not $runtimeDependency) {
             throw "OpenMP runtime dependency VCOMP140.DLL was not found in MicrostructureCore.dll"
           }
 
