@@ -19,12 +19,12 @@ Microstructure Studio couples a cross-platform-style .NET desktop UI with a stan
 - Consistent run-record and scientific export snapshots, with worker fault recovery.
 - Native C++ engine exposed through a small C ABI and consumed through C# P/Invoke.
 - CMake build support for MSVC and MinGW-w64.
-- Optional OpenMP acceleration experiments for independent grain-growth rows and framebuffer rendering; disabled by default.
+- Optional OpenMP acceleration for independent framebuffer-rendering rows; disabled by default.
 - Self-contained, single-file .NET publishing for Windows x64.
 - Release output excludes PDB debugging-symbol files.
 - Static compiler runtime linking options for native Windows deployment.
 
-**The shipped native solver is serial.** An opt-in experimental OpenMP path exists for Phase 2D correctness and performance evaluation, but it is not enabled in the production library or used by the application. The managed worker provides background execution; it does not imply native parallelism.
+**The default native solver build is serial.** An opt-in `MS_ENABLE_OPENMP_KERNELS` CMake configuration enables OpenMP rendering in the application-facing native library; grain growth and nucleation remain serial. The option is OFF by default and requires `BUILD_TESTING=ON` plus an OpenMP-capable C++ toolchain. The managed worker provides background execution; native rendering parallelism is a separate opt-in capability.
 
 ## Screenshot
 
@@ -128,6 +128,20 @@ The MinGW build requests static GCC and C++ runtime linking for the native DLL. 
 ~~~text
 build_mingw/dotnet_publish/
 ~~~
+
+### Optional OpenMP rendering build
+
+To build and publish the application with OpenMP rendering enabled, use a separate build directory:
+
+~~~bat
+cmake -S . -B build_msvc_openmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DMS_ENABLE_OPENMP_KERNELS=ON
+cmake --build build_msvc_openmp --config Release --target publish_dotnet --parallel
+~~~
+
+This configuration links the OpenMP runtime into `MicrostructureCore.dll`.
+The option is OFF by default. With MSVC, the traditional OpenMP runtime is
+typically `VCOMP140.DLL`; verify the native DLL's dependencies and ensure
+the runtime is available when deploying the application.
 
 ### Direct CMake commands
 
