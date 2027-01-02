@@ -7,7 +7,7 @@ It has two related but separate purposes:
 1. **Correctness verification**: check that the OpenMP rendering preserves the serial renderer's byte-exact RGBA output.
 2. **Performance measurement**: compare serial and OpenMP variants under controlled, interleaved Release workloads, while verifying that every measured variant produces the same final simulation state.
 
-Phase 2D is experimental infrastructure. The ordinary production `MicrostructureCore` shared-library target remains serial and does not link OpenMP or define the experimental parallel macro.
+Phase 2D remains experimental benchmark infrastructure. Separately, `MS_ENABLE_OPENMP_KERNELS` can opt the application-facing `MicrostructureCore` shared library into OpenMP rendering; it is OFF by default.
 
 ## Files in this directory
 
@@ -283,7 +283,7 @@ The Phase 2D infrastructure is opt-in:
 
 Both options require `BUILD_TESTING=ON` and a usable OpenMP C++ toolchain.
 
-**Production boundary:** the normal `MicrostructureCore` target is declared independently and does not enable `MICROSTRUCTURECORE_USE_OPENMP` or link `OpenMP::OpenMP_CXX`. The Phase 2D libraries and test executable are separate opt-in targets. The existence of this experimental code does not mean that the application currently ships or uses the OpenMP path.
+**Production boundary:** `MicrostructureCore` remains serial in the default configuration. The separate `MS_ENABLE_OPENMP_KERNELS` option (OFF by default, requires `BUILD_TESTING=ON`) enables `MICROSTRUCTURECORE_USE_OPENMP` and links `OpenMP::OpenMP_CXX` directly to the application-facing shared library, while also building OpenMP correctness executables. The Phase 2D benchmark continues to use its own isolated serial and OpenMP library variants for controlled measurements.
 
 ## Interpreting results
 
@@ -299,12 +299,12 @@ Both options require `BUILD_TESTING=ON` and a usable OpenMP C++ toolchain.
 
 When changing Phase 2D:
 
-1. Keep serial and parallel engine variants isolated from the production shared-library target.
+1. Keep the Phase 2D benchmark's serial and parallel engine variants isolated from each other; production-library OpenMP enablement is controlled separately by `MS_ENABLE_OPENMP_KERNELS`.
 2. Preserve exact state comparisons, not only aggregate metrics or hashes.
 3. Update the workload matrix, variant list, block schedule and CSV validator together.
 4. Keep Release enforcement for performance captures.
 5. Preserve paired same-block speedup calculations and randomized interleaving.
 6. Update this README when CMake options, runner behaviour, output paths, schema fields or correctness guarantees change.
-7. Do not describe the experimental OpenMP path as production functionality until it is intentionally integrated and separately verified.
+7. Describe application-facing OpenMP rendering as opt-in functionality only; the default production build remains serial.
 
 This README describes the current Phase 2D correctness and benchmark infrastructure, including the OpenMP rendering implementation with serial grain growth. It does not claim that the experiment or full benchmark has been run on every machine or compiler.
