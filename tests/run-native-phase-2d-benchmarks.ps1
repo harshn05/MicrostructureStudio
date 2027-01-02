@@ -83,8 +83,8 @@ Invoke-Checked $ctest.Source @(
 
 $outputDataDirectory = Join-Path $buildPath "phase2d-benchmark-output"
 New-Item -ItemType Directory -Force -Path $outputDataDirectory | Out-Null
-$rawCsv = Join-Path $outputDataDirectory "phase2d-growth-raw.csv"
-$summaryCsv = Join-Path $outputDataDirectory "phase2d-growth-summary.csv"
+$rawCsv = Join-Path $outputDataDirectory "phase2d-kernels-raw.csv"
+$summaryCsv = Join-Path $outputDataDirectory "phase2d-kernels-summary.csv"
 
 if ($ContractOnly) {
     Write-Host "=== PHASE 2D CONTRACT-ONLY CHECK COMPLETE ==="
