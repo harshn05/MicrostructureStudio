@@ -143,6 +143,12 @@ The option is OFF by default. With MSVC, the traditional OpenMP runtime is
 typically `VCOMP140.DLL`; verify the native DLL's dependencies and ensure
 the runtime is available when deploying the application.
 
+The Windows CI publishes two clearly distinguished artifacts: the default
+serial application (`MicrostructureStudio-win-x64-serial-...`) and the
+OpenMP-enabled application (`MicrostructureStudio-win-x64-openmp-...`).
+Download the OpenMP-labelled artifact when testing the parallel renderer;
+the ordinary Windows artifact intentionally remains serial.
+
 ### Direct CMake commands
 
 If you prefer to invoke CMake directly, use the matching build directory.
