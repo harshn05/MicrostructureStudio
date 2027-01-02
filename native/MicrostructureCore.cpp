@@ -10,6 +10,9 @@
 #include <limits>
 #include <random>
 #include <vector>
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
+#include <omp.h>
+#endif
 
 namespace
 {
@@ -281,7 +284,7 @@ struct Sim
             std::uint64_t localOwnershipUpdates = 0;
             const auto growthTraversalStart = std::chrono::steady_clock::now();
 #endif
-#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
             // Every y iteration owns a disjoint row in owner[] and arrival[].
             // Keep grains serial; reduce shared scalar counters after this grain.
             std::size_t localTransformedPixels = 0;
@@ -355,7 +358,7 @@ struct Sim
 #endif
                         if (owner[pixel] == -1)
                         {
-#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
                             ++localTransformedPixels;
 #else
                             ++transformedPixels;
@@ -367,7 +370,7 @@ struct Sim
                     }
                 }
             }
-#ifdef MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
             // The per-row increments are private reduction values, avoiding
             // races while preserving the existing monotonic transformed count.
             transformedPixels += localTransformedPixels;
@@ -407,6 +410,13 @@ struct Sim
 #ifdef MICROSTRUCTURECORE_PROFILE
         const auto renderStart = std::chrono::steady_clock::now();
 #endif
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
+        std::uint64_t localRenderPixels = 0;
+        std::uint64_t localRenderEdgePixels = 0;
+#pragma omp parallel for schedule(static) reduction(+:localRenderPixels, localRenderEdgePixels)
+#else
+        // Serial fallback keeps the default native library free of OpenMP.
+#endif
         for (int y = 0; y < h; ++y)
         {
             const int* current = owner.data() + static_cast<std::size_t>(y) * w;
@@ -417,7 +427,11 @@ struct Sim
             for (int x = 0; x < w; ++x)
             {
 #ifdef MICROSTRUCTURECORE_PROFILE
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
+                ++localRenderPixels;
+#else
                 ++profile.render_pixels;
+#endif
 #endif
                 const int grainId = current[x];
                 std::uint8_t r = 17;
@@ -435,7 +449,11 @@ struct Sim
                     if (edge)
                     {
 #ifdef MICROSTRUCTURECORE_PROFILE
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
+                        ++localRenderEdgePixels;
+#else
                         ++profile.render_edge_pixels;
+#endif
 #endif
                         r = 8;
                         g = 10;
@@ -458,6 +476,10 @@ struct Sim
             }
         }
 #ifdef MICROSTRUCTURECORE_PROFILE
+#ifdef MICROSTRUCTURECORE_USE_OPENMP
+        profile.render_pixels += localRenderPixels;
+        profile.render_edge_pixels += localRenderEdgePixels;
+#endif
         profile.render_nanoseconds += static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - renderStart).count());
