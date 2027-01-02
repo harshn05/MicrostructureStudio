@@ -86,6 +86,13 @@ struct Sim
     // birth time.
     bool pixel_available_at(int x, int y, double time) const
     {
+        const std::size_t pixel = static_cast<std::size_t>(y) * w + x;
+        // The arrival field already records every pixel reached by the previous
+        // observation time. Candidate births are later, so this is a safe
+        // constant-time rejection before checking individual grains.
+        if (arrival[pixel] <= time)
+            return false;
+
         const double px = static_cast<double>(x) + 0.5;
         const double py = static_cast<double>(y) + 0.5;
 
