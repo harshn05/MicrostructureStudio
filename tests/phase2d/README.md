@@ -283,7 +283,7 @@ The Phase 2D infrastructure is opt-in:
 
 Both options require `BUILD_TESTING=ON` and a usable OpenMP C++ toolchain.
 
-**Production boundary:** the normal `MicrostructureCore` target is declared independently and does not enable `MICROSTRUCTURECORE_EXPERIMENTAL_PARALLEL` or link `OpenMP::OpenMP_CXX`. The Phase 2D libraries and test executable are separate opt-in targets. The existence of this experimental code does not mean that the application currently ships or uses the OpenMP path.
+**Production boundary:** the normal `MicrostructureCore` target is declared independently and does not enable `MICROSTRUCTURECORE_USE_OPENMP` or link `OpenMP::OpenMP_CXX`. The Phase 2D libraries and test executable are separate opt-in targets. The existence of this experimental code does not mean that the application currently ships or uses the OpenMP path.
 
 ## Interpreting results
 
