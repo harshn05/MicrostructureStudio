@@ -308,3 +308,19 @@ For the full scientific meaning of the shipped solver, see the [Scientific Model
 ## Maintainer note
 
 Treat this directory as the numerical core, not merely a low-level implementation detail. A change to event generation, pixel sampling, arrival calculations, strict ownership comparison, coverage accounting, or rendering can affect reproducibility or scientific interpretation. Update the scientific contract and relevant deterministic/reference tests when such semantics change. Keep this README synchronized with the actual production and test target configuration.
+
+
+## Optional OpenMP kernels
+
+The default native library remains serial and has no OpenMP runtime dependency.
+For opt-in native verification, configure with `-DMS_ENABLE_OPENMP_KERNELS=ON`
+and `-DBUILD_TESTING=ON`. This enables separate OpenMP test executables for
+deterministic grain-growth equivalence and byte-exact rendering equivalence.
+The OpenMP test executables are excluded from ordinary builds and are not used
+by the managed application.
+
+The OpenMP implementation parallelizes disjoint pixel rows within each grain
+while preserving serial grain order. Rendering parallelizes independent output
+rows. Nucleation remains serial to preserve the seeded random-number draw
+sequence. Run the OpenMP tests with multiple thread counts before considering
+OpenMP for the shipped library.
