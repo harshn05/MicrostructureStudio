@@ -82,3 +82,34 @@ jobs:
           path: build/dotnet_publish/
           if-no-files-found: error
           retention-days: 14
+
+
+  openmp-native-validation:
+    name: OpenMP native kernel validation
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure OpenMP test build
+        run: >
+          cmake -S . -B build-openmp -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON
+          -DMS_ENABLE_OPENMP_KERNELS=ON
+
+      - name: Build OpenMP correctness targets
+        run: >
+          cmake --build build-openmp --config Release --parallel
+          --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests
+
+      - name: Run OpenMP correctness tests
+        run: >
+          ctest --test-dir build-openmp -C Release
+          --output-on-failure -R OpenMP
