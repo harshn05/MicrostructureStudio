@@ -120,6 +120,6 @@ jobs:
         run: |
           $dependencies = dumpbin /DEPENDENTS build-openmp/native_bin/MicrostructureCore.dll
           $dependencies | Out-Host
-          if ($dependencies -notmatch "VCOMP140\\.DLL") {
+          if ($dependencies -notmatch "VCOMP140\.DLL") {
             throw "OpenMP runtime dependency VCOMP140.DLL was not found in MicrostructureCore.dll"
           }
