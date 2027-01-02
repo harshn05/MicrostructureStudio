@@ -108,9 +108,18 @@ jobs:
       - name: Build OpenMP correctness targets
         run: >
           cmake --build build-openmp --config Release --parallel
-          --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests MicrostructureCorePhase2DBenchmarks
+          --target MicrostructureCore MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests MicrostructureCorePhase2DBenchmarks
 
       - name: Run OpenMP correctness tests
         run: >
           ctest --test-dir build-openmp -C Release
           --output-on-failure -R "OpenMP|Phase2DBenchmarkContracts"
+
+      - name: Verify production DLL OpenMP runtime linkage
+        shell: pwsh
+        run: |
+          $dependencies = dumpbin /DEPENDENTS build-openmp/native_bin/MicrostructureCore.dll
+          $dependencies | Out-Host
+          if ($dependencies -notmatch "VCOMP140\\.DLL") {
+            throw "OpenMP runtime dependency VCOMP140.DLL was not found in MicrostructureCore.dll"
+          }
