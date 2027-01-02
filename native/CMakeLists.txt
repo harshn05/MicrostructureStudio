@@ -506,23 +506,24 @@ if(MS_ENABLE_PHASE_2D_BENCHMARK)
         PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE;OMP_NUM_THREADS=1")
 endif()
 
-# Opt-in OpenMP kernel validation. The regular MicrostructureCore shared library
-# remains serial unless a future, separately benchmarked production policy opts in.
+# Opt-in OpenMP rendering integration. The production shared library remains
+# serial by default; enabling this option links the OpenMP runtime into that library.
 option(MS_ENABLE_OPENMP_KERNELS
-       "Build and test the OpenMP-enabled native rendering kernel" OFF)
+       "Enable OpenMP rendering in MicrostructureCore and build its correctness tests" OFF)
 if(MS_ENABLE_OPENMP_KERNELS)
     if(NOT BUILD_TESTING)
         message(FATAL_ERROR "MS_ENABLE_OPENMP_KERNELS requires BUILD_TESTING=ON")
     endif()
 
     find_package(OpenMP REQUIRED COMPONENTS CXX)
-		target_compile_definitions(MicrostructureCore
-		PRIVATE MICROSTRUCTURECORE_USE_OPENMP
-	)
 
-	target_link_libraries(MicrostructureCore
-		PRIVATE OpenMP::OpenMP_CXX
-	)
+    target_compile_definitions(MicrostructureCore
+        PRIVATE MICROSTRUCTURECORE_USE_OPENMP
+    )
+
+    target_link_libraries(MicrostructureCore
+        PRIVATE OpenMP::OpenMP_CXX
+    )
 
     add_executable(MicrostructureCoreOpenMPTests EXCLUDE_FROM_ALL
         MicrostructureCore.cpp
