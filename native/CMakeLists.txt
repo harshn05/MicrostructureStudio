@@ -509,7 +509,7 @@ endif()
 # Opt-in OpenMP kernel validation. The regular MicrostructureCore shared library
 # remains serial unless a future, separately benchmarked production policy opts in.
 option(MS_ENABLE_OPENMP_KERNELS
-       "Build and test OpenMP-enabled native growth and rendering kernels" OFF)
+       "Build and test the OpenMP-enabled native rendering kernel" OFF)
 if(MS_ENABLE_OPENMP_KERNELS)
     if(NOT BUILD_TESTING)
         message(FATAL_ERROR "MS_ENABLE_OPENMP_KERNELS requires BUILD_TESTING=ON")

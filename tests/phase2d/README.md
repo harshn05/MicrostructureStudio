@@ -1,10 +1,10 @@
-# Phase 2D: Serial and OpenMP Growth/Rendering Experiment
+# Phase 2D: Serial Growth and OpenMP Rendering Experiment
 
-This directory contains the Phase 2D experiment for evaluating an new opt-in OpenMP implementation of grain-growth row traversal and RGBA rendering against the serial engine.
+This directory contains the Phase 2D experiment for evaluating an opt-in OpenMP implementation of RGBA rendering; grain growth remains serial against the serial engine.
 
 It has two related but separate purposes:
 
-1. **Correctness verification**: check that the experimental parallel implementation preserves the serial solver's deterministic and stochastic simulation behaviour.
+1. **Correctness verification**: check that the OpenMP rendering preserves the serial renderer's byte-exact RGBA output.
 2. **Performance measurement**: compare serial and OpenMP variants under controlled, interleaved Release workloads, while verifying that every measured variant produces the same final simulation state.
 
 Phase 2D is experimental infrastructure. The ordinary production `MicrostructureCore` shared-library target remains serial and does not link OpenMP or define the experimental parallel macro.
@@ -25,7 +25,7 @@ The Phase 2D benchmark builds and loads two separate shared libraries from the n
 - **Serial reference library**: `MicrostructureCorePhase2DSerial`
 - **Experimental parallel library**: `MicrostructureCorePhase2DParallel`
 
-The parallel library is compiled with `MICROSTRUCTURECORE_USE_OPENMP` and linked with OpenMP. This exercises both the current row-parallel growth kernel and the current row-parallel renderer. The serial library is compiled without that definition.
+The rendering-enabled library is compiled with `MICROSTRUCTURECORE_USE_OPENMP` and linked with OpenMP. The growth loop is serial in both libraries. This exercises the current row-parallel renderer; grain growth remains serial in both libraries. The serial library is compiled without that definition.
 
 The benchmark executable, `MicrostructureCorePhase2DBenchmarks`, loads both libraries dynamically from its own output directory. It resolves the required C ABI functions, creates an equivalent simulation for each variant, and compares the parallel result to the serial result.
 
@@ -95,7 +95,7 @@ The capture uses:
 
 For every measured block, all six variants are run once. Their execution order is shuffled deterministically using a workload/block-specific order seed. The order is interleaved within each block rather than running every serial sample first and every parallel sample afterward.
 
-Growth timing measures only the four calls to the engine's step function. Rendering timing is measured separately after growth, using two warm-up frames and ten measured frames. Simulation creation, parameter setup, grain injection, snapshot capture and state comparison are outside both timed regions.
+Growth timing measures only the four calls to the engine's step function and should be equivalent across variants because grain growth is serial in both. Rendering timing is measured separately after growth, using two warm-up frames and ten measured frames. Simulation creation, parameter setup, grain injection, snapshot capture and state comparison are outside both timed regions.
 
 This reduces measurement contamination from setup and verification work. It does not eliminate operating-system scheduling, CPU frequency changes, thermal effects or other machine-level noise.
 
@@ -307,4 +307,4 @@ When changing Phase 2D:
 6. Update this README when CMake options, runner behaviour, output paths, schema fields or correctness guarantees change.
 7. Do not describe the experimental OpenMP path as production functionality until it is intentionally integrated and separately verified.
 
-This README describes the current Phase 2D correctness and benchmark infrastructure, including the new combined OpenMP growth/render implementation. It does not claim that the experiment or full benchmark has been run on every machine or compiler.
+This README describes the current Phase 2D correctness and benchmark infrastructure, including the OpenMP rendering implementation with serial grain growth. It does not claim that the experiment or full benchmark has been run on every machine or compiler.
