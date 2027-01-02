@@ -516,6 +516,13 @@ if(MS_ENABLE_OPENMP_KERNELS)
     endif()
 
     find_package(OpenMP REQUIRED COMPONENTS CXX)
+		target_compile_definitions(MicrostructureCore
+		PRIVATE MICROSTRUCTURECORE_USE_OPENMP
+	)
+
+	target_link_libraries(MicrostructureCore
+		PRIVATE OpenMP::OpenMP_CXX
+	)
 
     add_executable(MicrostructureCoreOpenMPTests EXCLUDE_FROM_ALL
         MicrostructureCore.cpp
