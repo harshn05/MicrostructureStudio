@@ -103,13 +103,14 @@ jobs:
           -DCMAKE_BUILD_TYPE=Release
           -DBUILD_TESTING=ON
           -DMS_ENABLE_OPENMP_KERNELS=ON
+          -DMS_ENABLE_PHASE_2D_BENCHMARK=ON
 
       - name: Build OpenMP correctness targets
         run: >
           cmake --build build-openmp --config Release --parallel
-          --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests
+          --target MicrostructureCoreOpenMPTests MicrostructureCoreOpenMPRenderingTests MicrostructureCorePhase2DBenchmarks
 
       - name: Run OpenMP correctness tests
         run: >
           ctest --test-dir build-openmp -C Release
-          --output-on-failure -R OpenMP
+          --output-on-failure -R "OpenMP|Phase2DBenchmarkContracts"
