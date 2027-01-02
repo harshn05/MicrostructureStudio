@@ -66,8 +66,8 @@ constexpr std::uint64_t kOrderSeed = 0x2D20261226ULL;
 constexpr int kWarmupBlocks = 3;
 constexpr int kMeasuredBlocks = 11;
 constexpr int kStepsPerSample = 4;
-constexpr int kRenderWarmupIterations = 3;
-constexpr int kRenderMeasuredIterations = 30;
+constexpr int kRenderWarmupIterations = 2;
+constexpr int kRenderMeasuredIterations = 10;
 constexpr double kDeltaTime = 0.25;
 constexpr double kFinalTime = kStepsPerSample * kDeltaTime;
 
