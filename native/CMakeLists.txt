@@ -395,7 +395,7 @@ endif()
 # Both engine variants are isolated shared libraries loaded by one benchmark
 # process, allowing randomized interleaving without process-startup timing bias.
 option(MS_ENABLE_PHASE_2D_BENCHMARK
-       "Build the opt-in Phase 2D serial versus OpenMP growth benchmark" OFF)
+       "Build the opt-in serial versus OpenMP growth and rendering benchmark" OFF)
 if(MS_ENABLE_PHASE_2D_BENCHMARK)
     if(NOT BUILD_TESTING)
         message(FATAL_ERROR
