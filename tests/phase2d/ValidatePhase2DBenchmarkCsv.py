@@ -268,7 +268,7 @@ def validate(raw_path: Path, summary_path: Path) -> None:
         render_per_frame = parse_float(row, "render_ns_per_frame", row_number)
         require(render_elapsed > 0.0,
                 f"Row {row_number}: render elapsed time must be positive")
-        require(close(render_per_frame, render_elapsed / 30.0),
+        require(close(render_per_frame, render_elapsed / 10.0),
                 f"Row {row_number}: render_ns_per_frame does not match render elapsed time")
         require(close(parse_float(row, "final_time", row_number), 1.0),
                 f"Row {row_number}: final simulation time must be 1.0")
