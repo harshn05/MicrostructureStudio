@@ -338,9 +338,9 @@ if(BUILD_TESTING)
     endif()
 endif()
 
-# Phase 2D: explicitly enabled experimental row-parallel growth correctness build.
-# The shipped MicrostructureCore target above never links OpenMP or defines the
-# experimental macro. This target compiles its own test-only engine executable.
+# Phase 2D: explicitly enabled legacy row-parallel growth correctness build.
+# This target compiles its own test-only engine executable. Production-library
+# OpenMP rendering is controlled independently by MS_ENABLE_OPENMP_KERNELS below.
 option(MS_ENABLE_PHASE_2D_EXPERIMENT
        "Build the opt-in Phase 2D experimental row-parallel correctness target" OFF)
 if(MS_ENABLE_PHASE_2D_EXPERIMENT)
